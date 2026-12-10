@@ -1,7 +1,7 @@
 <app-surface-panel
   class="hms-crud-surface"
   title="Dispense / POS"
-  subtitle="Tap a medicine to add it to the cart. Stock is taken from the earliest-expiring batch."
+  subtitle="Scan or tap a medicine to add it. Stock always leaves the batch that expires first."
 >
   <div surfacePanelActions class="hms-crud-actions" role="group" aria-label="Sale type">
     <button
@@ -28,21 +28,29 @@
 
   <div class="hms-crud-panel-body">
     <div class="hms-list-with-panel hms-list-with-panel--wide">
-      <section class="hms-table-card" aria-label="Medicine catalog">
-        <div class="hms-table-toolbar">
-          <span class="hms-search">
-            <i class="pi pi-search" aria-hidden="true"></i>
-            <input
-              pInputText
-              class="hms-toolbar-search"
-              [ngModel]="search()"
-              (ngModelChange)="onSearchChange($event)"
-              (keydown.enter)="onSearchEnter()"
-              placeholder="Scan barcode or type name…"
-              autocomplete="off"
-              aria-label="Scan barcode or search medicine"
-            />
-          </span>
+      <section class="hms-table-card pos-catalog" aria-label="Medicines">
+        <!-- The scanner is the counter's main tool, so it owns the top of the card. -->
+        <div class="pos-scan">
+          <i class="pi pi-search" aria-hidden="true"></i>
+          <input
+            pInputText
+            class="pos-scan__input"
+            [ngModel]="search()"
+            (ngModelChange)="onSearchChange($event)"
+            (keydown.enter)="onSearchEnter()"
+            placeholder="Scan a barcode, or type a medicine name…"
+            autocomplete="off"
+            aria-label="Scan barcode or search medicine"
+          />
+          @if (search()) {
+            <button type="button" class="pos-scan__clear" (click)="onSearchChange('')" aria-label="Clear search">
+              <i class="pi pi-times" aria-hidden="true"></i>
+            </button>
+          }
+          <span class="pos-scan__hint"><kbd>Enter</kbd> adds it</span>
+        </div>
+
+        <div class="pos-filters">
           @if (categoryChips().length > 1) {
             <app-hms-filter-chips
               [chips]="categoryChips()"
@@ -51,97 +59,110 @@
               ariaLabel="Filter by category"
             />
           }
-          <span class="hms-toolbar-count">{{ catalogCount() | number: '1.0-0' }} items</span>
+          <span class="pos-filters__count">
+            {{ catalogCount() | number: '1.0-0' }} {{ catalogCount() === 1 ? 'medicine' : 'medicines' }}
+            @if (catalogCount() > filteredRows().length) {
+              · first {{ filteredRows().length }} shown
+            }
+          </span>
         </div>
 
-        <p-table
-          [value]="filteredRows()"
-          [loading]="catalogLoading && catalogCount() === 0"
-          [showLoader]="false"
-          [paginator]="catalogCount() > pageSize"
-          [rows]="pageSize"
-          [(first)]="first"
-          dataKey="medicineId"
-          styleClass="p-datatable-sm hms-crud-table"
-        >
-          <ng-template #header>
-            <tr>
-              <th>Medicine</th>
-              <th>Form</th>
-              <th>Nearest expiry</th>
-              <th class="hms-cell-num">On hand</th>
-              <th class="hms-cell-num">Price</th>
-              <th class="hms-cell-actions"><span class="sr-only">Add</span></th>
-            </tr>
-          </ng-template>
-          <ng-template #body let-item>
-            <tr class="pos-row" [class.pos-row--oos]="item.qtyOnHand <= 0" (click)="addProduct(item)">
-              <td>
-                <span class="hms-cell-primary">{{ item.medicineName }}</span>
-                <span class="hms-cell-sub">
-                  @if (item.nearestBatchNumber) {
-                    Batch {{ item.nearestBatchNumber }}
-                  } @else {
-                    {{ item.medicineCode }}
-                  }
-                  @if (item.strength) {
-                    · {{ item.strength }}
-                  }
+        <div class="pos-items">
+          @if (catalogLoading && filteredRows().length === 0) {
+            @for (s of skeletonRows; track s) {
+              <div class="pos-item pos-item--skeleton" aria-hidden="true">
+                <span class="pos-item__thumb hms-skeleton"></span>
+                <span class="pos-item__body">
+                  <span class="hms-skeleton" style="width: 55%; height: 11px"></span>
+                  <span class="hms-skeleton" style="width: 35%; height: 9px"></span>
                 </span>
-              </td>
-              <td>{{ item.form || '—' }}</td>
-              <td>{{ item.nearestExpiry ? (item.nearestExpiry | date: 'MM/yyyy') : '—' }}</td>
-              <td class="hms-cell-num">
-                @if (item.qtyOnHand > 0) {
-                  <span [class.pos-low]="item.isLowStock">{{ item.qtyOnHand | number: '1.0-0' }}</span>
-                } @else {
-                  <p-tag severity="danger" value="Out of stock" />
-                }
-              </td>
-              <td class="hms-cell-num">
-                @if (item.salePrice > 0) {
-                  {{ item.salePrice | number: '1.2-2' }}
-                } @else {
-                  —
-                }
-              </td>
-              <td class="hms-cell-actions">
-                @if (packSizeOf(item.salePackSize) > 1) {
-                  <button
-                    pButton
-                    type="button"
-                    [label]="'+' + packSizeOf(item.salePackSize)"
-                    class="hms-btn-row pos-pack-btn"
-                    [disabled]="item.qtyOnHand <= 0"
-                    (click)="addPack(item, $event)"
-                    [attr.aria-label]="'Add one ' + (item.saleUnitLabel || 'pack') + ' of ' + item.medicineName"
-                    [attr.title]="'Add a full ' + (item.saleUnitLabel || 'pack') + ' (' + packSizeOf(item.salePackSize) + ')'"
-                  ></button>
-                }
+              </div>
+            }
+          } @else {
+            @for (item of filteredRows(); track item.medicineId) {
+              <div class="pos-item-row">
                 <button
-                  pButton
                   type="button"
-                  label="Add"
-                  icon="pi pi-plus"
-                  class="hms-btn-row"
+                  class="pos-item"
+                  [class.pos-item--oos]="item.qtyOnHand <= 0"
                   [disabled]="item.qtyOnHand <= 0"
-                  (click)="$event.stopPropagation(); addProduct(item)"
+                  (click)="addProduct(item)"
                   [attr.aria-label]="'Add ' + item.medicineName"
-                ></button>
-              </td>
-            </tr>
-          </ng-template>
-          <ng-template #loadingbody>
-            <app-hms-table-loading-body [cols]="6" />
-          </ng-template>
-          <ng-template #emptymessage>
-            <tr>
-              <td colspan="6" class="hms-table-empty-cell hms-table-empty-cell--crud">
+                >
+                  <span class="pos-item__thumb" [class]="'pos-item__thumb--' + stockTone(item)">
+                    {{ initialsFor(item.medicineName) }}
+                  </span>
+
+                  <span class="pos-item__body">
+                    <span class="pos-item__name">
+                      {{ item.medicineName }}
+                      @if (item.strength) {
+                        <small>{{ item.strength }}</small>
+                      }
+                      @if (item.isControlled) {
+                        <span class="pos-flag">Controlled</span>
+                      }
+                    </span>
+                    <span class="pos-item__meta">
+                      @if (item.form) {
+                        <span>{{ item.form }}</span>
+                      }
+                      @if (item.nearestBatchNumber) {
+                        <span>Batch {{ item.nearestBatchNumber }}</span>
+                      } @else {
+                        <span>{{ item.medicineCode }}</span>
+                      }
+                      @if (item.nearestExpiry) {
+                        <span [class.pos-item__exp--soon]="isExpirySoon(item.nearestExpiry)">
+                          Exp {{ item.nearestExpiry | date: 'MM/yyyy' }}
+                        </span>
+                      }
+                    </span>
+                  </span>
+
+                  <span class="pos-stock" [class]="'pos-stock--' + stockTone(item)">
+                    @if (item.qtyOnHand <= 0) {
+                      Out of stock
+                    } @else if (item.isLowStock) {
+                      Only {{ item.qtyOnHand | number: '1.0-0' }} left
+                    } @else {
+                      {{ item.qtyOnHand | number: '1.0-0' }} in stock
+                    }
+                  </span>
+
+                  <span class="pos-item__price">
+                    @if (item.salePrice > 0) {
+                      {{ item.salePrice | hmsMoney }}
+                    } @else {
+                      <span class="pos-item__price--none">No price</span>
+                    }
+                    @if (packSizeOf(item.salePackSize) > 1) {
+                      <small>per {{ item.saleUnitLabel || 'unit' }}</small>
+                    }
+                  </span>
+
+                  <span class="pos-item__add" aria-hidden="true"><i class="pi pi-plus"></i></span>
+                </button>
+
+                @if (packSizeOf(item.salePackSize) > 1 && item.qtyOnHand > 0) {
+                  <button
+                    type="button"
+                    class="pos-item__pack"
+                    (click)="addPack(item, $event)"
+                    [attr.aria-label]="'Add a whole ' + (item.saleUnitLabel || 'pack') + ' of ' + item.medicineName"
+                    [attr.title]="'Add a whole ' + (item.saleUnitLabel || 'pack') + ' — ' + packSizeOf(item.salePackSize)"
+                  >
+                    +{{ packSizeOf(item.salePackSize) }}
+                  </button>
+                }
+              </div>
+            } @empty {
+              <div class="pos-items__empty">
                 @if (search().trim() || category()) {
                   <app-hms-crud-empty-state
                     icon="pi pi-search"
-                    [title]="search().trim() ? 'No medicines match “' + search().trim() + '”' : 'No medicines in this category'"
-                    description="Check the spelling, code or barcode, or clear the filters."
+                    [title]="search().trim() ? 'Nothing matches “' + search().trim() + '”' : 'No medicines in this category'"
+                    description="Check the spelling, the code or the barcode, or clear the filters."
                     secondaryLabel="Clear filters"
                     (secondaryAction)="clearFilters()"
                   />
@@ -149,34 +170,39 @@
                   <app-hms-crud-empty-state
                     icon="pi pi-inbox"
                     title="No medicines to sell"
-                    description="Add medicines and receive stock to fill the till."
+                    description="Add medicines and receive stock to fill the counter."
                   />
                 }
-              </td>
-            </tr>
-          </ng-template>
-        </p-table>
+              </div>
+            }
+          }
+        </div>
       </section>
 
       <aside class="hms-panel-card pos-cart" aria-label="Sale cart">
-        <h2 class="hms-panel-card__title">
-          Cart — {{ saleType === 'Rx' ? 'prescription' : 'walk-in' }}
-        </h2>
-        <p class="hms-panel-card__note">
-          {{ buyerLabel }} · {{ lineCount }} {{ lineCount === 1 ? 'line' : 'lines' }} ·
-          {{ itemsQty | number: '1.0-2' }} qty
-        </p>
+        <header class="pos-cart__head">
+          <div class="pos-cart__headings">
+            <h2 class="pos-cart__title">{{ saleType === 'Rx' ? 'Prescription sale' : 'Walk-in sale' }}</h2>
+            <p class="pos-cart__sub">
+              {{ buyerLabel }} · {{ lineCount }} {{ lineCount === 1 ? 'line' : 'lines' }} ·
+              {{ itemsQty | number: '1.0-2' }} qty
+            </p>
+          </div>
+          @if (lines.length > 0) {
+            <button type="button" class="pos-cart__clear" (click)="clearCart()">Clear</button>
+          }
+        </header>
 
         <!-- Who is buying: a walk-in name, or a khata customer the sale can be charged to. -->
         @if (saleType === 'Otc') {
           <div class="pos-buyer">
             @if (customer) {
               <div class="pos-buyer__picked">
+                <span class="pos-buyer__avatar">{{ initialsFor(customer.name) }}</span>
                 <div>
                   <strong>{{ customer.name }}</strong>
                   <span class="pos-buyer__sub">
-                    {{ customer.code }}@if (customer.phone) { · {{ customer.phone }} }
-                    · owes {{ customer.balance | number: '1.2-2' }} of {{ customer.creditLimit | number: '1.0-0' }}
+                    owes {{ customer.balance | hmsMoney }} · {{ customer.creditAvailable | hmsMoney }} left on khata
                   </span>
                 </div>
                 <button
@@ -194,7 +220,7 @@
                   pInputText
                   class="w-full"
                   [(ngModel)]="walkInName"
-                  placeholder="Walk-in name (optional)"
+                  placeholder="Customer name (optional)"
                   aria-label="Walk-in customer name"
                 />
                 <input
@@ -206,13 +232,13 @@
                 />
               </div>
               <div class="pos-buyer__search">
-                <i class="pi pi-search" aria-hidden="true"></i>
+                <i class="pi pi-user" aria-hidden="true"></i>
                 <input
                   pInputText
                   class="w-full"
                   [ngModel]="customerSearch"
                   (ngModelChange)="onCustomerSearch($event)"
-                  placeholder="Or find a khata customer…"
+                  placeholder="Or charge it to a khata customer…"
                   autocomplete="off"
                   aria-label="Find a khata customer"
                 />
@@ -224,8 +250,8 @@
                       <button type="button" (click)="pickCustomer(c)">
                         <span class="pos-buyer__name">{{ c.name }}</span>
                         <span class="pos-buyer__sub">
-                          {{ c.phone || c.code }} · owes {{ c.balance | number: '1.2-2' }} ·
-                          {{ c.creditAvailable | number: '1.0-0' }} left
+                          {{ c.phone || c.code }} · owes {{ c.balance | hmsMoney }} ·
+                          {{ c.creditAvailable | hmsMoney }} left
                         </span>
                       </button>
                     </li>
@@ -245,24 +271,52 @@
                 <span class="pos-line__name" [title]="line.medicineName">{{ line.medicineName }}</span>
                 <span class="pos-line__unit">
                   @if (line.unitPrice > 0) {
-                    {{ line.unitPrice | number: '1.2-2' }} each
+                    {{ line.unitPrice | hmsMoney }} each
                   } @else {
                     Price on completion
                   }
+                  @if (packSizeOf(line.salePackSize) > 1) {
+                    · {{ packSizeOf(line.salePackSize) }} per {{ line.saleUnitLabel || 'pack' }}
+                  }
                 </span>
               </div>
-              <div class="pos-stepper">
-                <button type="button" (click)="bumpQty($index, -1)" [attr.aria-label]="'Decrease ' + line.medicineName">−</button>
-                <p-inputNumber
-                  [(ngModel)]="line.qty"
-                  [min]="0.01"
-                  [minFractionDigits]="0"
-                  [maxFractionDigits]="2"
-                  inputStyleClass="pos-stepper__input"
-                  [ariaLabel]="'Quantity of ' + line.medicineName"
-                />
-                <button type="button" (click)="bumpQty($index, 1)" [attr.aria-label]="'Increase ' + line.medicineName">+</button>
+
+              <div class="pos-line__controls">
+                <div class="pos-stepper">
+                  <button type="button" (click)="bumpQty($index, -1)" [attr.aria-label]="'One less ' + line.medicineName">
+                    <i class="pi pi-minus" aria-hidden="true"></i>
+                  </button>
+                  <p-inputNumber
+                    [(ngModel)]="line.qty"
+                    [min]="0.01"
+                    [minFractionDigits]="0"
+                    [maxFractionDigits]="2"
+                    inputStyleClass="pos-stepper__input"
+                    [ariaLabel]="'Quantity of ' + line.medicineName"
+                  />
+                  <button type="button" (click)="bumpQty($index, 1)" [attr.aria-label]="'One more ' + line.medicineName">
+                    <i class="pi pi-plus" aria-hidden="true"></i>
+                  </button>
+                </div>
+
+                <span class="pos-line__amt">
+                  @if (line.unitPrice > 0) {
+                    {{ line.qty * line.unitPrice | hmsMoney }}
+                  } @else {
+                    —
+                  }
+                </span>
+
+                <button
+                  type="button"
+                  class="pos-line__drop"
+                  (click)="removeLine($index)"
+                  [attr.aria-label]="'Remove ' + line.medicineName"
+                >
+                  <i class="pi pi-trash" aria-hidden="true"></i>
+                </button>
               </div>
+
               @if (packSizeOf(line.salePackSize) > 1) {
                 <div class="pos-pack-step" role="group" [attr.aria-label]="'Whole ' + (line.saleUnitLabel || 'packs')">
                   <button
@@ -277,33 +331,19 @@
                   >+{{ packSizeOf(line.salePackSize) }}</button>
                 </div>
               }
-              <span class="pos-line__amt">
-                @if (line.unitPrice > 0) {
-                  {{ line.qty * line.unitPrice | number: '1.2-2' }}
-                } @else {
-                  —
-                }
-              </span>
-              <button
-                pButton
-                type="button"
-                icon="pi pi-times"
-                [text]="true"
-                (click)="removeLine($index)"
-                [attr.aria-label]="'Remove ' + line.medicineName"
-              ></button>
             </div>
           } @empty {
             <div class="pos-cart__empty">
-              <i class="pi pi-shopping-bag" aria-hidden="true"></i>
-              <span>Tap a medicine to start the sale.</span>
+              <span class="pos-cart__empty-icon" aria-hidden="true"><i class="pi pi-shopping-cart"></i></span>
+              <strong>The cart is empty</strong>
+              <span>Scan a barcode or tap a medicine on the left to start the sale.</span>
             </div>
           }
         </div>
 
         <div class="hms-kv-row">
           <span>Subtotal</span>
-          <span>{{ subTotalEstimate | number: '1.2-2' }}</span>
+          <span>{{ subTotalEstimate | hmsMoney }}</span>
         </div>
         <div class="hms-kv-row pos-kv-input">
           <label for="pos-discount">Discount</label>
@@ -325,9 +365,11 @@
             inputStyleClass="hms-input-money pos-kv-input__field"
           />
         </div>
-        <div class="hms-kv-row pos-total">
-          <span>Total</span>
-          <span>{{ totalEstimate | number: '1.2-2' }}</span>
+
+        <!-- The one number the cashier reads out loud. -->
+        <div class="pos-total-bar">
+          <span>Total to pay</span>
+          <strong>{{ totalEstimate | hmsMoney }}</strong>
         </div>
 
         <div class="hms-field pos-note">
@@ -344,20 +386,11 @@
           pButton
           type="button"
           label="Take payment"
-          icon="pi pi-check"
-          class="hms-btn-primary hms-aside-cta w-full"
+          icon="pi pi-wallet"
+          class="hms-btn-primary hms-aside-cta pos-pay w-full"
           [loading]="saving"
           [disabled]="lines.length === 0"
           (click)="openPayment()"
-        ></button>
-        <button
-          pButton
-          type="button"
-          label="Clear cart"
-          [text]="true"
-          class="pos-clear w-full"
-          [disabled]="lines.length === 0"
-          (click)="clearCart()"
         ></button>
 
         @if (lastSale) {
@@ -365,7 +398,7 @@
             <i class="pi pi-check-circle" aria-hidden="true"></i>
             <div>
               <strong>{{ lastSale.saleNo }}</strong>
-              <span>{{ lastSale.total | number: '1.2-2' }} · {{ lastSale.lines.length }} line(s)</span>
+              <span>{{ lastSale.total | hmsMoney }} · {{ lastSale.lines.length }} line(s)</span>
             </div>
             <button
               pButton
@@ -382,6 +415,25 @@
     </div>
   </div>
 </app-surface-panel>
+
+<!-- On a phone the cart sits far below the medicines, so the till follows the cashier down the page. -->
+@if (lines.length > 0) {
+  <div class="pos-mobile-bar">
+    <div class="pos-mobile-bar__sum">
+      <strong>{{ totalEstimate | hmsMoney }}</strong>
+      <small>{{ lineCount }} {{ lineCount === 1 ? 'line' : 'lines' }} · {{ itemsQty | number: '1.0-2' }} qty</small>
+    </div>
+    <button
+      pButton
+      type="button"
+      label="Take payment"
+      icon="pi pi-wallet"
+      class="hms-btn-primary"
+      [loading]="saving"
+      (click)="openPayment()"
+    ></button>
+  </div>
+}
 
 <!--
   Take payment. The cashier's whole job in one dialog: pick how the customer is paying, type what
@@ -406,7 +458,7 @@
     <div class="hms-dialog-scroll">
       <div class="pay-total">
         <span>Amount due</span>
-        <strong>{{ totalEstimate | number: '1.2-2' }}</strong>
+        <strong>{{ totalEstimate | hmsMoney }}</strong>
       </div>
 
       @if (customer) {
@@ -419,7 +471,7 @@
           />
           <span>
             Put the whole amount on {{ customer.name }}'s khata (udhaar)
-            <small>{{ customer.creditAvailable | number: '1.2-2' }} credit left</small>
+            <small>{{ customer.creditAvailable | hmsMoney }} credit left</small>
           </span>
         </label>
       }
@@ -430,14 +482,15 @@
             <div class="pay-methods" role="group" aria-label="Payment method">
               @for (m of methods; track m) {
                 <button
-                  pButton
                   type="button"
-                  [label]="m === 'BankTransfer' ? 'Bank' : m"
-                  class="hms-toolbar-chip"
-                  [class.hms-toolbar-chip--active]="p.method === m"
+                  class="pay-method"
+                  [class.pay-method--on]="p.method === m"
                   [attr.aria-pressed]="p.method === m"
                   (click)="setMethod($index, m)"
-                ></button>
+                >
+                  <i [class]="methodIcon(m)" aria-hidden="true"></i>
+                  {{ methodLabel(m) }}
+                </button>
               }
               @if (payments.length > 1) {
                 <button
@@ -494,15 +547,11 @@
 
             @if (p.method === 'Cash') {
               <div class="pay-presets" role="group" aria-label="Quick cash amounts">
-                <button pButton type="button" label="Exact" class="hms-btn-row" (click)="tenderExact($index)"></button>
+                <button type="button" class="pay-preset pay-preset--exact" (click)="tenderExact($index)">Exact</button>
                 @for (preset of cashPresets; track preset) {
-                  <button
-                    pButton
-                    type="button"
-                    [label]="'' + preset"
-                    class="hms-btn-row"
-                    (click)="setTendered($index, preset)"
-                  ></button>
+                  <button type="button" class="pay-preset" (click)="setTendered($index, preset)">
+                    {{ preset | number: '1.0-0' }}
+                  </button>
                 }
               </div>
             }
@@ -523,18 +572,18 @@
       <div class="pay-summary">
         <div class="hms-kv-row">
           <span>Paying now</span>
-          <span>{{ paymentApplied | number: '1.2-2' }}</span>
+          <span>{{ paymentApplied | hmsMoney }}</span>
         </div>
         @if (paymentChange > 0) {
           <div class="hms-kv-row pay-change">
             <span>Change to give back</span>
-            <span>{{ paymentChange | number: '1.2-2' }}</span>
+            <span>{{ paymentChange | hmsMoney }}</span>
           </div>
         }
         @if (creditShortfall > 0) {
           <div class="hms-kv-row pay-khata">
             <span>Goes on khata</span>
-            <span>{{ creditShortfall | number: '1.2-2' }}</span>
+            <span>{{ creditShortfall | hmsMoney }}</span>
           </div>
         }
         @if (paymentOverpaid) {

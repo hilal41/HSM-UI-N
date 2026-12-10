@@ -1782,6 +1782,23 @@ body:not(.hms-legacy-login),
   color: var(--hms-table-head-color);
 }
 
+/*
+ * Phones and small tablets. A card clips what overflows it, so without this the last columns of
+ * every table in the app — usually the amount and the row actions — are simply unreachable. The
+ * table keeps a readable minimum width and the card scrolls it sideways instead.
+ */
+@media (max-width: 767.98px) {
+  :where(body:not(.hms-legacy-login)) .p-datatable .p-datatable-table-container,
+:where(body:not(.hms-legacy-login)) .p-datatable .p-datatable-wrapper {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  :where(body:not(.hms-legacy-login)) .p-datatable .p-datatable-table {
+    min-width: 580px;
+  }
+}
+
 /* ---------- Paginator ---------- */
 :where(body:not(.hms-legacy-login)) .p-paginator {
   padding: 9px 14px !important;

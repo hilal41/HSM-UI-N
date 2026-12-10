@@ -7,8 +7,6 @@ import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { InputTextModule } from 'primeng/inputtext';
-import { TableModule } from 'primeng/table';
-import { TagModule } from 'primeng/tag';
 import { Subject, debounceTime, distinctUntilChanged, finalize, of, switchMap } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import { PharmacyApiService } from '../../../core/api/pharmacy-api.service';
@@ -26,8 +24,8 @@ import {
   HmsFilterChipsComponent,
   type HmsFilterChip,
 } from '../../../shared/components/hms-filter-chips/hms-filter-chips.component';
-import { HmsTableLoadingBodyComponent } from '../../../shared/components/hms-table-loading-body/hms-table-loading-body.component';
 import { SurfacePanelComponent } from '../../../shared/components/surface-panel/surface-panel.component';
+import { HmsMoneyPipe } from '../../../shared/pipes/hms-money.pipe';
 import { HospitalFormatService } from '../../../core/services/hospital-format.service';
 import { ReceiptLetterheadService } from '../../../core/services/receipt-letterhead.service';
 import { printPharmacySaleReceipt } from '../pharmacy-receipt.util';
@@ -60,16 +58,14 @@ const CASH_PRESETS = [100, 500, 1000, 5000];
     DatePipe,
     DecimalPipe,
     FormsModule,
+    HmsMoneyPipe,
     SurfacePanelComponent,
     HmsCrudEmptyStateComponent,
     HmsFilterChipsComponent,
-    HmsTableLoadingBodyComponent,
     ButtonModule,
     DialogModule,
     InputTextModule,
     InputNumberModule,
-    TableModule,
-    TagModule,
   ],
   templateUrl: './dispense.page.html',
   styleUrl: './dispense.page.scss',
@@ -82,8 +78,8 @@ export class PharmacyDispensePage implements OnInit {
   private readonly messages = inject(MessageService);
   private readonly cdr = inject(ChangeDetectorRef);
 
-  readonly pageSize = 10;
-  first = 0;
+  /** Placeholder rows while the first catalogue page is on its way. */
+  readonly skeletonRows = [1, 2, 3, 4, 5, 6];
 
   saleType: 'Rx' | 'Otc' = 'Otc';
   checkupId: number | null = null;
@@ -192,20 +188,17 @@ export class PharmacyDispensePage implements OnInit {
 
   onSearchChange(value: string): void {
     this.search.set(value ?? '');
-    this.first = 0;
     this.searchTerm$.next(this.search());
   }
 
   onCategoryChange(value: unknown): void {
     this.category.set(typeof value === 'string' ? value : '');
-    this.first = 0;
     this.loadCatalog();
   }
 
   clearFilters(): void {
     this.search.set('');
     this.category.set('');
-    this.first = 0;
     this.loadCatalog();
   }
 
@@ -226,6 +219,39 @@ export class PharmacyDispensePage implements OnInit {
         if (pick.qtyOnHand > 0) this.onSearchChange('');
         this.cdr.markForCheck();
       });
+  }
+
+  /** Green it can be sold, amber it is running out, grey there is none. */
+  stockTone(item: PhrmyPosItem): 'ok' | 'low' | 'out' {
+    if (item.qtyOnHand <= 0) return 'out';
+    return item.isLowStock ? 'low' : 'ok';
+  }
+
+  /** Within three months — worth the cashier's eye before it is sold. */
+  isExpirySoon(expiry?: string | null): boolean {
+    if (!expiry) return false;
+    const days = (new Date(expiry.slice(0, 10) + 'T00:00:00').getTime() - Date.now()) / 86400000;
+    return days < 90;
+  }
+
+  methodLabel(method: PhrmyPaymentMethod): string {
+    return method === 'BankTransfer' ? 'Bank' : method;
+  }
+
+  methodIcon(method: PhrmyPaymentMethod): string {
+    switch (method) {
+      case 'Cash':
+        return 'pi pi-money-bill';
+      case 'Card':
+        return 'pi pi-credit-card';
+      case 'Easypaisa':
+      case 'JazzCash':
+        return 'pi pi-mobile';
+      case 'BankTransfer':
+        return 'pi pi-building';
+      default:
+        return 'pi pi-ellipsis-h';
+    }
   }
 
   initialsFor(name: string): string {
