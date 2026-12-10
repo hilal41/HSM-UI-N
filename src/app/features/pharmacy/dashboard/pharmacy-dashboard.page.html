@@ -30,8 +30,16 @@
         <button pButton type="button" label="Retry" class="hms-btn-row" (click)="loadDashboard()"></button>
       </div>
     } @else {
-      <app-hms-stat-cards [stats]="stats" [loading]="loading" />
+      <!-- Six figures in a 3 x 2 grid: a 4-wide row would leave a hole under it. -->
+      <app-hms-stat-cards [stats]="stats" [columns]="3" [loading]="loading" />
     }
+
+    <app-module-dashboard-charts
+      [loading]="loading"
+      [error]="errorMessage"
+      [series]="chartSeries"
+      ariaLabel="Pharmacy charts"
+    />
 
     <div class="hms-table-card">
       <div class="hms-table-toolbar">
@@ -278,16 +286,10 @@
       </section>
     }
 
-    <app-module-dashboard-charts
-      [loading]="loading"
-      [error]="errorMessage"
-      [series]="chartSeries"
-      ariaLabel="Pharmacy charts"
-    />
 
     <section class="pdash-links hms-card" aria-label="Quick actions">
       <h2 class="pdash-links__title">Quick actions</h2>
-      <div class="mod-dash-links">
+      <div class="mod-dash-links pdash-links__grid">
         @for (link of visibleQuickLinks; track link.route; let i = $index) {
           <a class="mod-dash-link" [routerLink]="link.route" [style.animation-delay]="i * 40 + 'ms'">
             <span class="mod-dash-link__icon" aria-hidden="true"><i [class]="link.icon"></i></span>
@@ -299,6 +301,62 @@
           </a>
         }
       </div>
+    </section>
+
+    <!-- Last on the page: the counter's own feed, so the owner can see it working. -->
+    <section class="pdash-recent hms-card" aria-label="Recent sales">
+      <header class="pdash-recent__head">
+        <div>
+          <h2 class="pdash-links__title">Recent sales</h2>
+          <p class="pdash-recent__sub">The last few receipts off the counter</p>
+        </div>
+        <a class="pdash-recent__all" routerLink="/app/pharmacy/sales">
+          View all <i class="pi pi-arrow-right" aria-hidden="true"></i>
+        </a>
+      </header>
+
+      @if (recentLoading) {
+        <div class="pdash-recent__list">
+          @for (row of [1, 2, 3]; track row) {
+            <div class="pdash-recent__row pdash-recent__row--skeleton">
+              <span class="hms-skeleton" style="width: 30%"></span>
+              <span class="hms-skeleton" style="width: 18%"></span>
+            </div>
+          }
+        </div>
+      } @else if (recentSales.length) {
+        <ul class="pdash-recent__list">
+          @for (sale of recentSales; track sale.id) {
+            <li class="pdash-recent__row">
+              <span class="pdash-recent__when">
+                <strong>{{ sale.saleNo }}</strong>
+                <small>{{ sale.saleDate | hmsDate: 'time' }}</small>
+              </span>
+              <span class="pdash-recent__who">
+                {{ buyerOf(sale) }}
+                <small>{{ itemsOf(sale) | number: '1.0-2' }} items</small>
+              </span>
+              <span class="pdash-recent__tag">
+                <span
+                  class="hms-pill"
+                  [class.hms-pill--ok]="saleTone(sale) === 'success'"
+                  [class.hms-pill--warn]="saleTone(sale) === 'warn'"
+                  [class.hms-pill--bad]="saleTone(sale) === 'danger'"
+                >{{ saleStatusLabel(sale) }}</span>
+              </span>
+              <span class="pdash-recent__amount">{{ sale.total | number: '1.2-2' }}</span>
+            </li>
+          }
+        </ul>
+      } @else {
+        <app-hms-crud-empty-state
+          icon="pi pi-receipt"
+          title="No sales yet"
+          description="The first sale off the counter will appear here."
+          primaryLabel="Open the counter"
+          (primaryAction)="goToDispense()"
+        />
+      }
     </section>
   </div>
 </app-surface-panel>

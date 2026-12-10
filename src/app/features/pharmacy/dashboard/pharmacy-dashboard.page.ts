@@ -1,7 +1,7 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { ChangeDetectorRef, Component, computed, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import type { MenuItem } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
@@ -13,6 +13,7 @@ import { MenuAccessService } from '../../../core/services/menu-access.service';
 import type {
   PhrmyBatch,
   PhrmyDashboard,
+  PhrmySale,
   PhrmySalesReportRow,
   PhrmyStockRow,
   PhrmyTopSellerRow,
@@ -32,6 +33,7 @@ import {
   formatTrendDayLabel,
 } from '../../../shared/components/module-dashboard-shell/module-dashboard-range.util';
 import { SurfacePanelComponent } from '../../../shared/components/surface-panel/surface-panel.component';
+import { HmsDatePipe } from '../../../shared/pipes/hms-date.pipe';
 
 export type PharmacyDashPeriod = 'today' | 'week' | 'month';
 type DashView = 'days' | 'low' | 'expiring' | 'top';
@@ -56,6 +58,7 @@ interface PharmacyQuickLink {
     DecimalPipe,
     FormsModule,
     RouterLink,
+    HmsDatePipe,
     ButtonModule,
     InputTextModule,
     MenuModule,
@@ -73,6 +76,7 @@ interface PharmacyQuickLink {
 export class PharmacyDashboardPage implements OnInit {
   private readonly api = inject(PharmacyApiService);
   private readonly menuAccess = inject(MenuAccessService);
+  private readonly router = inject(Router);
   private readonly cdr = inject(ChangeDetectorRef);
 
   readonly period = signal<PharmacyDashPeriod>('week');
@@ -107,15 +111,15 @@ export class PharmacyDashboardPage implements OnInit {
     return this.menuAccess.canAccessUrl('/app/pharmacy/rx-queue');
   }
 
+  /**
+   * The four things a counter does every day: sell, receive the delivery, check the shelf, close
+   * the drawer. A long tile wall reads as clutter — everything else is one tap away on the bar.
+   */
   readonly quickLinks: PharmacyQuickLink[] = [
-    { route: '/app/pharmacy/dispense', icon: 'pi pi-cart-plus', title: 'Dispense', desc: 'Fill prescriptions and OTC sales' },
-    { route: '/app/pharmacy/rx-queue', icon: 'pi pi-inbox', title: 'Rx queue', desc: 'Pending prescriptions' },
-    { route: '/app/pharmacy/purchases', icon: 'pi pi-truck', title: 'Receive goods', desc: 'Goods receipt and purchase orders' },
-    { route: '/app/pharmacy/stock', icon: 'pi pi-box', title: 'Stock', desc: 'Inventory levels and batches' },
-    { route: '/app/pharmacy/suppliers', icon: 'pi pi-building', title: 'Suppliers', desc: 'Vendor directory' },
-    { route: '/app/pharmacy/sales', icon: 'pi pi-shopping-bag', title: 'Sales', desc: 'Completed sale history' },
-    { route: '/app/pharmacy/returns', icon: 'pi pi-replay', title: 'Returns', desc: 'Customer and supplier returns' },
-    { route: '/app/pharmacy/reports', icon: 'pi pi-chart-bar', title: 'Reports', desc: 'Expiring, low stock, and sales' },
+    { route: '/app/pharmacy/dispense', icon: 'pi pi-cart-plus', title: 'New sale', desc: 'Scan, take payment, print' },
+    { route: '/app/pharmacy/purchases', icon: 'pi pi-truck', title: 'Receive goods', desc: 'Delivery into stock' },
+    { route: '/app/pharmacy/stock', icon: 'pi pi-box', title: 'Stock', desc: 'On hand, batches, expiry' },
+    { route: '/app/pharmacy/counter', icon: 'pi pi-wallet', title: 'Close the day', desc: 'Count the drawer' },
   ];
 
   loading = true;
@@ -130,6 +134,9 @@ export class PharmacyDashboardPage implements OnInit {
   private periodTotal = 0;
   lowStock: PhrmyStockRow[] = [];
   expiring: PhrmyBatch[] = [];
+  /** The last few sales, so the owner sees the counter working without leaving this page. */
+  recentSales: PhrmySale[] = [];
+  recentLoading = true;
   topSellers: PhrmyTopSellerRow[] = [];
   /** The owner's half of the dashboard: what the shop is worth and what it earned. */
   business: PhrmyDashboard | null = null;
@@ -172,6 +179,45 @@ export class PharmacyDashboardPage implements OnInit {
   ngOnInit(): void {
     this.loadDashboard();
     this.loadAlerts();
+    this.loadRecentSales();
+  }
+
+  /** From the empty state, straight to the till. */
+  goToDispense(): void {
+    void this.router.navigateByUrl('/app/pharmacy/dispense');
+  }
+
+  private loadRecentSales(): void {
+    this.recentLoading = true;
+    this.api
+      .getSales({ page: 1, pageSize: 6 })
+      .pipe(
+        catchError(() => of({ items: [] as PhrmySale[], totalCount: 0, page: 1, pageSize: 6 })),
+        finalize(() => {
+          this.recentLoading = false;
+          this.cdr.markForCheck();
+        }),
+      )
+      .subscribe((res) => (this.recentSales = res.items));
+  }
+
+  /** What the receipt would call the buyer. */
+  buyerOf(sale: PhrmySale): string {
+    return sale.customerName || sale.patientName || 'Walk-in';
+  }
+
+  itemsOf(sale: PhrmySale): number {
+    return (sale.lines ?? []).reduce((n, l) => n + (l.qty || 0), 0);
+  }
+
+  saleTone(sale: PhrmySale): 'success' | 'warn' | 'danger' {
+    if (sale.status === 'Cancelled') return 'danger';
+    return sale.balanceAmount > 0 ? 'warn' : 'success';
+  }
+
+  saleStatusLabel(sale: PhrmySale): string {
+    if (sale.status === 'Cancelled') return 'Cancelled';
+    return sale.balanceAmount > 0 ? 'On khata' : 'Paid';
   }
 
   setPeriod(next: PharmacyDashPeriod): void {
@@ -326,33 +372,50 @@ export class PharmacyDashboardPage implements OnInit {
     ];
   }
 
+  /**
+   * Two charts, the pair an owner actually reads: what came in day by day, and what is sitting on
+   * the shelves. Colours come from the brand palette so the page stays one piece.
+   */
   private buildChartSeries(data: PhrmyDashboard): ModuleChartSeries[] {
     const filled = fillSalesTrendDays(data.periodFrom, data.periodTo, data.salesTrend ?? []);
-    if (!filled.length) return [];
-
     const badge = this.period() === 'week' ? '7 days' : this.periodLabel();
     const saleCount = data.periodSalesCount ?? filled.reduce((n, r) => n + r.saleCount, 0);
+    const series: ModuleChartSeries[] = [];
 
-    return [
-      {
-        label: 'Sales count',
-        description: 'Daily completed sales across the period',
-        badge,
-        type: 'line',
-        fill: true,
-        labels: filled.map((r) => formatTrendDayLabel(r.date)),
-        values: filled.map((r) => r.saleCount),
-      },
-      {
-        label: 'Sales revenue',
+    if (filled.length) {
+      series.push({
+        label: 'Money in by day',
         description:
-          saleCount > 0 ? `${saleCount} sales in the selected period` : 'Net sales by day for the selected period',
+          saleCount > 0
+            ? `${saleCount} ${saleCount === 1 ? 'sale' : 'sales'} across the period`
+            : 'Takings by day for the selected period',
         badge,
         type: 'bar',
         color: HMS_COLORS.chartPharmacy,
         labels: filled.map((r) => formatTrendDayLabel(r.date)),
         values: filled.map((r) => r.total),
-      },
-    ];
+      });
+    }
+
+    // Money tied up on the shelves, split the way it matters: what can still be sold, the margin
+    // waiting inside it, and anything already expired — which is a straight loss until it goes back.
+    const cost = data.stockValueCost ?? 0;
+    const expired = data.expiredStockValue ?? 0;
+    const sellableCost = Math.max(0, cost - expired);
+    const margin = Math.max(0, (data.stockValueSale ?? 0) - cost);
+    if (cost > 0 || margin > 0) {
+      series.push({
+        label: 'What the shelves are worth',
+        description: expired > 0 ? 'Expired stock is money waiting to be written off' : 'Stock at cost, and the margin in it',
+        badge: 'now',
+        type: 'doughnut',
+        labels: ['Sellable stock', 'Margin in stock', 'Expired'],
+        values: [sellableCost, margin, expired],
+        // Navy for what is sound, green for the money to be made on it, red for the loss.
+        colors: [HMS_COLORS.chartPrimary, HMS_COLORS.chartPharmacy, HMS_COLORS.chartDanger],
+      });
+    }
+
+    return series;
   }
 }

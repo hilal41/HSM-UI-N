@@ -13,6 +13,11 @@ export interface ModuleChartSeries {
   badge?: string;
   /** Soft area fill under a line series (home-dashboard style). */
   fill?: boolean;
+  /**
+   * Per-slice colours for a doughnut, in the same order as `values`. Use it when the slices mean
+   * something — healthy / warning / loss — instead of just being different from one another.
+   */
+  colors?: string[];
 }
 
 @Component({
@@ -140,12 +145,14 @@ export class ModuleDashboardChartsComponent {
         datasets: [
           {
             data: s.values,
-            backgroundColor: [
+            backgroundColor: s.colors ?? [
               HMS_COLORS.chartPrimary,
               HMS_COLORS.chartSecondary,
               HMS_COLORS.chartLab,
               HMS_COLORS.chartBilling,
             ],
+            borderWidth: 0,
+            hoverOffset: 6,
           },
         ],
       };

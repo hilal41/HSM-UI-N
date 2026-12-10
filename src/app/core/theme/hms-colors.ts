@@ -55,4 +55,6 @@ export const HMS_COLORS = {
   chartLab: 'rgba(124, 58, 237, 0.85)',
   chartPharmacy: 'rgba(5, 150, 105, 0.75)',
   chartBilling: 'rgba(217, 119, 6, 0.85)',
+  /** A slice that means loss or risk — expired stock, shortfalls, write-offs. */
+  chartDanger: 'rgba(185, 28, 28, 0.85)',
 } as const;
