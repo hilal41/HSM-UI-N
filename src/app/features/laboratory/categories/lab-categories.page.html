@@ -8,104 +8,163 @@
       pButton
       type="button"
       icon="pi pi-refresh"
-      severity="secondary"
-      [outlined]="true"
-      class="hms-toolbar-chip"
+      class="hms-toolbar-chip hms-toolbar-chip--icon"
+      [loading]="loading"
       (click)="load()"
       aria-label="Refresh"
     ></button>
-    <button
-      pButton
-      type="button"
-      label="New category"
-      icon="pi pi-plus"
-      severity="secondary"
-      class="hms-toolbar-solid"
-      (click)="openCreate()"
-    ></button>
+    <button pButton type="button" label="Add category" icon="pi pi-plus" class="hms-toolbar-solid" (click)="openCreate()"></button>
   </div>
 
   <div class="hms-crud-body-spacer" aria-hidden="true"></div>
   <div class="hms-crud-panel-body">
-    <p-table
-      [showLoader]="false"
-      [value]="rows"
-      [loading]="loading"
-      [tableStyle]="{ 'min-width': '100%' }"
-      styleClass="p-datatable-sm hms-crud-table"
-    >
-      <ng-template pTemplate="header">
-        <tr>
-          <th>Code</th>
-          <th>Name</th>
-          <th>Sort</th>
-          <th>Status</th>
-          <th></th>
-        </tr>
-      </ng-template>
-      <ng-template pTemplate="body" let-row>
-        <tr>
-          <td class="font-mono text-sm">{{ row.code }}</td>
-          <td>{{ row.name }}</td>
-          <td>{{ row.sortOrder }}</td>
-          <td>
-            <p-tag
-              [value]="row.isActive ? 'Active' : 'Inactive'"
-              [severity]="row.isActive ? 'success' : 'secondary'"
-            />
-          </td>
-          <td class="text-right">
-            <button pButton type="button" icon="pi pi-pencil" class="p-button-text" (click)="openEdit(row)"></button>
-            <button
-              pButton
-              type="button"
-              icon="pi pi-trash"
-              class="p-button-text p-button-danger"
-              (click)="confirmDelete(row)"
-            ></button>
-          </td>
-        </tr>
-      </ng-template>
-      <ng-template pTemplate="loadingbody">
-        <app-hms-table-loading-body [cols]="5" />
-      </ng-template>
-      <ng-template pTemplate="emptymessage">
-        <tr>
-          <td colspan="5" class="hms-table-empty-cell hms-table-empty-cell--crud">
-            <app-hms-crud-empty-state
-              icon="pi pi-tags"
-              title="No lab categories yet"
-              description="Organize lab tests into groups like Hematology and Chemistry."
-              [actionable]="true"
-              actionLabel="Click to add a category"
-              (action)="openCreate()"
-            />
-          </td>
-        </tr>
-      </ng-template>
-    </p-table>
+    <div class="hms-table-card">
+      <div class="hms-table-toolbar">
+        <span class="hms-search">
+          <i class="pi pi-search" aria-hidden="true"></i>
+          <input
+            pInputText
+            type="search"
+            class="hms-toolbar-search"
+            placeholder="Category…"
+            aria-label="Search categories"
+            [(ngModel)]="search"
+          />
+        </span>
+        <app-hms-filter-chips [chips]="statusChips" [(value)]="statusFilter" ariaLabel="Category status" />
+        <span class="hms-toolbar-count">{{ countText }}</span>
+      </div>
+      <p-table
+        [showLoader]="false"
+        [value]="filteredRows"
+        [loading]="loading"
+        [tableStyle]="{ 'min-width': '100%' }"
+        styleClass="p-datatable-sm hms-crud-table"
+      >
+        <ng-template pTemplate="header">
+          <tr>
+            <th style="width: 110px">Code</th>
+            <th>Category</th>
+            <th class="hms-cell-num" style="width: 90px">Sort</th>
+            <th class="hms-cell-num" style="width: 100px">Tests</th>
+            <th style="width: 110px">Status</th>
+            <th class="hms-cell-actions" style="width: 90px">Actions</th>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="body" let-row>
+          <tr>
+            <td class="hms-cell-mono">{{ row.code }}</td>
+            <td class="hms-cell-primary">{{ row.name }}</td>
+            <td class="hms-cell-num">{{ row.sortOrder }}</td>
+            <td class="hms-cell-num">{{ testCount(row.id) ?? '—' }}</td>
+            <td>
+              <p-tag [value]="row.isActive ? 'Active' : 'Inactive'" [severity]="row.isActive ? 'success' : 'secondary'" />
+            </td>
+            <td class="hms-cell-actions">
+              <button pButton type="button" icon="pi pi-pencil" class="p-button-text" aria-label="Edit category" (click)="openEdit(row)"></button>
+              <button pButton type="button" icon="pi pi-trash" class="p-button-text" aria-label="Delete category" (click)="confirmDelete(row)"></button>
+            </td>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="loadingbody">
+          <app-hms-table-loading-body [cols]="6" />
+        </ng-template>
+        <ng-template pTemplate="emptymessage">
+          <tr>
+            <td colspan="6" class="hms-table-empty-cell hms-table-empty-cell--crud">
+              @if (rows.length) {
+                <app-hms-crud-empty-state
+                  icon="pi pi-search"
+                  [title]="search.trim() ? 'No categories match “' + search.trim() + '”' : 'No categories match this filter'"
+                  description="Check the spelling or code, or remove a filter."
+                  secondaryLabel="Clear filters"
+                  primaryLabel="Add category"
+                  primaryIcon="pi pi-plus"
+                  (secondaryAction)="clearFilters()"
+                  (primaryAction)="openCreate()"
+                />
+              } @else {
+                <app-hms-crud-empty-state
+                  icon="pi pi-tags"
+                  title="No lab categories yet"
+                  description="Organize lab tests into groups like Haematology and Chemistry."
+                  primaryLabel="Add category"
+                  primaryIcon="pi pi-plus"
+                  (primaryAction)="openCreate()"
+                />
+              }
+            </td>
+          </tr>
+        </ng-template>
+      </p-table>
+    </div>
   </div>
 </app-surface-panel>
 
 <p-dialog
   [(visible)]="dialogOpen"
-  [header]="editing ? 'Edit category' : 'New category'"
   [modal]="true"
-  [style]="{ width: '28rem' }"
+  [contentStyle]="{ overflow: 'hidden', padding: '0' }"
+  styleClass="hms-crud-dialog hms-dialog-m"
 >
-  <div class="flex flex-col gap-3">
-    <input pInputText [(ngModel)]="formCode" placeholder="Code" />
-    <input pInputText [(ngModel)]="formName" placeholder="Name" />
-    <p-inputNumber [(ngModel)]="formSortOrder" placeholder="Sort order" styleClass="w-full" />
-    <div class="flex items-center gap-2">
-      <p-toggleswitch [(ngModel)]="formIsActive" />
-      <span class="text-sm">Active</span>
+  <ng-template #header>
+    <div>
+      <div class="p-dialog-title">{{ editing ? 'Edit category' : 'Add category' }}</div>
+      <div class="hms-dialog-subtitle">{{ editing ? editing.name : 'Group lab tests for the catalog and reports' }}</div>
+    </div>
+  </ng-template>
+  <div class="hms-dialog-body">
+    <div class="hms-dialog-scroll">
+      <div class="hms-field-grid-2">
+        <div class="hms-field">
+          <label class="hms-field-label hms-field-label--required" for="labcat-code">Code</label>
+          <input
+            pInputText
+            id="labcat-code"
+            class="w-full hms-input-code"
+            [class.hms-invalid]="submitted && !formCode.trim()"
+            [(ngModel)]="formCode"
+            name="labCatCode"
+          />
+          @if (submitted && !formCode.trim()) {
+            <span class="hms-field-error">Code is required</span>
+          }
+        </div>
+        <div class="hms-field">
+          <label class="hms-field-label hms-field-label--required" for="labcat-name">Name</label>
+          <input
+            pInputText
+            id="labcat-name"
+            class="w-full"
+            [class.hms-invalid]="submitted && !formName.trim()"
+            [(ngModel)]="formName"
+            name="labCatName"
+          />
+          @if (submitted && !formName.trim()) {
+            <span class="hms-field-error">Name is required</span>
+          }
+        </div>
+        <div class="hms-field">
+          <label class="hms-field-label" for="labcat-sort">Sort order</label>
+          <p-inputNumber inputId="labcat-sort" [(ngModel)]="formSortOrder" name="labCatSort" styleClass="w-full"></p-inputNumber>
+        </div>
+        <div class="hms-field">
+          <span class="hms-field-label">Status</span>
+          <div class="flex items-center gap-2" style="min-height: 36px">
+            <p-toggleswitch [(ngModel)]="formIsActive" inputId="labcat-active"></p-toggleswitch>
+            <label class="text-sm text-[var(--hms-color-text)]" for="labcat-active">Active</label>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
   <ng-template pTemplate="footer">
+    @if (editing) {
+      <button type="button" class="hms-dialog-footer-note hms-dialog-footer-note--danger" (click)="confirmDelete(editing)">Delete category</button>
+    } @else {
+      <span class="hms-dialog-footer-note">* Required</span>
+    }
     <button pButton type="button" label="Cancel" class="p-button-text" (click)="dialogOpen = false"></button>
-    <button pButton type="button" label="Save" [loading]="saving" (click)="save()"></button>
+    <button pButton type="button" label="Save category" icon="pi pi-check" [loading]="saving" (click)="save()"></button>
   </ng-template>
 </p-dialog>
-
-<p-confirmDialog />

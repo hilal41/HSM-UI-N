@@ -1,0 +1,117 @@
+<app-surface-panel class="hms-crud-surface" title="HR Dashboard" subtitle="Staff registry and petty cash at a glance">
+  <div surfacePanelActions class="hms-crud-actions">
+    @if (menuPerms.can('hr.attendance', 'view')) {
+      <button pButton type="button" label="Attendance" icon="pi pi-calendar-clock" class="hms-toolbar-chip" (click)="openAttendance()"></button>
+    }
+    @if (menuPerms.can('hr.expenses', 'view')) {
+      <button pButton type="button" label="Petty cash" icon="pi pi-wallet" class="hms-toolbar-chip" (click)="openExpenses()"></button>
+    }
+    @if (menuPerms.can('hr.staff', 'create')) {
+      <button pButton type="button" label="Add staff" icon="pi pi-plus" class="hms-toolbar-solid" (click)="addStaff()"></button>
+    }
+  </div>
+
+  <div class="hms-crud-body-spacer" aria-hidden="true"></div>
+  <div class="hms-crud-panel-body hr-dash-body">
+    @if (errorMessage) {
+      <div class="hms-panel-card hr-dash-error" role="alert">{{ errorMessage }}</div>
+    } @else {
+      <app-hms-stat-cards [stats]="stats" [loading]="loading" />
+    }
+
+    <div class="hms-table-card hr-dash-table">
+      <div class="hms-table-toolbar">
+        <span class="hms-search">
+          <i class="pi pi-search" aria-hidden="true"></i>
+          <input
+            pInputText
+            type="search"
+            class="hms-toolbar-search"
+            [placeholder]="view === 'department' ? 'Department…' : 'Status…'"
+            aria-label="Search breakdown"
+            [(ngModel)]="search"
+          />
+        </span>
+        <app-hms-filter-chips [chips]="viewChips" [(value)]="view" ariaLabel="Staff breakdown" />
+        <span class="hms-toolbar-count">{{ countText }}</span>
+      </div>
+      <p-table [value]="rows" [loading]="staffLoading" [showLoader]="false" styleClass="p-datatable-sm hms-crud-table">
+        <ng-template pTemplate="header">
+          <tr>
+            <th>{{ view === 'department' ? 'Department' : 'Status' }}</th>
+            <th class="hms-cell-num" style="width: 90px">Staff</th>
+            @if (view === 'department') {
+              <th class="hms-cell-num" style="width: 100px">On duty</th>
+              <th class="hms-cell-num" style="width: 100px">On leave</th>
+              <th class="hms-cell-num" style="width: 110px">Attendance</th>
+            }
+            <th style="width: 32%">Share of headcount</th>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="body" let-row>
+          <tr>
+            <td class="hms-cell-primary">{{ row.label }}</td>
+            <td class="hms-cell-num">{{ row.count }}</td>
+            @if (view === 'department') {
+              <td class="hms-cell-num">{{ row.onDuty }}</td>
+              <td class="hms-cell-num">{{ row.onLeave }}</td>
+              <td class="hms-cell-num">
+                @let pct = attendancePercent(row);
+                @if (pct != null) {
+                  <span class="hms-pill" [class.hms-pill--ok]="pct >= 90" [class.hms-pill--warn]="pct >= 75 && pct < 90" [class.hms-pill--bad]="pct < 75">{{ pct }}%</span>
+                } @else {
+                  <span class="hms-cell-sub">—</span>
+                }
+              </td>
+            }
+            <td>
+              <div class="hr-dash-share">
+                <span class="hr-dash-share__bar" aria-hidden="true"><span [style.width.%]="row.share * 100"></span></span>
+                <span class="hms-pill hms-pill--ok">{{ row.share * 100 | number: '1.0-0' }}%</span>
+              </div>
+            </td>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="loadingbody">
+          <app-hms-table-loading-body [cols]="view === 'department' ? 6 : 3" />
+        </ng-template>
+        <ng-template pTemplate="emptymessage">
+          <tr>
+            <td [attr.colspan]="view === 'department' ? 6 : 3" class="hms-table-empty-cell hms-table-empty-cell--crud">
+              @if (search.trim()) {
+                <app-hms-crud-empty-state
+                  icon="pi pi-search"
+                  [title]="'No rows match “' + search.trim() + '”'"
+                  secondaryLabel="Clear search"
+                  (secondaryAction)="search = ''"
+                />
+              } @else if (!staffSummary) {
+                <app-hms-crud-empty-state
+                  icon="pi pi-lock"
+                  title="Staff breakdown unavailable"
+                  description="The staff summary could not be loaded for your account."
+                />
+              } @else {
+                <app-hms-crud-empty-state
+                  icon="pi pi-users"
+                  title="No staff profiles yet"
+                  description="Link hospital users to HR staff records to see the headcount breakdown."
+                  [primaryLabel]="menuPerms.can('hr.staff', 'create') ? 'Add staff' : ''"
+                  primaryIcon="pi pi-plus"
+                  (primaryAction)="addStaff()"
+                />
+              }
+            </td>
+          </tr>
+        </ng-template>
+      </p-table>
+    </div>
+
+    <app-module-dashboard-charts
+      [loading]="loading"
+      [error]="errorMessage"
+      [series]="chartSeries"
+      ariaLabel="HR charts"
+    />
+  </div>
+</app-surface-panel>

@@ -23,28 +23,4 @@
     </div>
   }
 
-  @if (data.permissionsLoaded() && data.canViewDepartments()) {
-    @defer (on viewport; prefetch on idle) {
-      <app-dashboard-charts />
-    } @placeholder (minimum 200ms) {
-      <div class="dash-charts-section" aria-hidden="true">
-        <div class="dash-charts-grid__row">
-          <div class="dash-panel dash-panel--placeholder">
-            <p-skeleton width="45%" height="0.75rem" borderRadius="6px" />
-            <p-skeleton width="100%" height="11rem" borderRadius="12px" />
-          </div>
-        </div>
-      </div>
-    } @loading (minimum 300ms) {
-      <div class="dash-charts-section" aria-hidden="true">
-        <div class="dash-charts-grid__row">
-          <div class="dash-panel dash-panel--placeholder">
-            <p-skeleton width="45%" height="0.75rem" borderRadius="6px" />
-            <p-skeleton width="100%" height="11rem" borderRadius="12px" />
-          </div>
-        </div>
-      </div>
-    }
-  }
-
 </div>

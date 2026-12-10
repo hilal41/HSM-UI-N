@@ -1,13 +1,23 @@
 <p-dialog
-  [header]="record() ? 'Edit medicine' : 'New medicine'"
   [visible]="visible()"
   (visibleChange)="visible.set($event)"
   [modal]="true"
-  [style]="{ width: 'min(96vw, 60rem)' }"
-  [contentStyle]="{ overflow: 'visible', padding: '0' }"
-  styleClass="hms-crud-dialog med-form-dialog"
+  [draggable]="false"
+  styleClass="hms-crud-dialog hms-dialog-l med-form-dialog"
   (onHide)="onHide()"
 >
+  <ng-template #header>
+    <div class="min-w-0">
+      <span class="p-dialog-title">{{ record() ? 'Edit medicine' : 'Add medicine' }}</span>
+      <p class="hms-dialog-subtitle">
+        @if (record(); as rec) {
+          {{ rec.medicineName }} · <span class="hms-cell-mono">{{ rec.code }}</span>
+        } @else {
+          Catalog entry for prescribing, dispensing, and inventory
+        }
+      </p>
+    </div>
+  </ng-template>
   <div class="hms-dialog-body med-form-dialog__body">
     <div class="hms-dialog-scroll med-form-scroll">
       <div class="med-form-grid">
@@ -278,6 +288,40 @@
           />
         </div>
 
+        <div class="med-form-field">
+          <label class="hms-field-label" for="mf-pps">Units per purchase unit</label>
+          <p-inputNumber
+            inputId="mf-pps"
+            [(ngModel)]="purchasePackSize"
+            name="mfPps"
+            [min]="0"
+            [minFractionDigits]="0"
+            styleClass="w-full"
+            inputStyleClass="w-full hms-input-money"
+            placeholder="e.g. 200"
+          />
+          <p class="hms-field-hint">
+            How many {{ saleUnit || 'units' }} are in one {{ purchaseUnit || 'pack' }}. Leave blank if you buy and
+            sell in the same unit.
+          </p>
+        </div>
+        <div class="med-form-field">
+          <label class="hms-field-label" for="mf-sps">Units per strip</label>
+          <p-inputNumber
+            inputId="mf-sps"
+            [(ngModel)]="salePackSize"
+            name="mfSps"
+            [min]="0"
+            [minFractionDigits]="0"
+            styleClass="w-full"
+            inputStyleClass="w-full hms-input-money"
+            placeholder="e.g. 10"
+          />
+          <p class="hms-field-hint">
+            Lets the counter sell a whole strip in one tap. Prices are always per {{ saleUnit || 'unit' }}.
+          </p>
+        </div>
+
         <div class="med-form-active">
           <p-toggleswitch inputId="mf-active" [(ngModel)]="isActive" name="mfActive" />
           <label class="m-0 text-xs leading-none text-slate-700" for="mf-active">Active</label>
@@ -285,13 +329,14 @@
       </div>
     </div>
     <div class="hms-dialog-footer">
-      <button pButton type="button" label="Cancel" severity="secondary" [outlined]="true" (click)="visible.set(false)"></button>
+      <span class="hms-dialog-footer-note">* Required</span>
+      <button pButton type="button" label="Cancel" [text]="true" (click)="visible.set(false)"></button>
       <button
         pButton
         type="button"
-        label="Save"
+        label="Save medicine"
         icon="pi pi-check"
-        severity="success"
+        class="hms-btn-primary"
         [loading]="saving()"
         [disabled]="saving()"
         (click)="save()"

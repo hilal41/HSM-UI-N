@@ -1,0 +1,360 @@
+<app-surface-panel
+  class="hms-crud-surface"
+  title="Staff Attendance"
+  subtitle="Daily register for hospital staff — present, late, half day, absent, leave or off"
+>
+  <div surfacePanelActions class="hms-crud-actions">
+    <p-select
+      [ngModel]="departmentId"
+      (ngModelChange)="onDepartmentChange($event)"
+      name="attDept"
+      [options]="departmentOptions"
+      optionLabel="label"
+      optionValue="value"
+      appendTo="body"
+      styleClass="att-dept-select"
+      ariaLabel="HR department"
+    />
+    @if (view === 'register') {
+      <span class="att-day-nav" role="group" aria-label="Register date">
+        <button
+          pButton
+          type="button"
+          icon="pi pi-angle-left"
+          class="hms-toolbar-chip hms-toolbar-chip--icon"
+          aria-label="Previous day"
+          (click)="shiftDay(-1)"
+        ></button>
+        <input
+          type="date"
+          class="hms-toolbar-date-input"
+          [ngModel]="date"
+          (ngModelChange)="onDateInput($event)"
+          [max]="register?.today ?? ''"
+          aria-label="Register date"
+        />
+        <button
+          pButton
+          type="button"
+          icon="pi pi-angle-right"
+          class="hms-toolbar-chip hms-toolbar-chip--icon"
+          aria-label="Next day"
+          [disabled]="!register || date >= register.today"
+          (click)="shiftDay(1)"
+        ></button>
+        @if (register && !isToday) {
+          <button pButton type="button" label="Today" class="hms-toolbar-chip" (click)="goToday()"></button>
+        }
+      </span>
+      @if (canMark) {
+        <button
+          pButton
+          type="button"
+          label="Mark all present"
+          icon="pi pi-check-square"
+          class="hms-toolbar-chip"
+          [disabled]="loading || drafts.length === 0"
+          pTooltip="Sets everyone still unmarked (in the current filter) to Present"
+          tooltipPosition="bottom"
+          (click)="markAllPresent()"
+        ></button>
+        <button
+          pButton
+          type="button"
+          [label]="dirtyCount ? 'Save (' + dirtyCount + ')' : 'Save'"
+          icon="pi pi-check"
+          class="hms-toolbar-solid"
+          [disabled]="dirtyCount === 0"
+          [loading]="saving"
+          (click)="save()"
+        ></button>
+      }
+    } @else {
+      <span class="att-day-nav" role="group" aria-label="Summary period">
+        <input type="date" class="hms-toolbar-date-input" [(ngModel)]="summaryFrom" aria-label="From date" />
+        <span class="att-range-sep" aria-hidden="true">→</span>
+        <input type="date" class="hms-toolbar-date-input" [(ngModel)]="summaryTo" aria-label="To date" />
+      </span>
+      <button
+        pButton
+        type="button"
+        icon="pi pi-refresh"
+        label="Apply"
+        class="hms-toolbar-chip"
+        [loading]="summaryLoading"
+        (click)="loadSummary()"
+      ></button>
+      <button
+        pButton
+        type="button"
+        label="Export CSV"
+        icon="pi pi-download"
+        class="hms-toolbar-chip"
+        [disabled]="!summary || summaryRows.length === 0"
+        (click)="exportSummaryCsv()"
+      ></button>
+    }
+  </div>
+
+  <div class="hms-crud-body-spacer" aria-hidden="true"></div>
+  <div class="hms-crud-panel-body att-body">
+    <div class="att-view-row">
+      <app-hms-filter-chips [chips]="viewChips" [value]="view" (valueChange)="setView($event)" ariaLabel="Attendance view" />
+      @if (view === 'register' && register) {
+        <span class="att-day-label">
+          {{ formats.formatDate(date) }}
+          @if (isToday) {
+            <span class="hms-pill hms-pill--info">Today</span>
+          }
+          @if (!register.canMark) {
+            <span class="hms-pill hms-pill--muted">Future date — read only</span>
+          }
+        </span>
+      }
+    </div>
+
+    @if (view === 'register') {
+      <app-hms-stat-cards [stats]="stats" [loading]="loading && !register" />
+
+      <div class="hms-table-card">
+        <div class="hms-table-toolbar">
+          <span class="hms-search">
+            <i class="pi pi-search" aria-hidden="true"></i>
+            <input
+              pInputText
+              type="search"
+              class="hms-toolbar-search"
+              placeholder="Name, designation…"
+              aria-label="Search staff"
+              [(ngModel)]="search"
+            />
+          </span>
+          <app-hms-filter-chips [chips]="statusChips" [(value)]="statusFilter" ariaLabel="Filter by attendance status" />
+          <span class="hms-toolbar-count">{{ countText }}</span>
+        </div>
+
+        <p-table
+          [value]="visibleRows"
+          [loading]="loading"
+          [showLoader]="false"
+          styleClass="p-datatable-sm hms-crud-table att-table"
+          dataKey="row.staffProfileId"
+        >
+          <ng-template pTemplate="header">
+            <tr>
+              <th style="min-width: 190px">Staff</th>
+              <th style="width: 140px">Department</th>
+              <th style="width: 380px">Status</th>
+              <th style="width: 120px">Leave type</th>
+              <th style="width: 92px">In</th>
+              <th style="width: 92px">Out</th>
+              <th style="min-width: 150px">Remarks</th>
+            </tr>
+          </ng-template>
+          <ng-template pTemplate="body" let-d>
+            <tr [class.att-row--dirty]="isDirty(d)">
+              <td>
+                <span class="hms-cell-primary">{{ displayName(d.row) }}</span>
+                <span class="hms-cell-sub">
+                  {{ d.row.jobTitle || d.row.userName }}
+                  @if (d.row.staffStatus === 'OnLeave') {
+                    · <span class="att-profile-flag">profile: on leave</span>
+                  }
+                </span>
+              </td>
+              <td>{{ d.row.hrDepartmentName || '—' }}</td>
+              <td>
+                @if (canMark) {
+                  <div class="att-seg" role="radiogroup" [attr.aria-label]="'Attendance for ' + displayName(d.row)">
+                    @for (o of statusOptions; track o.value) {
+                      <button
+                        type="button"
+                        role="radio"
+                        class="att-seg__btn"
+                        [class.att-seg__btn--on]="d.status === o.value"
+                        [attr.data-tone]="o.tone"
+                        [attr.aria-checked]="d.status === o.value"
+                        (click)="setStatus(d, o.value)"
+                      >
+                        {{ o.label }}
+                      </button>
+                    }
+                  </div>
+                  @if (markedNote(d); as note) {
+                    <span class="att-marked-note">{{ note }}</span>
+                  }
+                } @else {
+                  <span class="hms-pill" [class]="'hms-pill hms-pill--' + statusTone(d.status)">{{ statusLabel(d.status) }}</span>
+                }
+              </td>
+              <td>
+                @if (d.status === 'Leave') {
+                  @if (canMark) {
+                    <p-select
+                      [(ngModel)]="d.leaveType"
+                      [options]="leaveTypeOptions"
+                      optionLabel="label"
+                      optionValue="value"
+                      appendTo="body"
+                      styleClass="att-leave-select"
+                      [ariaLabel]="'Leave type for ' + displayName(d.row)"
+                    />
+                  } @else {
+                    {{ d.leaveType }}
+                  }
+                } @else {
+                  <span class="att-dim">—</span>
+                }
+              </td>
+              <td>
+                @if (isOnDuty(d) && canMark) {
+                  <input type="time" class="att-time" [(ngModel)]="d.checkIn" [attr.aria-label]="'In time for ' + displayName(d.row)" />
+                } @else {
+                  <span class="att-dim">{{ d.checkIn || '—' }}</span>
+                }
+              </td>
+              <td>
+                @if (isOnDuty(d) && canMark) {
+                  <input type="time" class="att-time" [(ngModel)]="d.checkOut" [attr.aria-label]="'Out time for ' + displayName(d.row)" />
+                } @else {
+                  <span class="att-dim">{{ d.checkOut || '—' }}</span>
+                }
+              </td>
+              <td>
+                @if (canMark) {
+                  <input
+                    pInputText
+                    class="att-remarks"
+                    maxlength="500"
+                    [(ngModel)]="d.remarks"
+                    placeholder="Optional"
+                    [attr.aria-label]="'Remarks for ' + displayName(d.row)"
+                  />
+                } @else {
+                  {{ d.remarks || '—' }}
+                }
+              </td>
+            </tr>
+          </ng-template>
+          <ng-template pTemplate="loadingbody">
+            <app-hms-table-loading-body [cols]="7" />
+          </ng-template>
+          <ng-template pTemplate="emptymessage">
+            <tr>
+              <td colspan="7" class="hms-table-empty-cell hms-table-empty-cell--crud">
+                @if (drafts.length > 0) {
+                  <app-hms-crud-empty-state
+                    icon="pi pi-filter"
+                    title="No staff match these filters"
+                    secondaryLabel="Show everyone"
+                    (secondaryAction)="search = ''; statusFilter = 'all'"
+                  />
+                } @else {
+                  <app-hms-crud-empty-state
+                    icon="pi pi-users"
+                    title="No staff on the register"
+                    description="Attendance is marked for HR staff profiles. Link app users to staff records under HR → Staff."
+                  />
+                }
+              </td>
+            </tr>
+          </ng-template>
+        </p-table>
+
+        @if (dirtyCount > 0) {
+          <div class="att-unsaved" role="status">
+            <span><i class="pi pi-info-circle" aria-hidden="true"></i> {{ dirtyCount }} unsaved change{{ dirtyCount === 1 ? '' : 's' }}</span>
+            <span class="att-unsaved__actions">
+              <button pButton type="button" label="Discard" [text]="true" (click)="resetChanges()"></button>
+              <button pButton type="button" label="Save attendance" icon="pi pi-check" class="hms-btn-primary" [loading]="saving" (click)="save()"></button>
+            </span>
+          </div>
+        }
+      </div>
+    } @else {
+      <div class="hms-table-card">
+        <div class="hms-table-toolbar">
+          <span class="hms-search">
+            <i class="pi pi-search" aria-hidden="true"></i>
+            <input
+              pInputText
+              type="search"
+              class="hms-toolbar-search"
+              placeholder="Name, designation…"
+              aria-label="Search summary"
+              [(ngModel)]="summarySearch"
+            />
+          </span>
+          @if (summary) {
+            <span class="att-summary-meta">
+              {{ formats.formatDate(summary.fromDate) }} – {{ formats.formatDate(summary.toDate) }} · {{ summary.days }} days
+              @if (summary.overallAttendancePercent != null) {
+                · overall
+                <span [class]="'hms-pill hms-pill--' + percentTone(summary.overallAttendancePercent)">{{ summary.overallAttendancePercent }}%</span>
+              }
+            </span>
+          }
+          <span class="hms-toolbar-count">{{ summaryRows.length }} staff</span>
+        </div>
+
+        <p-table [value]="summaryRows" [loading]="summaryLoading" [showLoader]="false" styleClass="p-datatable-sm hms-crud-table">
+          <ng-template pTemplate="header">
+            <tr>
+              <th>Staff</th>
+              <th style="width: 150px">Department</th>
+              <th class="hms-cell-num">Present</th>
+              <th class="hms-cell-num">Late</th>
+              <th class="hms-cell-num">Half day</th>
+              <th class="hms-cell-num">Absent</th>
+              <th class="hms-cell-num">Leave</th>
+              <th class="hms-cell-num">Off</th>
+              <th class="hms-cell-num">Not marked</th>
+              <th class="hms-cell-num" style="width: 120px">
+                <span pTooltip="(Present + Late + ½ × Half day) ÷ working days marked. Leave and off days are not counted." tooltipPosition="left">Attendance</span>
+              </th>
+            </tr>
+          </ng-template>
+          <ng-template pTemplate="body" let-r>
+            <tr>
+              <td>
+                <span class="hms-cell-primary">{{ displayName(r) }}</span>
+                <span class="hms-cell-sub">{{ r.jobTitle || r.userName }}</span>
+              </td>
+              <td>{{ r.hrDepartmentName || '—' }}</td>
+              <td class="hms-cell-num">{{ r.present }}</td>
+              <td class="hms-cell-num">{{ r.late }}</td>
+              <td class="hms-cell-num">{{ r.halfDay }}</td>
+              <td class="hms-cell-num" [class.att-bad]="r.absent > 0">{{ r.absent }}</td>
+              <td class="hms-cell-num">
+                <span [pTooltip]="leaveBreakdown(r)" tooltipPosition="left">{{ r.leave }}</span>
+              </td>
+              <td class="hms-cell-num">{{ r.off }}</td>
+              <td class="hms-cell-num" [class.att-warn]="r.notMarked > 0">{{ r.notMarked }}</td>
+              <td class="hms-cell-num">
+                @if (r.attendancePercent != null) {
+                  <span [class]="'hms-pill hms-pill--' + percentTone(r.attendancePercent)">{{ r.attendancePercent }}%</span>
+                } @else {
+                  <span class="att-dim">—</span>
+                }
+              </td>
+            </tr>
+          </ng-template>
+          <ng-template pTemplate="loadingbody">
+            <app-hms-table-loading-body [cols]="10" />
+          </ng-template>
+          <ng-template pTemplate="emptymessage">
+            <tr>
+              <td colspan="10" class="hms-table-empty-cell hms-table-empty-cell--crud">
+                <app-hms-crud-empty-state
+                  icon="pi pi-calendar"
+                  title="No attendance in this period"
+                  description="Mark the daily register, then come back here for totals per person."
+                />
+              </td>
+            </tr>
+          </ng-template>
+        </p-table>
+      </div>
+    }
+  </div>
+</app-surface-panel>

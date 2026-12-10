@@ -10,7 +10,6 @@
         type="button"
         label="New service"
         icon="pi pi-plus"
-        severity="secondary"
         class="hms-toolbar-solid"
         (click)="openCreate()"
       ></button>
@@ -19,84 +18,139 @@
 
   <div class="hms-crud-body-spacer" aria-hidden="true"></div>
   <div class="hms-crud-panel-body">
-  @if (errorMessage) {
-    <p-message severity="error" [text]="errorMessage" styleClass="mb-4 w-full" />
-  }
-  <p-table
-    [showLoader]="false"
-    [value]="rows"
-    [lazy]="true"
-    [paginator]="list.showPaginator"
-    [alwaysShowPaginator]="false"
-    [rows]="list.tablePageSize"
-    [totalRecords]="totalCount"
-    [loading]="loading"
-    [rowsPerPageOptions]="[10, 20, 50]"
-    (onLazyLoad)="onLazyLoad($event)"
-    [tableStyle]="{ 'min-width': '100%' }"
-    styleClass="p-datatable-sm hms-crud-table"
-  >
-    <ng-template #header>
-      <tr>
-        <th>Code</th>
-        <th>Title</th>
-        <th>Consultancy type</th>
-        <th>Category</th>
-        <th class="text-end">Price</th>
-        <th class="w-36 text-end">Actions</th>
-      </tr>
-    </ng-template>
-    <ng-template #body let-row>
-      <tr>
-        <td class="font-mono text-xs">{{ row.code }}</td>
-        <td>{{ row.title }}</td>
-        <td>{{ row.consultancyType || '—' }}</td>
-        <td>{{ row.serviceCategoryName ?? '—' }}</td>
-        <td class="text-end font-mono text-sm">{{ row.price | number: '1.2-2' }}</td>
-        <td class="text-end">
-          @if (menuPerms.can('clinical.services', 'edit')) {
-            <button
-              pButton
-              type="button"
-              icon="pi pi-pencil"
-              [text]="true"
-              severity="secondary"
-              class="mr-1"
-              (click)="openEdit(row)"
-              aria-label="Edit"
-            ></button>
-          }
-          @if (menuPerms.can('clinical.services', 'delete')) {
-            <button
-              pButton
-              type="button"
-              icon="pi pi-trash"
-              [text]="true"
-              severity="danger"
-              (click)="confirmDelete(row)"
-              aria-label="Delete"
-            ></button>
-          }
-        </td>
-      </tr>
-    </ng-template>
-    <ng-template #emptymessage>
-      <tr>
-        <td colspan="6" class="hms-table-empty-cell hms-table-empty-cell--crud">
-          <app-hms-crud-empty-state
-            icon="pi pi-list"
-            title="No services yet"
-            description="Define billable services for registration, lab, and clinical workflows."
-            [actionable]="menuPerms.can('clinical.services', 'create')"
-            actionLabel="Click to add a service"
-            (action)="openCreate()"
+    @if (errorMessage) {
+      <p-message severity="error" [text]="errorMessage" styleClass="mb-2 w-full" />
+    }
+    <div class="hms-table-card">
+      <div class="hms-table-toolbar">
+        <span class="hms-search">
+          <i class="pi pi-search" aria-hidden="true"></i>
+          <input
+            pInputText
+            type="search"
+            class="hms-toolbar-search"
+            placeholder="Service name or code…"
+            aria-label="Search services"
+            [ngModel]="search"
+            (ngModelChange)="onSearchChange($event)"
           />
-        </td>
-      </tr>
-    </ng-template>
-    <ng-template pTemplate="loadingbody" let-columns>
-      <app-hms-table-loading-body [cols]="columns?.length || 6" />
-    </ng-template>
-  </p-table>
+        </span>
+        @if (categoryChips.length > 1 && categoryChips.length <= maxCategoryChips + 1) {
+          <app-hms-filter-chips
+            ariaLabel="Filter by category"
+            [chips]="categoryChips"
+            [value]="categoryFilter"
+            (valueChange)="onCategoryChange($event)"
+          />
+        } @else if (categoryChips.length > maxCategoryChips + 1) {
+          <p-select
+            [options]="categoryOptions"
+            optionLabel="label"
+            optionValue="value"
+            [ngModel]="categoryFilter"
+            (ngModelChange)="onCategoryChange($event)"
+            placeholder="All categories"
+            [showClear]="categoryFilter != null"
+            styleClass="hms-svc-category-select"
+            ariaLabel="Filter by category"
+          />
+        }
+        <span class="hms-toolbar-count">{{ countText }}</span>
+      </div>
+      <p-table
+        #table
+        [showLoader]="false"
+        [value]="rows"
+        [lazy]="true"
+        [paginator]="list.showPaginator"
+        [alwaysShowPaginator]="false"
+        [rows]="list.tablePageSize"
+        [totalRecords]="totalCount"
+        [loading]="loading"
+        [rowsPerPageOptions]="[10, 20, 50]"
+        (onLazyLoad)="onLazyLoad($event)"
+        [tableStyle]="{ 'min-width': '100%' }"
+        styleClass="p-datatable-sm hms-crud-table"
+      >
+        <ng-template #header>
+          <tr>
+            <th style="width: 110px">Code</th>
+            <th>Service</th>
+            <th>Category</th>
+            <th>Type</th>
+            <th class="hms-cell-num" style="width: 110px">Price</th>
+            <th class="hms-cell-actions" style="width: 90px">Actions</th>
+          </tr>
+        </ng-template>
+        <ng-template #body let-row>
+          <tr>
+            <td class="hms-cell-mono">{{ row.code }}</td>
+            <td>
+              <span class="hms-cell-primary">{{ row.title }}</span>
+              @if (row.departmentName || row.doctorName) {
+                <span class="hms-cell-sub">{{ row.departmentName || row.doctorName }}</span>
+              }
+            </td>
+            <td>{{ row.serviceCategoryName ?? '—' }}</td>
+            <td>{{ row.consultancyType || '—' }}</td>
+            <td class="hms-cell-num">{{ row.price | number: '1.2-2' }}</td>
+            <td class="hms-cell-actions">
+              @if (menuPerms.can('clinical.services', 'edit')) {
+                <button
+                  pButton
+                  type="button"
+                  icon="pi pi-pencil"
+                  [text]="true"
+                  severity="secondary"
+                  (click)="openEdit(row)"
+                  aria-label="Edit service"
+                ></button>
+              }
+              @if (menuPerms.can('clinical.services', 'delete')) {
+                <button
+                  pButton
+                  type="button"
+                  icon="pi pi-trash"
+                  [text]="true"
+                  severity="secondary"
+                  (click)="confirmDelete(row)"
+                  aria-label="Delete service"
+                ></button>
+              }
+            </td>
+          </tr>
+        </ng-template>
+        <ng-template #emptymessage>
+          <tr>
+            <td colspan="6" class="hms-table-empty-cell hms-table-empty-cell--crud">
+              @if (hasActiveFilters) {
+                <app-hms-crud-empty-state
+                  icon="pi pi-search"
+                  [title]="noMatchTitle"
+                  description="Check the spelling or code, or remove a filter."
+                  secondaryLabel="Clear filters"
+                  (secondaryAction)="clearFilters()"
+                  [primaryLabel]="menuPerms.can('clinical.services', 'create') ? 'New service' : ''"
+                  primaryIcon="pi pi-plus"
+                  (primaryAction)="openCreate()"
+                />
+              } @else {
+                <app-hms-crud-empty-state
+                  icon="pi pi-list"
+                  title="No services yet"
+                  description="Add your first billable service to use it in registration, lab orders, and clinical workflows."
+                  [primaryLabel]="menuPerms.can('clinical.services', 'create') ? 'New service' : ''"
+                  primaryIcon="pi pi-plus"
+                  (primaryAction)="openCreate()"
+                />
+              }
+            </td>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="loadingbody" let-columns>
+          <app-hms-table-loading-body [cols]="columns?.length || 6" />
+        </ng-template>
+      </p-table>
+    </div>
   </div>
 </app-surface-panel>

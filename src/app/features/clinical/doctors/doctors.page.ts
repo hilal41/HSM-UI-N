@@ -12,11 +12,15 @@ import { SelectModule } from 'primeng/select';
 import { TableLazyLoadEvent, TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
 import { TextareaModule } from 'primeng/textarea';
-import { finalize } from 'rxjs';
+import { finalize, forkJoin } from 'rxjs';
 import { ClinicalDepartmentsApiService } from '../../../core/api/clinical-departments-api.service';
 import { DoctorsApiService } from '../../../core/api/doctors-api.service';
 import type { Department, Doctor, DoctorImportResult } from '../../../core/models/api-contracts';
 import { AuthSessionService } from '../../../core/services/auth-session.service';
+import {
+  HmsFilterChipsComponent,
+  type HmsFilterChip,
+} from '../../../shared/components/hms-filter-chips/hms-filter-chips.component';
 import { HmsCrudEmptyStateComponent } from '../../../shared/components/hms-crud-empty-state/hms-crud-empty-state.component';
 import { DoctorAvailabilityCellComponent } from '../../../shared/components/doctor-availability-cell/doctor-availability-cell.component';
 import { HmsTableLoadingBodyComponent } from '../../../shared/components/hms-table-loading-body/hms-table-loading-body.component';
@@ -48,6 +52,17 @@ function toLocalIsoDate(d: Date | null): string | null {
   return `${y}-${m}-${day}`;
 }
 
+type DoctorStatusFilter = 'all' | 'Active' | 'Inactive';
+type DoctorDialogTab = 'details' | 'schedule' | 'employment';
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
 @Component({
   selector: 'app-doctors-page',
   imports: [
@@ -56,6 +71,7 @@ function toLocalIsoDate(d: Date | null): string | null {
     HmsCrudEmptyStateComponent,
     DoctorAvailabilityCellComponent,
     HmsTableLoadingBodyComponent,
+    HmsFilterChipsComponent,
     TableModule,
     TagModule,
     MessageModule,
@@ -69,6 +85,7 @@ function toLocalIsoDate(d: Date | null): string | null {
     DatePickerModule,
   ],
   templateUrl: './doctors.page.html',
+  styleUrl: './doctors.page.scss',
 })
 export class DoctorsPage {
   private readonly api = inject(DoctorsApiService);
@@ -116,6 +133,125 @@ export class DoctorsPage {
     this.dialog.editingId = v;
   }
 
+  /** Server-side status filter driven by the toolbar chips. */
+  statusFilter: DoctorStatusFilter = 'all';
+  statusCounts: Record<DoctorStatusFilter, number | null> = { all: null, Active: null, Inactive: null };
+  /** Client-side quick filter over the loaded page. */
+  search = '';
+  tableFirst = 0;
+  /** Dialog tab (L dialog: Details · Schedule · Employment). */
+  dialogTab: DoctorDialogTab = 'details';
+  /** True after a save attempt — shows required-field errors. */
+  submitted = false;
+
+  get statusChips(): HmsFilterChip<DoctorStatusFilter>[] {
+    return [
+      { label: 'All', value: 'all', count: this.statusCounts.all },
+      { label: 'Active', value: 'Active', count: this.statusCounts.Active },
+      { label: 'Inactive', value: 'Inactive', count: this.statusCounts.Inactive },
+    ];
+  }
+
+  get filteredRows(): Doctor[] {
+    const q = this.search.trim().toLowerCase();
+    if (!q) return this.rows;
+    return this.rows.filter((r) =>
+      [
+        r.firstName,
+        r.lastName,
+        `${r.firstName} ${r.lastName}`,
+        r.doctorNumber,
+        r.departmentName,
+        r.specialization,
+        r.email,
+        r.phone,
+        r.branchName,
+      ].some((v) => (v ?? '').toLowerCase().includes(q)),
+    );
+  }
+
+  get countText(): string {
+    if (this.loading && !this.rows.length) return 'Loading…';
+    const total = this.totalCount;
+    if (!total) return '0 doctors';
+    if (this.search.trim()) {
+      const n = this.filteredRows.length;
+      return `${n} match${n === 1 ? '' : 'es'} on this page · ${total} total`;
+    }
+    const from = this.tableFirst + 1;
+    const to = this.tableFirst + this.rows.length;
+    return `Showing ${from}–${to} of ${total}`;
+  }
+
+  get hasActiveFilter(): boolean {
+    return this.statusFilter !== 'all' || this.search.trim().length > 0;
+  }
+
+  /** Required-field errors (shown after the first save attempt). */
+  get missingRequired(): string[] {
+    const missing: string[] = [];
+    if (!this.formFirstName.trim()) missing.push('firstName');
+    if (!this.formLastName.trim()) missing.push('lastName');
+    if (!this.formDoctorNumber.trim()) missing.push('doctorNumber');
+    if (!this.formLicense.trim()) missing.push('license');
+    if (!this.formSpecialization.trim()) missing.push('specialization');
+    if (this.formDepartmentId == null) missing.push('department');
+    if (!this.formAvailabilityDays.some((day) => day.enabled)) missing.push('availability');
+    return missing;
+  }
+
+  invalid(field: string): boolean {
+    return this.submitted && this.missingRequired.includes(field);
+  }
+
+  get footerNote(): string {
+    const n = this.submitted ? this.missingRequired.length : 0;
+    return n ? `* Required · ${n} field${n === 1 ? ' needs' : 's need'} attention` : '* Required';
+  }
+
+  setStatusFilter(value: DoctorStatusFilter): void {
+    if (this.statusFilter === value) return;
+    this.statusFilter = value;
+    this.reloadTable();
+  }
+
+  clearFilters(): void {
+    this.search = '';
+    if (this.statusFilter !== 'all') {
+      this.statusFilter = 'all';
+      this.reloadTable();
+    }
+  }
+
+  employmentLabel(value: string | null | undefined): string | null {
+    if (!value) return null;
+    return this.employmentTypeOptions.find((o) => o.value === value)?.label ?? value;
+  }
+
+  private loadStatusCounts(): void {
+    forkJoin({
+      all: this.api.getPaged({ page: 1, pageSize: 1 }),
+      active: this.api.getPaged({ status: 'Active', page: 1, pageSize: 1 }),
+      inactive: this.api.getPaged({ status: 'Inactive', page: 1, pageSize: 1 }),
+    }).subscribe({
+      next: ({ all, active, inactive }) => {
+        this.statusCounts = {
+          all: all.totalCount,
+          Active: active.totalCount,
+          Inactive: inactive.totalCount,
+        };
+        this.cdr.markForCheck();
+      },
+      error: () => {
+        this.statusCounts = { all: null, Active: null, Inactive: null };
+      },
+    });
+  }
+
+  private get statusQuery(): string | undefined {
+    return this.statusFilter === 'all' ? undefined : this.statusFilter;
+  }
+
   exportingExcel = false;
   importingExcel = false;
 
@@ -153,6 +289,7 @@ export class DoctorsPage {
   ];
 
   constructor() {
+    this.loadStatusCounts();
     this.departmentsApi.getAll().subscribe({
       next: (list) =>
         (this.departmentOptions = list.map((d: Department) => ({
@@ -170,10 +307,11 @@ export class DoctorsPage {
   }
 
   onLazyLoad(event: TableLazyLoadEvent): void {
-    const { page, pageSize } = this.list.syncLazyEvent(event);
+    const { page, pageSize, first } = this.list.syncLazyEvent(event);
+    this.tableFirst = first;
     this.list.beginLoad();
     this.api
-      .getPaged({ page, pageSize })
+      .getPaged({ status: this.statusQuery, page, pageSize })
       .pipe(finalize(() => (this.list.loading = false)))
       .subscribe({
         next: (res) => {
@@ -189,6 +327,12 @@ export class DoctorsPage {
 
   openCreate(): void {
     this.dialog.beginCreate();
+    this.resetCreateForm();
+  }
+
+  private resetCreateForm(): void {
+    this.dialogTab = 'details';
+    this.submitted = false;
     this.formDoctorNumber = '';
     this.formFirstName = '';
     this.formLastName = '';
@@ -211,6 +355,8 @@ export class DoctorsPage {
 
   openEdit(row: Doctor): void {
     this.dialog.beginEdit(row.id);
+    this.dialogTab = 'details';
+    this.submitted = false;
     this.formDoctorNumber = row.doctorNumber;
     this.formFirstName = row.firstName;
     this.formLastName = row.lastName;
@@ -256,7 +402,7 @@ export class DoctorsPage {
     this.dialog.close();
   }
 
-  save(): void {
+  save(addAnother = false): void {
     const uid = this.session.user()?.id;
     if (this.editingId == null && (uid == null || uid < 1)) {
       this.messages.add({
@@ -266,18 +412,15 @@ export class DoctorsPage {
       });
       return;
     }
-    if (
-      !this.formDoctorNumber.trim() ||
-      !this.formFirstName.trim() ||
-      !this.formLastName.trim() ||
-      !this.formSpecialization.trim() ||
-      this.formDepartmentId == null ||
-      !this.formLicense.trim()
-    ) {
+    this.submitted = true;
+    const missing = this.missingRequired;
+    if (missing.some((f) => f !== 'availability')) {
+      this.dialogTab = 'details';
       this.messages.add({ severity: 'warn', summary: 'Validation', detail: 'Fill all required fields.' });
       return;
     }
-    if (!this.formAvailabilityDays.some((day) => day.enabled)) {
+    if (missing.includes('availability')) {
+      this.dialogTab = 'schedule';
       this.messages.add({
         severity: 'warn',
         summary: 'Availability',
@@ -294,7 +437,7 @@ export class DoctorsPage {
           firstName: this.formFirstName.trim(),
           lastName: this.formLastName.trim(),
           specialization: this.formSpecialization.trim(),
-          departmentId: this.formDepartmentId,
+          departmentId: this.formDepartmentId!,
           licenseNumber: this.formLicense.trim(),
           phone: this.formPhone.trim() || null,
           email: this.formEmail.trim() || null,
@@ -314,7 +457,11 @@ export class DoctorsPage {
         .subscribe({
           next: () => {
             this.messages.add({ severity: 'success', summary: 'Created', detail: 'Doctor saved.' });
-            this.closeDialog();
+            if (addAnother) {
+              this.resetCreateForm();
+            } else {
+              this.closeDialog();
+            }
             this.reloadTable();
           },
           error: (err: unknown) => {
@@ -332,7 +479,7 @@ export class DoctorsPage {
           firstName: this.formFirstName.trim(),
           lastName: this.formLastName.trim(),
           specialization: this.formSpecialization.trim(),
-          departmentId: this.formDepartmentId,
+          departmentId: this.formDepartmentId!,
           licenseNumber: this.formLicense.trim(),
           phone: this.formPhone.trim() || null,
           email: this.formEmail.trim() || null,
@@ -366,9 +513,11 @@ export class DoctorsPage {
   }
 
   reloadTable(): void {
+    this.tableFirst = 0;
+    this.loadStatusCounts();
     this.list.beginLoad();
     this.api
-      .getPaged({ page: 1, pageSize: this.pageSize })
+      .getPaged({ status: this.statusQuery, page: 1, pageSize: this.list.tablePageSize })
       .pipe(finalize(() => (this.list.loading = false)))
       .subscribe({
         next: (res) => {
@@ -450,9 +599,11 @@ export class DoctorsPage {
 
   confirmDelete(row: Doctor): void {
     this.confirm.confirm({
-      message: `Delete doctor ${row.firstName} ${row.lastName}?`,
-      header: 'Confirm delete',
-      icon: 'pi pi-exclamation-triangle',
+      message: `<b>${escapeHtml(`${row.firstName} ${row.lastName}`.trim())}</b> will be removed from the doctor list. This can't be undone.`,
+      header: 'Delete doctor?',
+      icon: 'pi pi-trash',
+      acceptLabel: 'Delete doctor',
+      rejectLabel: 'Cancel',
       acceptButtonStyleClass: 'p-button-danger',
       accept: () => {
         this.api.delete(row.id).subscribe({

@@ -1,4 +1,3 @@
-import { NgTemplateOutlet } from '@angular/common';
 import { Component, inject, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -7,16 +6,29 @@ import { ButtonModule } from 'primeng/button';
 import { CheckboxModule } from 'primeng/checkbox';
 import { InputTextModule } from 'primeng/inputtext';
 import { MessageModule } from 'primeng/message';
-import { TagModule } from 'primeng/tag';
+import { TableModule } from 'primeng/table';
 import { finalize, forkJoin } from 'rxjs';
 import { MenusApiService } from '../../../core/api/menus-api.service';
 import { RolesApiService } from '../../../core/api/roles-api.service';
 import type { AppMenuTree, RoleMenuPermission } from '../../../core/models/api-contracts';
 import { HmsBlockSkeletonComponent } from '../../../shared/components/hms-block-skeleton/hms-block-skeleton.component';
+import { HmsCrudEmptyStateComponent } from '../../../shared/components/hms-crud-empty-state/hms-crud-empty-state.component';
+import {
+  HmsFilterChip,
+  HmsFilterChipsComponent,
+} from '../../../shared/components/hms-filter-chips/hms-filter-chips.component';
+import { HmsStatePanelComponent } from '../../../shared/components/hms-state-panel/hms-state-panel.component';
 import { SurfacePanelComponent } from '../../../shared/components/surface-panel/surface-panel.component';
 
 type PermissionField = 'canView' | 'canCreate' | 'canEdit' | 'canDelete';
 type PermissionState = Record<PermissionField, boolean>;
+
+/** One permission-matrix row: a page (or a top-level page menu) and the module it belongs to. */
+interface MatrixRow {
+  menu: AppMenuTree;
+  module: AppMenuTree;
+  moduleId: number;
+}
 
 const FULL_ACCESS: PermissionState = {
   canView: true,
@@ -35,15 +47,17 @@ const EMPTY_ACCESS: PermissionState = {
 @Component({
   selector: 'app-role-editor-page',
   imports: [
-    NgTemplateOutlet,
     FormsModule,
     SurfacePanelComponent,
     HmsBlockSkeletonComponent,
+    HmsCrudEmptyStateComponent,
+    HmsFilterChipsComponent,
+    HmsStatePanelComponent,
     MessageModule,
     ButtonModule,
     CheckboxModule,
     InputTextModule,
-    TagModule,
+    TableModule,
   ],
   templateUrl: './role-editor.page.html',
   styleUrl: './role-editor.page.scss',
@@ -57,7 +71,7 @@ export class RoleEditorPage implements OnInit {
 
   readonly permissionColumns: { field: PermissionField; label: string }[] = [
     { field: 'canView', label: 'View' },
-    { field: 'canCreate', label: 'New' },
+    { field: 'canCreate', label: 'Create' },
     { field: 'canEdit', label: 'Edit' },
     { field: 'canDelete', label: 'Delete' },
   ];
@@ -72,21 +86,79 @@ export class RoleEditorPage implements OnInit {
 
   formName = '';
   formDescription = '';
+  loadedName = '';
+
+  matrixRows: MatrixRow[] = [];
+  filteredMatrixRows: MatrixRow[] = [];
+  search = '';
+  moduleFilter: number | 'all' = 'all';
+  moduleChips: HmsFilterChip<number | 'all'>[] = [];
 
   get isCreateMode(): boolean {
     return this.editingId == null;
   }
 
   get pageTitle(): string {
-    return this.isCreateMode ? 'New Role' : 'Edit Role';
+    return this.isCreateMode ? 'New role' : 'Edit role — ' + (this.loadedName || 'Role');
   }
 
-  get leftColumnMenus(): AppMenuTree[] {
-    return this.menuTree.filter((_, index) => index % 2 === 0);
+  private buildMatrix(): void {
+    const rows: MatrixRow[] = [];
+    for (const module of this.menuTree) {
+      if (module.children.length > 0) {
+        for (const child of module.children) rows.push({ menu: child, module, moduleId: module.id });
+      } else if (this.isPageMenu(module)) {
+        rows.push({ menu: module, module, moduleId: module.id });
+      }
+    }
+    this.matrixRows = rows;
+    const modules = this.menuTree.filter((m) => rows.some((r) => r.moduleId === m.id));
+    this.moduleChips = [
+      { label: 'All modules', value: 'all' },
+      ...modules.map((m) => ({ label: m.label, value: m.id as number | 'all' })),
+    ];
+    this.applyFilters();
   }
 
-  get rightColumnMenus(): AppMenuTree[] {
-    return this.menuTree.filter((_, index) => index % 2 === 1);
+  applyFilters(): void {
+    const q = this.search.trim().toLowerCase();
+    this.filteredMatrixRows = this.matrixRows.filter((r) => {
+      if (this.moduleFilter !== 'all' && r.moduleId !== this.moduleFilter) return false;
+      if (!q) return true;
+      return (
+        r.menu.label.toLowerCase().includes(q) ||
+        r.module.label.toLowerCase().includes(q) ||
+        (r.menu.route ?? '').toLowerCase().includes(q)
+      );
+    });
+  }
+
+  onModuleFilter(value: number | 'all' | null | undefined): void {
+    this.moduleFilter = value ?? 'all';
+    this.applyFilters();
+  }
+
+  clearFilters(): void {
+    this.search = '';
+    this.moduleFilter = 'all';
+    this.applyFilters();
+  }
+
+  get hasActiveFilter(): boolean {
+    return this.search.trim().length > 0 || this.moduleFilter !== 'all';
+  }
+
+  /** Pages in the matrix that have at least one permission granted. */
+  grantedRowCount(): number {
+    return this.matrixRows.filter((r) => this.isMenuSelected(r.menu)).length;
+  }
+
+  grantedInModule(moduleId: number): number {
+    return this.matrixRows.filter((r) => r.moduleId === moduleId && this.isMenuSelected(r.menu)).length;
+  }
+
+  rowsInModule(moduleId: number): number {
+    return this.matrixRows.filter((r) => r.moduleId === moduleId).length;
   }
 
   ngOnInit(): void {
@@ -101,7 +173,10 @@ export class RoleEditorPage implements OnInit {
         .getLicensedTree()
         .pipe(finalize(() => (this.loading = false)))
         .subscribe({
-          next: (tree) => (this.menuTree = tree),
+          next: (tree) => {
+            this.menuTree = tree;
+            this.buildMatrix();
+          },
           error: () => {
             this.loadError = 'Could not load role editor data.';
           },
@@ -118,9 +193,11 @@ export class RoleEditorPage implements OnInit {
         next: ({ menus, role }) => {
           this.menuTree = menus;
           this.roleDetail = role;
+          this.loadedName = role.name;
           this.formName = role.name;
           this.formDescription = role.description ?? '';
           this.loadPermissions(role.menuPermissions, role.menuIds);
+          this.buildMatrix();
         },
         error: () => {
           this.loadError = 'Could not load role editor data.';

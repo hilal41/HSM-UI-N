@@ -5,7 +5,6 @@ import { ConfirmationService, MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { DatePickerModule } from 'primeng/datepicker';
 import { DialogModule } from 'primeng/dialog';
-import { DividerModule } from 'primeng/divider';
 import { InputTextModule } from 'primeng/inputtext';
 import { MessageModule } from 'primeng/message';
 import { SelectModule } from 'primeng/select';
@@ -22,6 +21,10 @@ import { AuthSessionService } from '../../../core/services/auth-session.service'
 import { MenuPermissionService } from '../../../core/services/menu-permission.service';
 import { HmsCrudEmptyStateComponent } from '../../../shared/components/hms-crud-empty-state/hms-crud-empty-state.component';
 import { HmsTableLoadingBodyComponent } from '../../../shared/components/hms-table-loading-body/hms-table-loading-body.component';
+import {
+  HmsFilterChip,
+  HmsFilterChipsComponent,
+} from '../../../shared/components/hms-filter-chips/hms-filter-chips.component';
 import { SurfacePanelComponent } from '../../../shared/components/surface-panel/surface-panel.component';
 import { showCrudPaginator } from '../../../shared/utils/crud-page.state';
 
@@ -32,6 +35,7 @@ import { showCrudPaginator } from '../../../shared/utils/crud-page.state';
     SurfacePanelComponent,
     HmsCrudEmptyStateComponent,
     HmsTableLoadingBodyComponent,
+    HmsFilterChipsComponent,
     TableModule,
     TagModule,
     MessageModule,
@@ -41,7 +45,6 @@ import { showCrudPaginator } from '../../../shared/utils/crud-page.state';
     SelectModule,
     TextareaModule,
     DatePickerModule,
-    DividerModule,
     TooltipModule,
   ],
   templateUrl: './hospitals.page.html',
@@ -87,12 +90,31 @@ export class HospitalsPage implements OnInit {
     return showCrudPaginator(this.filteredRows.length, 10);
   }
 
-  readonly statusFilterOptions = [
-    { label: 'All statuses', value: null },
-    { label: 'Active', value: 'Active' },
-    { label: 'Suspended', value: 'Suspended' },
-    { label: 'Inactive', value: 'Inactive' },
-  ];
+  get statusChips(): HmsFilterChip<string | null>[] {
+    const count = (status: string) => this.rows.filter((h) => h.status === status).length;
+    return [
+      { label: 'All', value: null, count: this.rows.length },
+      { label: 'Active', value: 'Active', count: count('Active') },
+      { label: 'Suspended', value: 'Suspended', count: count('Suspended') },
+      { label: 'Inactive', value: 'Inactive', count: count('Inactive') },
+    ];
+  }
+
+  onStatusFilter(value: string | null | undefined): void {
+    this.statusFilter = value ?? null;
+    this.applyFilters();
+  }
+
+  clearFilters(): void {
+    this.search = '';
+    this.statusFilter = null;
+    this.applyFilters();
+  }
+
+  /** Branches across the hospitals currently shown (only counts lists already loaded). */
+  get visibleBranchTotal(): number {
+    return this.filteredRows.reduce((sum, h) => sum + this.branchCount(h.id), 0);
+  }
 
   branchMap: Record<number, Branch[]> = {};
   branchCountMap: Record<number, number> = {};
@@ -235,8 +257,8 @@ export class HospitalsPage implements OnInit {
 
   confirmDeleteHospital(row: Hospital): void {
     this.confirm.confirm({
-      message: `Soft-delete hospital "${row.name}"? Staff will lose access immediately. Clinical data is retained and not permanently erased.`,
-      header: 'Delete hospital',
+      message: `Soft-delete hospital <b>${this.escapeHtml(row.name)}</b>? Staff will lose access immediately. Clinical data is retained and not permanently erased.`,
+      header: 'Delete hospital?',
       icon: 'pi pi-exclamation-triangle',
       acceptButtonStyleClass: 'p-button-danger',
       acceptLabel: 'Delete hospital',
@@ -438,10 +460,12 @@ export class HospitalsPage implements OnInit {
       return;
     }
     this.confirm.confirm({
-      message: `Delete branch "${row.name}"?`,
-      header: 'Confirm',
-      icon: 'pi pi-exclamation-triangle',
+      message: `Delete branch <b>${this.escapeHtml(row.name)}</b>? Staff assigned to it will need to be moved to another branch.`,
+      header: 'Delete branch?',
+      icon: 'pi pi-trash',
       acceptButtonStyleClass: 'p-button-danger',
+      acceptLabel: 'Delete branch',
+      rejectLabel: 'Cancel',
       accept: () => {
         this.branchesApi.delete(row.id).subscribe({
           next: () => {
@@ -458,6 +482,14 @@ export class HospitalsPage implements OnInit {
         });
       },
     });
+  }
+
+  private escapeHtml(value: string): string {
+    return value
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
   }
 
   branchStatusSeverity(status: string): 'success' | 'warn' | 'secondary' {

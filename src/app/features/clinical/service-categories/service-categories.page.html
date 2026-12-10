@@ -7,9 +7,8 @@
     <button
       pButton
       type="button"
-      label="New category"
+      label="Add category"
       icon="pi pi-plus"
-      severity="secondary"
       class="hms-toolbar-solid"
       (click)="openCreate()"
     ></button>
@@ -17,110 +16,162 @@
 
   <div class="hms-crud-body-spacer" aria-hidden="true"></div>
   <div class="hms-crud-panel-body">
-  @if (errorMessage) {
-    <p-message severity="error" [text]="errorMessage" styleClass="mb-4 w-full" />
-  }
-  <p-table
-    [showLoader]="false"
-    [value]="rows"
-    [lazy]="true"
-    [paginator]="showPaginator"
-    [alwaysShowPaginator]="false"
-    [rows]="tablePageSize"
-    [totalRecords]="totalCount"
-    [loading]="loading"
-    [rowsPerPageOptions]="[10, 20, 50]"
-    (onLazyLoad)="onLazyLoad($event)"
-    [tableStyle]="{ 'min-width': '100%' }"
-    styleClass="p-datatable-sm hms-crud-table"
-  >
-    <ng-template #header>
-      <tr>
-        <th>Code</th>
-        <th>Name</th>
-        <th>Updated</th>
-        <th class="w-36 text-end">Actions</th>
-      </tr>
-    </ng-template>
-    <ng-template #body let-row>
-      <tr>
-        <td class="font-mono text-xs">{{ row.code }}</td>
-        <td>{{ row.name }}</td>
-        <td class="text-sm text-slate-600">{{ row.updatedAt ?? row.createdAt | date: 'short' }}</td>
-        <td class="text-end">
-          <button
-            pButton
-            type="button"
-            icon="pi pi-pencil"
-            [text]="true"
-            severity="secondary"
-            class="mr-1"
-            (click)="openEdit(row)"
-            aria-label="Edit"
-          ></button>
-          <button
-            pButton
-            type="button"
-            icon="pi pi-trash"
-            [text]="true"
-            severity="danger"
-            (click)="confirmDelete(row)"
-            aria-label="Delete"
-          ></button>
-        </td>
-      </tr>
-    </ng-template>
-    <ng-template #emptymessage>
-      <tr>
-        <td colspan="4" class="hms-table-empty-cell hms-table-empty-cell--crud">
-          <app-hms-crud-empty-state
-            icon="pi pi-tags"
-            title="No categories yet"
-            description="Group services into categories for easier browsing and reporting."
-            [actionable]="true"
-            actionLabel="Click to add a category"
-            (action)="openCreate()"
+    @if (errorMessage) {
+      <p-message severity="error" [text]="errorMessage" styleClass="mb-2 w-full" />
+    }
+    <div class="hms-table-card">
+      <div class="hms-table-toolbar">
+        <span class="hms-search">
+          <i class="pi pi-search" aria-hidden="true"></i>
+          <input
+            pInputText
+            type="search"
+            class="hms-toolbar-search"
+            placeholder="Category…"
+            aria-label="Search categories"
+            [ngModel]="search"
+            (ngModelChange)="onSearchChange($event)"
           />
-        </td>
-      </tr>
-    </ng-template>
-    <ng-template pTemplate="loadingbody" let-columns>
-      <app-hms-table-loading-body [cols]="columns?.length || 4" />
-    </ng-template>
-  </p-table>
+        </span>
+        <app-hms-filter-chips ariaLabel="Category filter" [chips]="chips" [value]="'all'" />
+        <span class="hms-toolbar-count">{{ countText }}</span>
+      </div>
+      <p-table
+        #table
+        [showLoader]="false"
+        [value]="rows"
+        [lazy]="true"
+        [paginator]="showPaginator"
+        [alwaysShowPaginator]="false"
+        [rows]="tablePageSize"
+        [totalRecords]="totalCount"
+        [loading]="loading"
+        [rowsPerPageOptions]="[10, 20, 50]"
+        (onLazyLoad)="onLazyLoad($event)"
+        [tableStyle]="{ 'min-width': '100%' }"
+        styleClass="p-datatable-sm hms-crud-table"
+      >
+        <ng-template #header>
+          <tr>
+            <th style="width: 120px">Code</th>
+            <th>Category</th>
+            <th style="width: 180px">Updated</th>
+            <th class="hms-cell-actions" style="width: 90px">Actions</th>
+          </tr>
+        </ng-template>
+        <ng-template #body let-row>
+          <tr>
+            <td class="hms-cell-mono">{{ row.code }}</td>
+            <td><span class="hms-cell-primary">{{ row.name }}</span></td>
+            <td class="hms-cell-muted">{{ row.updatedAt ?? row.createdAt | hmsDate }}</td>
+            <td class="hms-cell-actions">
+              <button
+                pButton
+                type="button"
+                icon="pi pi-pencil"
+                [text]="true"
+                severity="secondary"
+                (click)="openEdit(row)"
+                aria-label="Edit category"
+              ></button>
+              <button
+                pButton
+                type="button"
+                icon="pi pi-trash"
+                [text]="true"
+                severity="secondary"
+                (click)="confirmDelete(row)"
+                aria-label="Delete category"
+              ></button>
+            </td>
+          </tr>
+        </ng-template>
+        <ng-template #emptymessage>
+          <tr>
+            <td colspan="4" class="hms-table-empty-cell hms-table-empty-cell--crud">
+              @if (search.trim()) {
+                <app-hms-crud-empty-state
+                  icon="pi pi-search"
+                  [title]="noMatchTitle"
+                  description="Check the spelling or code, or clear the search."
+                  secondaryLabel="Clear search"
+                  (secondaryAction)="clearSearch()"
+                  primaryLabel="Add category"
+                  primaryIcon="pi pi-plus"
+                  (primaryAction)="openCreate()"
+                />
+              } @else {
+                <app-hms-crud-empty-state
+                  icon="pi pi-tags"
+                  title="No categories yet"
+                  description="Add your first category to group services for the catalog, pricing, and reports."
+                  primaryLabel="Add category"
+                  primaryIcon="pi pi-plus"
+                  (primaryAction)="openCreate()"
+                />
+              }
+            </td>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="loadingbody" let-columns>
+          <app-hms-table-loading-body [cols]="columns?.length || 4" />
+        </ng-template>
+      </p-table>
+    </div>
   </div>
 </app-surface-panel>
 
 <p-dialog
-  [header]="editingId == null ? 'New category' : 'Edit category'"
   [(visible)]="dialogOpen"
   [modal]="true"
-  [style]="{ width: 'min(95vw, 28rem)' }"
-  [contentStyle]="{ overflow: 'hidden', padding: '0' }"
-  styleClass="hms-crud-dialog"
+  [draggable]="false"
+  styleClass="hms-crud-dialog hms-dialog-m"
   (onHide)="closeDialog()"
 >
+  <ng-template #header>
+    <div class="min-w-0">
+      <span class="p-dialog-title">{{ editingId == null ? 'New category' : 'Edit category' }}</span>
+      <p class="hms-dialog-subtitle">
+        {{ editingId == null ? 'Group services for the catalog and pricing' : 'Update the category code and name' }}
+      </p>
+    </div>
+  </ng-template>
   <div class="hms-dialog-body">
     <div class="hms-dialog-scroll">
-      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-      <div class="flex flex-col gap-1">
-        <label class="hms-field-label hms-field-label--required" for="sc-code">Code</label>
-        <input pInputText id="sc-code" class="w-full" [(ngModel)]="formCode" name="scCode" />
-      </div>
-      <div class="flex flex-col gap-1">
-        <label class="hms-field-label hms-field-label--required" for="sc-name">Name</label>
-        <input pInputText id="sc-name" class="w-full" [(ngModel)]="formName" name="scName" />
-      </div>
+      <div class="hms-field-grid-2">
+        <div class="hms-field">
+          <label class="hms-field-label hms-field-label--required" for="sc-code">Code</label>
+          <input
+            pInputText
+            id="sc-code"
+            class="w-full hms-input-code"
+            [(ngModel)]="formCode"
+            name="scCode"
+            placeholder="e.g. CONS"
+          />
+        </div>
+        <div class="hms-field">
+          <label class="hms-field-label hms-field-label--required" for="sc-name">Name</label>
+          <input
+            pInputText
+            id="sc-name"
+            class="w-full"
+            [(ngModel)]="formName"
+            name="scName"
+            placeholder="e.g. Consultation"
+          />
+        </div>
       </div>
     </div>
     <div class="hms-dialog-footer">
-      <button pButton type="button" label="Cancel" severity="secondary" [outlined]="true" (click)="closeDialog()"></button>
+      <span class="hms-dialog-footer-note">* Required</span>
+      <button pButton type="button" label="Cancel" [text]="true" (click)="closeDialog()"></button>
       <button
         pButton
         type="button"
-        label="Save"
+        label="Save category"
         icon="pi pi-check"
-        severity="success"
+        class="hms-btn-primary"
         [loading]="saving"
         (click)="save()"
       ></button>

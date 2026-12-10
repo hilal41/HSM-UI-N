@@ -1,0 +1,143 @@
+@use '../platform-navy' as *;
+
+:host {
+  @include admin-page-host;
+}
+
+.users-editor {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+
+.users-photo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.users-photo__img,
+.users-photo__empty {
+  width: 110px;
+  height: 110px;
+  border-radius: 50%;
+}
+
+.users-photo__img {
+  object-fit: cover;
+  border: 1px solid #e2e8f0;
+}
+
+.users-photo__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border: 1.5px dashed #cbd5e1;
+  color: #94a3b8;
+  font-size: 11.5px;
+  line-height: 1.3;
+  text-align: center;
+
+  .pi {
+    font-size: 1.1rem;
+  }
+}
+
+.users-photo__btns {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+
+.users-fields {
+  min-width: 0;
+}
+
+.users-section {
+  margin: 16px 0 8px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #94a3b8;
+
+  &:first-child {
+    margin-top: 0;
+  }
+}
+
+.users-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #0f172a;
+  cursor: pointer;
+}
+
+.users-mode {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.users-mode__opt {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: #fff;
+  cursor: pointer;
+
+  input {
+    margin-top: 3px;
+    accent-color: #101828;
+  }
+
+  b {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    color: #0f172a;
+  }
+
+  small {
+    display: block;
+    font-size: 12px;
+    color: #64748b;
+  }
+}
+
+.users-mode__opt--on {
+  border-color: #101828;
+  box-shadow: 0 0 0 3px rgb(16 24 40 / 0.08);
+}
+
+.users-detail .hms-kv-row:last-of-type {
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.users-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+@media (max-width: 767.98px) {
+  .users-editor {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .users-mode {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

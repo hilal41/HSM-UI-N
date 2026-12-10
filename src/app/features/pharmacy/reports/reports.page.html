@@ -1,54 +1,216 @@
 <app-surface-panel class="hms-crud-surface" title="Pharmacy Reports" subtitle="Expiry, low stock, sales, movements">
-  <div surfacePanelActions class="hms-crud-actions">
-    <button pButton type="button" [outlined]="tab !== 'expiry'" label="Expiring" (click)="loadExpiry()"></button>
-    <button pButton type="button" [outlined]="tab !== 'low'" label="Low stock" (click)="loadLow()"></button>
-    <button pButton type="button" [outlined]="tab !== 'sales'" label="Sales" (click)="loadSales()"></button>
-    <button pButton type="button" [outlined]="tab !== 'movements'" label="Movements" (click)="loadMovements()"></button>
-    @if (tab === 'sales' || tab === 'movements') {
-      <input pInputText type="date" [(ngModel)]="from" />
-      <input pInputText type="date" [(ngModel)]="to" />
-      <button pButton type="button" icon="pi pi-refresh" [outlined]="true" (click)="tab === 'sales' ? loadSales() : loadMovements()"></button>
+  <div surfacePanelActions class="hms-crud-actions no-print">
+    @if (tab === 'expiry') {
+      <p-select
+        [options]="expiryWindows"
+        optionLabel="label"
+        optionValue="value"
+        [(ngModel)]="expiryDays"
+        (onChange)="loadExpiry()"
+        appendTo="body"
+        ariaLabel="Expiry window"
+      />
     }
+    @if (tab === 'sales' || tab === 'movements') {
+      <span class="hms-toolbar-date-row">
+        <input type="date" class="hms-toolbar-date-input" [(ngModel)]="from" name="phrFrom" aria-label="From date" (change)="reloadRange()" />
+        <input type="date" class="hms-toolbar-date-input" [(ngModel)]="to" name="phrTo" aria-label="To date" (change)="reloadRange()" />
+      </span>
+    }
+    <button pButton type="button" label="Export Excel" icon="pi pi-file-excel" class="hms-toolbar-chip" (click)="exportCsv()"></button>
+    <button pButton type="button" label="Print" icon="pi pi-print" class="hms-toolbar-chip" (click)="print()"></button>
   </div>
   <div class="hms-crud-body-spacer" aria-hidden="true"></div>
-  <div class="hms-crud-panel-body">
-    @if (tab === 'expiry') {
-      <p-table [value]="expiring" styleClass="p-datatable-sm hms-crud-table">
-        <ng-template pTemplate="header"><tr><th>Medicine</th><th>Batch</th><th>Expiry</th><th>Qty</th></tr></ng-template>
-        <ng-template pTemplate="body" let-r>
-          <tr><td>{{ r.medicineName }}</td><td>{{ r.batchNumber }}</td><td>{{ r.expiryDate }}</td><td>{{ r.qtyOnHand }}</td></tr>
-        </ng-template>
-      </p-table>
-    }
-    @if (tab === 'low') {
-      <p-table [value]="lowStock" styleClass="p-datatable-sm hms-crud-table">
-        <ng-template pTemplate="header"><tr><th>Code</th><th>Medicine</th><th>On hand</th><th>Reorder</th></tr></ng-template>
-        <ng-template pTemplate="body" let-r>
-          <tr><td>{{ r.medicineCode }}</td><td>{{ r.medicineName }}</td><td>{{ r.qtyOnHand }}</td><td>{{ r.reorderLevel }}</td></tr>
-        </ng-template>
-      </p-table>
-    }
-    @if (tab === 'sales') {
-      <p-table [value]="sales" styleClass="p-datatable-sm hms-crud-table">
-        <ng-template pTemplate="header"><tr><th>Date</th><th>Count</th><th>Total</th></tr></ng-template>
-        <ng-template pTemplate="body" let-r>
-          <tr><td>{{ r.date }}</td><td>{{ r.saleCount }}</td><td>{{ r.total }}</td></tr>
-        </ng-template>
-      </p-table>
-    }
-    @if (tab === 'movements') {
-      <p-table [value]="movements" styleClass="p-datatable-sm hms-crud-table">
-        <ng-template pTemplate="header"><tr><th>When</th><th>Medicine</th><th>Batch</th><th>Type</th><th>Qty</th></tr></ng-template>
-        <ng-template pTemplate="body" let-r>
-          <tr>
-            <td>{{ r.createdAt | date: 'short' }}</td>
-            <td>{{ r.medicineName }}</td>
-            <td>{{ r.batchNumber }}</td>
-            <td>{{ r.movementType }}</td>
-            <td>{{ r.qty }}</td>
-          </tr>
-        </ng-template>
-      </p-table>
-    }
+  <div class="hms-crud-panel-body hms-stack">
+    <app-hms-stat-cards [stats]="stats" [loading]="statsLoading" />
+
+    <div class="hms-table-card">
+      <div class="hms-table-toolbar">
+        <span class="hms-search no-print">
+          <i class="pi pi-search" aria-hidden="true"></i>
+          <input
+            pInputText
+            class="hms-toolbar-search"
+            [(ngModel)]="search"
+            placeholder="Medicine…"
+            aria-label="Filter by medicine"
+            [disabled]="tab === 'sales'"
+          />
+        </span>
+        <app-hms-filter-chips [chips]="tabChips" [value]="tab" (valueChange)="setTab($any($event))" ariaLabel="Report" />
+        <span class="hms-toolbar-count">{{ countText }}</span>
+      </div>
+
+      @switch (tab) {
+        @case ('expiry') {
+          <p-table [value]="expiryRows" [loading]="loading" [showLoader]="false" [paginator]="expiryRows.length > 20" [rows]="20" styleClass="p-datatable-sm hms-crud-table">
+            <ng-template #header>
+              <tr>
+                <th>Medicine</th>
+                <th>Batch</th>
+                <th>Expiry</th>
+                <th class="hms-cell-num">Days left</th>
+                <th class="hms-cell-num">Qty</th>
+                <th class="hms-cell-num">Value</th>
+                <th>Status</th>
+              </tr>
+            </ng-template>
+            <ng-template #body let-r>
+              @let days = daysLeft(r.expiryDate);
+              <tr>
+                <td><span class="hms-cell-primary">{{ r.medicineName }}</span></td>
+                <td class="hms-cell-mono">{{ r.batchNumber }}</td>
+                <td>{{ r.expiryDate | date: 'MM/yyyy' }}</td>
+                <td class="hms-cell-num">{{ days }}</td>
+                <td class="hms-cell-num">{{ r.qtyOnHand | number: '1.0-2' }}</td>
+                <td class="hms-cell-num">{{ r.qtyOnHand * r.unitCost | number: '1.2-2' }}</td>
+                <td>
+                  @if (days < 0) {
+                    <p-tag value="Expired" severity="danger" />
+                  } @else if (days <= 30) {
+                    <p-tag value="Under 30 days" severity="warn" />
+                  } @else {
+                    <p-tag value="Sell first" severity="info" />
+                  }
+                </td>
+              </tr>
+            </ng-template>
+            <ng-template #loadingbody><app-hms-table-loading-body [cols]="7" /></ng-template>
+            <ng-template #emptymessage>
+              <tr>
+                <td colspan="7" class="hms-table-empty-cell hms-table-empty-cell--crud">
+                  <app-hms-crud-empty-state
+                    icon="pi pi-calendar"
+                    [title]="search.trim() ? 'No batches match “' + search.trim() + '”' : 'Nothing expiring'"
+                    [description]="search.trim() ? 'Try another medicine name.' : 'No batches with stock expire within ' + expiryDays + ' days.'"
+                  />
+                </td>
+              </tr>
+            </ng-template>
+          </p-table>
+        }
+        @case ('low') {
+          <p-table [value]="lowRows" [loading]="loading" [showLoader]="false" [paginator]="lowRows.length > 20" [rows]="20" styleClass="p-datatable-sm hms-crud-table">
+            <ng-template #header>
+              <tr>
+                <th>Medicine</th>
+                <th>Unit</th>
+                <th class="hms-cell-num">On hand</th>
+                <th class="hms-cell-num">Reorder</th>
+                <th class="hms-cell-num">Shortfall</th>
+                <th>Status</th>
+              </tr>
+            </ng-template>
+            <ng-template #body let-r>
+              <tr>
+                <td>
+                  <span class="hms-cell-primary">{{ r.medicineName }}</span>
+                  <span class="hms-cell-sub">{{ r.medicineCode }}</span>
+                </td>
+                <td>{{ r.unit || '—' }}</td>
+                <td class="hms-cell-num">{{ r.qtyOnHand | number: '1.0-2' }}</td>
+                <td class="hms-cell-num">{{ r.reorderLevel != null ? (r.reorderLevel | number: '1.0-2') : '—' }}</td>
+                <td class="hms-cell-num">{{ r.reorderLevel != null ? (shortfall(r) | number: '1.0-2') : '—' }}</td>
+                <td>
+                  @if (r.qtyOnHand <= 0) {
+                    <p-tag value="Out of stock" severity="danger" />
+                  } @else {
+                    <p-tag value="Low" severity="warn" />
+                  }
+                </td>
+              </tr>
+            </ng-template>
+            <ng-template #loadingbody><app-hms-table-loading-body [cols]="6" /></ng-template>
+            <ng-template #emptymessage>
+              <tr>
+                <td colspan="6" class="hms-table-empty-cell hms-table-empty-cell--crud">
+                  <app-hms-crud-empty-state
+                    icon="pi pi-check-circle"
+                    [title]="search.trim() ? 'No medicines match “' + search.trim() + '”' : 'All stocked up'"
+                    [description]="search.trim() ? 'Try another medicine name.' : 'No medicine is below its reorder level.'"
+                  />
+                </td>
+              </tr>
+            </ng-template>
+          </p-table>
+        }
+        @case ('sales') {
+          <p-table [value]="sales" [loading]="loading" [showLoader]="false" styleClass="p-datatable-sm hms-crud-table">
+            <ng-template #header>
+              <tr>
+                <th>Date</th>
+                <th class="hms-cell-num">Sales</th>
+                <th class="hms-cell-num">Total</th>
+              </tr>
+            </ng-template>
+            <ng-template #body let-r>
+              <tr>
+                <td><span class="hms-cell-primary">{{ r.date | date: 'EEE d MMM y' }}</span></td>
+                <td class="hms-cell-num">{{ r.saleCount | number: '1.0-0' }}</td>
+                <td class="hms-cell-num">{{ r.total | number: '1.2-2' }}</td>
+              </tr>
+            </ng-template>
+            <ng-template #footer>
+              @if (sales.length > 0) {
+                <tr>
+                  <td>Total</td>
+                  <td class="hms-cell-num">{{ salesCount | number: '1.0-0' }}</td>
+                  <td class="hms-cell-num">{{ salesTotal | number: '1.2-2' }}</td>
+                </tr>
+              }
+            </ng-template>
+            <ng-template #loadingbody><app-hms-table-loading-body [cols]="3" /></ng-template>
+            <ng-template #emptymessage>
+              <tr>
+                <td colspan="3" class="hms-table-empty-cell hms-table-empty-cell--crud">
+                  <app-hms-crud-empty-state icon="pi pi-chart-bar" title="No sales in this range" description="Pick a different date range." />
+                </td>
+              </tr>
+            </ng-template>
+          </p-table>
+        }
+        @case ('movements') {
+          <p-table [value]="movementRows" [loading]="loading" [showLoader]="false" [paginator]="movementRows.length > 20" [rows]="20" styleClass="p-datatable-sm hms-crud-table">
+            <ng-template #header>
+              <tr>
+                <th>When</th>
+                <th>Medicine</th>
+                <th>Batch</th>
+                <th>Type</th>
+                <th class="hms-cell-num">Qty</th>
+                <th>Reference</th>
+                <th>Notes</th>
+              </tr>
+            </ng-template>
+            <ng-template #body let-r>
+              <tr>
+                <td>
+                  {{ r.createdAt | hmsDate }}
+                  <span class="hms-cell-sub">{{ r.createdAt | hmsDate: 'time' }}</span>
+                </td>
+                <td><span class="hms-cell-primary">{{ r.medicineName }}</span></td>
+                <td class="hms-cell-mono">{{ r.batchNumber }}</td>
+                <td><p-tag [value]="r.movementType" [severity]="r.qty < 0 ? 'secondary' : 'info'" /></td>
+                <td class="hms-cell-num">{{ r.qty | number: '1.0-2' }}</td>
+                <td class="hms-cell-mono">{{ r.refType ? r.refType + (r.refId ? ' #' + r.refId : '') : '—' }}</td>
+                <td class="hms-cell-muted">{{ r.notes || '—' }}</td>
+              </tr>
+            </ng-template>
+            <ng-template #loadingbody><app-hms-table-loading-body [cols]="7" /></ng-template>
+            <ng-template #emptymessage>
+              <tr>
+                <td colspan="7" class="hms-table-empty-cell hms-table-empty-cell--crud">
+                  <app-hms-crud-empty-state
+                    icon="pi pi-arrows-h"
+                    [title]="search.trim() ? 'No movements match “' + search.trim() + '”' : 'No stock movements in this range'"
+                    description="Pick a different date range or medicine."
+                  />
+                </td>
+              </tr>
+            </ng-template>
+          </p-table>
+        }
+      }
+    </div>
   </div>
 </app-surface-panel>

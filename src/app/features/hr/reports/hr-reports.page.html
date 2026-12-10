@@ -1,0 +1,107 @@
+<app-surface-panel class="hms-crud-surface" title="HR Reports" subtitle="Staff breakdown and expense summaries">
+  <div surfacePanelActions class="hms-crud-actions no-print">
+    <input type="date" class="hms-toolbar-date-input" [(ngModel)]="from" name="hrFrom" aria-label="From date" />
+    <input type="date" class="hms-toolbar-date-input" [(ngModel)]="to" name="hrTo" aria-label="To date" />
+    <button
+      pButton
+      type="button"
+      icon="pi pi-refresh"
+      label="Apply"
+      class="hms-toolbar-chip"
+      [loading]="loadingExpenses"
+      (click)="loadExpenses()"
+    ></button>
+    <button pButton type="button" label="Export CSV" icon="pi pi-download" class="hms-toolbar-chip" (click)="exportCsv()"></button>
+    <button pButton type="button" label="Print" icon="pi pi-print" class="hms-toolbar-chip" (click)="print()"></button>
+  </div>
+
+  <div class="hms-crud-body-spacer" aria-hidden="true"></div>
+  <div class="hms-crud-panel-body hr-rep-body">
+    <app-hms-stat-cards [stats]="stats" [loading]="loadingExpenses && loadingStaff" />
+
+    <div class="hms-table-card">
+      <div class="hms-table-toolbar">
+        <span class="hms-search no-print">
+          <i class="pi pi-search" aria-hidden="true"></i>
+          <input
+            pInputText
+            type="search"
+            class="hms-toolbar-search"
+            [placeholder]="searchPlaceholder"
+            aria-label="Search report rows"
+            [(ngModel)]="search"
+          />
+        </span>
+        <app-hms-filter-chips
+          [chips]="viewChips"
+          [value]="view"
+          (valueChange)="onViewChange($event)"
+          ariaLabel="Report view"
+        />
+        <span class="hms-toolbar-count">
+          {{ countText }}@if (isExpenseView) {
+            · {{ from }} – {{ to }}
+          }
+        </span>
+      </div>
+
+      <p-table [value]="rows" [loading]="loading" [showLoader]="false" styleClass="p-datatable-sm hms-crud-table">
+        <ng-template pTemplate="header">
+          <tr>
+            <th>{{ labelHeader }}</th>
+            <th class="hms-cell-num" style="width: 110px">{{ isExpenseView ? 'Claims' : 'Staff' }}</th>
+            @if (isExpenseView) {
+              <th class="hms-cell-num" style="width: 140px">Amount</th>
+            }
+            <th style="width: 40%">{{ isExpenseView ? 'Share of claimed amount' : 'Share of headcount' }}</th>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="body" let-row>
+          <tr>
+            <td class="hms-cell-primary">{{ row.label }}</td>
+            <td class="hms-cell-num">{{ row.count }}</td>
+            @if (isExpenseView) {
+              <td class="hms-cell-num">{{ row.amount | hmsMoney }}</td>
+            }
+            <td>
+              <div class="hr-rep-share">
+                <span class="hr-rep-share__bar" aria-hidden="true">
+                  <span [style.width.%]="row.share * 100"></span>
+                </span>
+                <span class="hms-pill hms-pill--info">{{ row.share * 100 | number: '1.0-0' }}%</span>
+              </div>
+            </td>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="loadingbody">
+          <app-hms-table-loading-body [cols]="isExpenseView ? 4 : 3" />
+        </ng-template>
+        <ng-template pTemplate="emptymessage">
+          <tr>
+            <td [attr.colspan]="isExpenseView ? 4 : 3" class="hms-table-empty-cell hms-table-empty-cell--crud">
+              @if (search.trim()) {
+                <app-hms-crud-empty-state
+                  icon="pi pi-search"
+                  [title]="'No rows match “' + search.trim() + '”'"
+                  description="Try a different name."
+                  secondaryLabel="Clear search"
+                  (secondaryAction)="search = ''"
+                />
+              } @else {
+                <app-hms-crud-empty-state
+                  icon="pi pi-chart-bar"
+                  [title]="isExpenseView ? 'No claims in this period' : 'No staff profiles yet'"
+                  [description]="
+                    isExpenseView
+                      ? 'Petty cash claims dated in the selected range will be summarized here.'
+                      : 'Staff counts appear once staff profiles are added in HR › Staff.'
+                  "
+                />
+              }
+            </td>
+          </tr>
+        </ng-template>
+      </p-table>
+    </div>
+  </div>
+</app-surface-panel>

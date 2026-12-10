@@ -6,6 +6,13 @@ import { MeApiService } from '../api/me-api.service';
 import type { AppMenuTree } from '../models/api-contracts';
 import { AuthSessionService } from './auth-session.service';
 
+/**
+ * Child screens that app.routes.ts nests under a list route: `/new`, `/edit/:id`, `/session/:id`,
+ * `/:id/menus` and a bare numeric `/:id`. Anything else needs its own menu — in particular a module
+ * dashboard such as `/app/clinical` must not unlock sibling screens like `/app/clinical/medicines`.
+ */
+const CHILD_ROUTE_PATTERN = /^\/(new|edit\/\d+|session\/\d+|\d+\/menus|\d+)$/;
+
 @Injectable({ providedIn: 'root' })
 export class MenuAccessService {
   private readonly api = inject(MeApiService);
@@ -52,8 +59,13 @@ export class MenuAccessService {
 
     if (routes.has(cleanUrl)) return true;
 
-    // Allow child editor/session routes when their parent list menu is allowed.
-    return [...routes].some((route) => route.length > 0 && cleanUrl.startsWith(`${route}/`));
+    // Allow child editor/session routes only when their parent list menu is allowed.
+    return [...routes].some((route) => this.isChildOfGrantedRoute(cleanUrl, route));
+  }
+
+  private isChildOfGrantedRoute(cleanUrl: string, route: string): boolean {
+    if (route.length === 0 || !cleanUrl.startsWith(`${route}/`)) return false;
+    return CHILD_ROUTE_PATTERN.test(cleanUrl.slice(route.length));
   }
 
   private toMenuItems(menus: AppMenuTree[]): MenuItem[] {

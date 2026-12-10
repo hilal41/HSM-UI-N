@@ -1,4 +1,3 @@
-import { DatePipe } from '@angular/common';
 import { ChangeDetectorRef, Component, EventEmitter, Input, OnChanges, Output, SimpleChanges, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MessageService } from 'primeng/api';
@@ -11,6 +10,7 @@ import { finalize } from 'rxjs';
 import { PatientVisitsApiService } from '../../../core/api/patient-visits-api.service';
 import { HmsBlockSkeletonComponent } from '../../../shared/components/hms-block-skeleton/hms-block-skeleton.component';
 import type { PatientVisitRegisterLogItemResponse } from '../../../core/models/api-contracts';
+import { HmsDatePipe } from '../../../shared/pipes/hms-date.pipe';
 
 function toYmd(d: Date): string {
   const y = d.getFullYear();
@@ -34,7 +34,7 @@ function addDays(base: Date, days: number): Date {
 @Component({
   selector: 'app-patient-register-log-dialog',
   imports: [
-    DatePipe,
+    HmsDatePipe,
     FormsModule,
     DialogModule,
     ButtonModule,

@@ -1,168 +1,183 @@
-<app-surface-panel class="hms-crud-surface role-editor-surface" [title]="pageTitle">
-  <div surfacePanelActions class="hms-crud-actions role-editor-toolbar">
-    @if (!loading) {
-      <div class="role-editor-toolbar__fields">
-        <div class="role-editor-toolbar__field role-editor-toolbar__field--name">
-          <label class="hms-field-label hms-field-label--required" for="role-name">Role name</label>
-          <input
-            pInputText
-            id="role-name"
-            class="w-full"
-            [(ngModel)]="formName"
-            name="roleName"
-            [disabled]="roleDetail?.isSystemRole === true"
-            maxlength="100"
-          />
-        </div>
-
-        <div class="role-editor-toolbar__field role-editor-toolbar__field--desc">
-          <label class="hms-field-label" for="role-desc">Description</label>
-          <input
-            pInputText
-            id="role-desc"
-            class="w-full"
-            [(ngModel)]="formDescription"
-            name="roleDescription"
-            maxlength="500"
-          />
-        </div>
-      </div>
-    }
-
+<app-surface-panel class="hms-crud-surface" [title]="pageTitle" subtitle="Admin › Roles">
+  <div surfacePanelActions class="hms-crud-actions">
     <button
       pButton
       type="button"
       label="Cancel"
-      severity="secondary"
-      [outlined]="true"
       class="hms-toolbar-chip"
+      [disabled]="saving"
       (click)="cancel()"
     ></button>
     <button
       pButton
       type="button"
-      label="Save"
+      [label]="isCreateMode ? 'Create role' : 'Save role'"
       icon="pi pi-check"
-      severity="success"
       class="hms-toolbar-solid"
       [loading]="saving"
-      [disabled]="loading"
+      [disabled]="loading || !!loadError"
       (click)="save()"
     ></button>
   </div>
 
-  <div surfacePanelHeaderFields class="role-editor-section-head">
-    <div class="role-editor-section-head__copy">
-      <h1 class="role-editor-section-head__title">Menu Permissions</h1>
-      <p class="role-editor-section-head__desc">Manage access by selecting View, New, Edit, and Delete for each page.</p>
-    </div>
-    @if (!loading) {
-      <div class="role-editor-section-head__meta">
-        <p-tag
-          [value]="roleDetail?.isSystemRole ? 'System role' : 'Custom role'"
-          [severity]="roleDetail?.isSystemRole ? 'success' : 'secondary'"
-        />
-        <span class="role-editor-section-head__count">{{ selectedMenuCount() }} selected</span>
-      </div>
-    }
-  </div>
-
   <div class="hms-crud-panel-body role-editor-body">
     @if (loadError) {
-      <p-message severity="error" [text]="loadError" styleClass="mb-3 w-full" />
-    }
-
-    @if (loading) {
+      <app-hms-state-panel
+        kind="error"
+        title="Couldn't load the role editor"
+        [message]="loadError"
+        primaryLabel="Back to roles"
+        primaryIcon="pi pi-arrow-left"
+        (primaryAction)="cancel()"
+      />
+    } @else if (loading) {
       <app-hms-block-skeleton [lines]="16" ariaLabel="Loading role editor" />
     } @else {
-      <div class="role-editor-cards">
-        <div class="role-editor-cards__column">
-          @for (menu of leftColumnMenus; track menu.id; let last = $last) {
-            <ng-container
-              [ngTemplateOutlet]="menuCard"
-              [ngTemplateOutletContext]="{ $implicit: menu, fill: last }"
-            />
+      <section class="hms-form-card">
+        <div class="hms-form-card__head">
+          <h2 class="hms-form-card__title">Role details</h2>
+          @if (roleDetail?.isSystemRole) {
+            <span class="hms-pill hms-pill--info">System role</span>
+          } @else {
+            <span class="hms-pill hms-pill--muted">Custom role</span>
           }
         </div>
-        <div class="role-editor-cards__column">
-          @for (menu of rightColumnMenus; track menu.id; let last = $last) {
-            <ng-container
-              [ngTemplateOutlet]="menuCard"
-              [ngTemplateOutletContext]="{ $implicit: menu, fill: last }"
+        <div class="hms-field-grid-3">
+          <div class="hms-field">
+            <label class="hms-field-label hms-field-label--required" for="role-name">Role name</label>
+            <input
+              pInputText
+              id="role-name"
+              class="w-full"
+              [(ngModel)]="formName"
+              name="roleName"
+              [disabled]="roleDetail?.isSystemRole === true"
+              maxlength="100"
             />
-          }
-        </div>
-      </div>
-
-      <ng-template #menuCard let-menu let-fill="fill">
-        <article class="role-editor-card role-editor-card--menu" [class.role-editor-card--fill]="fill">
-          <div class="role-editor-card__header">
-            <label class="role-editor-card__parent">
-              <p-checkbox
-                [binary]="true"
-                [inputId]="'role-menu-group-' + menu.id"
-                [ngModel]="isGroupFullySelected(menu)"
-                (ngModelChange)="setGroupSelected(menu, $event)"
-              />
-              <i [class]="menu.icon || 'pi pi-circle'" aria-hidden="true"></i>
-              <span>{{ menu.label }}</span>
-            </label>
-            <div class="role-editor-card__columns" aria-hidden="true">
-              @for (column of permissionColumns; track column.field) {
-                <span class="role-editor-card__column-label">{{ column.label }}</span>
-              }
-            </div>
+            @if (roleDetail?.isSystemRole) {
+              <p class="hms-field-hint">System role names can’t be changed.</p>
+            }
           </div>
+          <div class="hms-field hms-span-2">
+            <label class="hms-field-label" for="role-desc">Description</label>
+            <input
+              pInputText
+              id="role-desc"
+              class="w-full"
+              [(ngModel)]="formDescription"
+              name="roleDescription"
+              maxlength="500"
+            />
+          </div>
+        </div>
+      </section>
 
-          @if (menu.children.length > 0) {
-            <div class="role-editor-card__children">
-              @for (child of menu.children; track child.id) {
-                <div class="role-editor-card__child-row">
-                  <label class="role-editor-card__child">
-                    <i [class]="child.icon || 'pi pi-angle-right'" aria-hidden="true"></i>
-                    <span>{{ child.label }}</span>
-                  </label>
-                  <div class="role-editor-card__columns">
-                    @for (column of permissionColumns; track column.field) {
-                      <label class="role-editor-card__permission">
-                        <p-checkbox
-                          [binary]="true"
-                          [inputId]="'role-menu-' + child.id + '-' + column.field"
-                          [ngModel]="getPermission(child.id)[column.field]"
-                          (ngModelChange)="setPermission(child.id, column.field, $event)"
-                        />
-                        <span class="sr-only">{{ column.label }} for {{ child.label }}</span>
-                      </label>
-                    }
-                  </div>
-                </div>
+      <div class="hms-table-card">
+        <div class="hms-table-toolbar">
+          <span class="hms-search">
+            <i class="pi pi-search" aria-hidden="true"></i>
+            <input
+              pInputText
+              class="hms-toolbar-search"
+              [(ngModel)]="search"
+              (ngModelChange)="applyFilters()"
+              placeholder="Permission…"
+              aria-label="Search pages"
+            />
+          </span>
+          <app-hms-filter-chips
+            [chips]="moduleChips"
+            [value]="moduleFilter"
+            (valueChange)="onModuleFilter($event)"
+            ariaLabel="Filter by module"
+          />
+          <span class="hms-toolbar-count">{{ grantedRowCount() }} of {{ matrixRows.length }} pages granted</span>
+        </div>
+
+        <p-table
+          [value]="filteredMatrixRows"
+          rowGroupMode="subheader"
+          groupRowsBy="moduleId"
+          [showLoader]="false"
+          styleClass="p-datatable-sm hms-crud-table re-matrix"
+          [tableStyle]="{ 'min-width': '100%' }"
+        >
+          <ng-template #header>
+            <tr>
+              <th>Menu / page</th>
+              <th>Module</th>
+              @for (column of permissionColumns; track column.field) {
+                <th class="re-perm-col">{{ column.label }}</th>
               }
-            </div>
-          } @else if (isPageMenu(menu)) {
-            <div class="role-editor-card__children">
-              <div class="role-editor-card__child-row">
-                <label class="role-editor-card__child">
-                  <i [class]="menu.icon || 'pi pi-angle-right'" aria-hidden="true"></i>
-                  <span>{{ menu.label }}</span>
+            </tr>
+          </ng-template>
+
+          <ng-template #groupheader let-row>
+            <tr class="re-group-row">
+              <td [attr.colspan]="2 + permissionColumns.length">
+                <label class="re-group">
+                  <p-checkbox
+                    [binary]="true"
+                    [inputId]="'role-menu-group-' + row.module.id"
+                    [ngModel]="isGroupFullySelected(row.module)"
+                    (ngModelChange)="setGroupSelected(row.module, $event)"
+                  />
+                  <span class="re-group__name">{{ row.module.label }}</span>
+                  <span class="re-group__count">
+                    {{ grantedInModule(row.moduleId) }} / {{ rowsInModule(row.moduleId) }} granted · tick to grant full access
+                  </span>
                 </label>
-                <div class="role-editor-card__columns">
-                  @for (column of permissionColumns; track column.field) {
-                    <label class="role-editor-card__permission">
-                      <p-checkbox
-                        [binary]="true"
-                        [inputId]="'role-menu-' + menu.id + '-' + column.field"
-                        [ngModel]="getPermission(menu.id)[column.field]"
-                        (ngModelChange)="setPermission(menu.id, column.field, $event)"
-                      />
-                      <span class="sr-only">{{ column.label }} for {{ menu.label }}</span>
-                    </label>
-                  }
-                </div>
-              </div>
-            </div>
-          }
-        </article>
-      </ng-template>
+              </td>
+            </tr>
+          </ng-template>
+
+          <ng-template #body let-row>
+            <tr [class.re-row--on]="isMenuSelected(row.menu)">
+              <td>
+                <div class="hms-cell-primary">{{ row.menu.label }}</div>
+                @if (row.menu.route) {
+                  <div class="hms-cell-sub hms-cell-mono">{{ row.menu.route }}</div>
+                }
+              </td>
+              <td><span class="hms-pill hms-pill--muted">{{ row.module.label }}</span></td>
+              @for (column of permissionColumns; track column.field) {
+                <td class="re-perm-col">
+                  <p-checkbox
+                    [binary]="true"
+                    [inputId]="'role-menu-' + row.menu.id + '-' + column.field"
+                    [ngModel]="getPermission(row.menu.id)[column.field]"
+                    (ngModelChange)="setPermission(row.menu.id, column.field, $event)"
+                    [ariaLabel]="column.label + ' for ' + row.menu.label"
+                  />
+                </td>
+              }
+            </tr>
+          </ng-template>
+
+          <ng-template #emptymessage>
+            <tr>
+              <td [attr.colspan]="2 + permissionColumns.length" class="hms-table-empty-cell hms-table-empty-cell--crud">
+                @if (hasActiveFilter) {
+                  <app-hms-crud-empty-state
+                    icon="pi pi-search"
+                    [title]="search.trim() ? 'No pages match “' + search.trim() + '”' : 'No pages in this module'"
+                    description="Try a different search or clear filters."
+                    secondaryLabel="Clear filters"
+                    secondaryIcon="pi pi-filter-slash"
+                    (secondaryAction)="clearFilters()"
+                  />
+                } @else {
+                  <app-hms-crud-empty-state
+                    icon="pi pi-th-large"
+                    title="No licensed pages"
+                    description="This hospital has no licensed menus yet, so there is nothing to grant."
+                  />
+                }
+              </td>
+            </tr>
+          </ng-template>
+        </p-table>
+      </div>
     }
   </div>
 </app-surface-panel>

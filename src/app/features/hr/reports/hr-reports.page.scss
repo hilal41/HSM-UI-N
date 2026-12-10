@@ -1,0 +1,25 @@
+.hr-rep-body {
+  gap: 8px;
+}
+
+.hr-rep-share {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.hr-rep-share__bar {
+  flex: 1 1 auto;
+  max-width: 220px;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #f1f5f9;
+}
+
+.hr-rep-share__bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #1e3a8a;
+}

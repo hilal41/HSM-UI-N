@@ -19,6 +19,7 @@ import type { ServiceSalesSummaryResponse } from '../../../core/models/api-contr
 import { AuthSessionService } from '../../../core/services/auth-session.service';
 import type { DashboardLoadState } from '../dashboard-data.service';
 import { DashboardDataService } from '../dashboard-data.service';
+import { DashboardBedCapacityComponent } from './dashboard-bed-capacity.component';
 import { DashboardRecentVisitsComponent } from './dashboard-recent-visits.component';
 
 @Component({
@@ -30,6 +31,7 @@ import { DashboardRecentVisitsComponent } from './dashboard-recent-visits.compon
     SelectModule,
     SkeletonModule,
     TagModule,
+    DashboardBedCapacityComponent,
     DashboardRecentVisitsComponent,
   ],
   templateUrl: './dashboard-service-sales.component.html',

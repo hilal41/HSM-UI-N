@@ -1,63 +1,86 @@
-<div class="qp-dialog-body">
-  <div class="qp-form-scroll">
-    <div class="hms-form-grid-3 qp-form-grid">
-      <div class="hms-form-field">
+<div class="hms-dialog-body qp-dialog-body">
+  <div class="hms-dialog-scroll">
+    <div class="hms-field-grid-3 qp-form-grid">
+      <div class="hms-field">
         <label class="hms-field-label hms-field-label--required" for="qpf-fn">First name</label>
         <input
           pInputText
           id="qpf-fn"
-          class="qp-input w-full"
+          class="w-full"
           [(ngModel)]="firstName"
           autocomplete="given-name"
           placeholder="First name"
           aria-required="true"
         />
       </div>
-      <div class="hms-form-field">
+      <div class="hms-field">
         <label class="hms-field-label hms-field-label--required" for="qpf-ln">Last name</label>
         <input
           pInputText
           id="qpf-ln"
-          class="qp-input w-full"
+          class="w-full"
           [(ngModel)]="lastName"
           autocomplete="family-name"
           placeholder="Last name"
           aria-required="true"
         />
       </div>
-      <div class="hms-form-field qp-pic-field">
-        <label class="hms-field-label" for="qpf-pic-upload">Patient picture</label>
+      <div class="hms-field qp-pic-field">
+        <span class="hms-field-label">Photo</span>
         <div class="qp-pic-box">
-          <button
-            type="button"
-            class="qp-pic-preview"
-            (click)="openCamera()"
-            aria-label="Open camera"
-          >
+          <button type="button" class="qp-pic-preview" (click)="openCamera()" aria-label="Open camera">
             @if (patientPictureBase64) {
               <img [src]="patientPictureBase64" alt="Patient preview" class="qp-pic-preview__img" />
             } @else {
               <i class="pi pi-camera qp-pic-preview__icon" aria-hidden="true"></i>
+              <span class="qp-pic-preview__hint">Take photo</span>
             }
           </button>
-          <div class="qp-pic-actions">
-            @if (patientPictureBase64) {
-              <button
-                type="button"
-                pButton
-                icon="pi pi-times"
-                severity="secondary"
-                [outlined]="true"
-                class="pr-pill-white qp-pic-action-icon"
-                (click)="clearPatientPicture()"
-                aria-label="Clear picture"
-              ></button>
-            }
-          </div>
+          @if (patientPictureBase64) {
+            <button
+              type="button"
+              pButton
+              label="Clear"
+              icon="pi pi-times"
+              class="hms-btn-row"
+              (click)="clearPatientPicture()"
+            ></button>
+          }
         </div>
       </div>
 
-      <div class="hms-form-field">
+      <div class="hms-field">
+        <label class="hms-field-label hms-field-label--required" for="qpf-mob">Phone</label>
+        <input
+          pInputText
+          id="qpf-mob"
+          class="w-full"
+          [(ngModel)]="phone"
+          autocomplete="tel"
+          placeholder="Mobile number"
+          aria-required="true"
+        />
+      </div>
+      <div class="hms-field">
+        <span class="hms-field-label hms-field-label--required" id="qpf-gender-lbl">Gender</span>
+        <div class="qp-segmented" role="radiogroup" aria-labelledby="qpf-gender-lbl">
+          @for (g of genderOptions; track g.value) {
+            <button
+              type="button"
+              role="radio"
+              class="qp-segmented__btn"
+              [class.qp-segmented__btn--active]="gender === g.value"
+              [attr.aria-checked]="gender === g.value"
+              [title]="g.label"
+              (click)="gender = g.value"
+            >
+              {{ g.label }}
+            </button>
+          }
+        </div>
+      </div>
+
+      <div class="hms-field">
         <label class="hms-field-label hms-field-label--required" for="qpf-dob">Date of birth</label>
         <p-datepicker
           inputId="qpf-dob"
@@ -71,40 +94,25 @@
           appendTo="body"
           [maxDate]="maxDobDate"
           placeholder="Select date"
-          styleClass="qp-datepicker w-full"
+          styleClass="w-full"
         />
       </div>
-      <div class="hms-form-field">
-        <label class="hms-field-label hms-field-label--required" for="qpf-gender">Gender</label>
-        <p-select
-          inputId="qpf-gender"
-          [(ngModel)]="gender"
-          [options]="genderOptions"
-          optionLabel="label"
-          optionValue="value"
-          placeholder="Gender"
-          [required]="true"
-          styleClass="qp-select w-full"
-          appendTo="body"
-        />
-      </div>
-
-      <div class="hms-form-field">
-        <label class="hms-field-label" for="qpf-age">Age</label>
+      <div class="hms-field">
+        <label class="hms-field-label" for="qpf-age">or Age (Y-M-D)</label>
         <input
           pInputText
           id="qpf-age"
-          class="qp-input w-full"
+          class="w-full"
           [(ngModel)]="ageYmdText"
           (input)="onAgeYmdInput($event)"
           (blur)="onAgeYmdBlur()"
           autocomplete="off"
           inputmode="text"
-          placeholder="e.g. 45-6-12 (years-months-days)"
+          placeholder="e.g. 45-6-12"
         />
       </div>
-      <div class="hms-form-field">
-        <label class="hms-field-label" for="qpf-blood">Blood type</label>
+      <div class="hms-field">
+        <label class="hms-field-label" for="qpf-blood">Blood group</label>
         <p-select
           inputId="qpf-blood"
           [(ngModel)]="bloodTypeId"
@@ -113,108 +121,106 @@
           optionValue="id"
           placeholder="Optional"
           [showClear]="true"
-          styleClass="qp-select w-full"
+          styleClass="w-full"
           appendTo="body"
         />
       </div>
 
-      <div class="hms-form-field">
-        <label class="hms-field-label hms-field-label--required" for="qpf-mob">Mobile</label>
+      <div class="hms-field">
+        <label class="hms-field-label" for="qpf-cnic">CNIC / ID</label>
         <input
           pInputText
-          id="qpf-mob"
-          class="qp-input w-full"
-          [(ngModel)]="phone"
-          autocomplete="tel"
-          placeholder="Phone"
-          aria-required="true"
+          id="qpf-cnic"
+          class="w-full hms-input-code"
+          [(ngModel)]="cnic"
+          placeholder="e.g. 12345-1234567-1"
         />
       </div>
-      <div class="hms-form-field">
+      <div class="hms-field">
         <label class="hms-field-label" for="qpf-email">Email</label>
         <input
           pInputText
           id="qpf-email"
-          class="qp-input w-full"
+          class="w-full"
           [(ngModel)]="email"
           type="email"
           autocomplete="email"
           placeholder="email@example.com"
         />
       </div>
-      <div class="hms-form-field">
+      <div class="hms-field">
         <label class="hms-field-label" for="qpf-addr">Address</label>
         <input
           pInputText
           id="qpf-addr"
-          class="qp-input w-full"
+          class="w-full"
           [(ngModel)]="address"
           autocomplete="street-address"
           placeholder="Street, area…"
         />
       </div>
 
-      <div class="hms-form-field">
+      <div class="hms-field">
         <label class="hms-field-label" for="qpf-city">City</label>
-        <input pInputText id="qpf-city" class="qp-input w-full" [(ngModel)]="city" placeholder="City" />
+        <input pInputText id="qpf-city" class="w-full" [(ngModel)]="city" placeholder="City" />
       </div>
-      <div class="hms-form-field">
+      <div class="hms-field">
         <label class="hms-field-label" for="qpf-state">State</label>
-        <input pInputText id="qpf-state" class="qp-input w-full" [(ngModel)]="state" placeholder="State" />
+        <input pInputText id="qpf-state" class="w-full" [(ngModel)]="state" placeholder="State" />
       </div>
-      <div class="hms-form-field">
+      <div class="hms-field">
         <label class="hms-field-label" for="qpf-zip">Zip</label>
-        <input pInputText id="qpf-zip" class="qp-input w-full" [(ngModel)]="zipCode" placeholder="Zip code" />
+        <input pInputText id="qpf-zip" class="w-full" [(ngModel)]="zipCode" placeholder="Zip code" />
       </div>
 
-      <div class="hms-form-field">
-        <label class="hms-field-label" for="qpf-em-name">Emergency name</label>
+      <div class="hms-field">
+        <label class="hms-field-label" for="qpf-em-name">Guardian / emergency contact</label>
         <input
           pInputText
           id="qpf-em-name"
-          class="qp-input w-full"
+          class="w-full"
           [(ngModel)]="emergencyContactName"
           placeholder="Name"
         />
       </div>
-      <div class="hms-form-field">
+      <div class="hms-field">
         <label class="hms-field-label" for="qpf-em-phone">Emergency phone</label>
         <input
           pInputText
           id="qpf-em-phone"
-          class="qp-input w-full"
+          class="w-full"
           [(ngModel)]="emergencyContactPhone"
           autocomplete="tel"
           placeholder="Phone"
         />
       </div>
-      <div class="hms-form-field">
+      <div class="hms-field">
         <label class="hms-field-label" for="qpf-em-rel">Relation</label>
         <input
           pInputText
           id="qpf-em-rel"
-          class="qp-input w-full"
+          class="w-full"
           [(ngModel)]="emergencyContactRelation"
           placeholder="e.g. Spouse"
         />
       </div>
 
-      <div class="hms-form-field">
+      <div class="hms-field">
         <label class="hms-field-label" for="qpf-ins-p">Insurance provider</label>
         <input
           pInputText
           id="qpf-ins-p"
-          class="qp-input w-full"
+          class="w-full"
           [(ngModel)]="insuranceProvider"
           placeholder="Company"
         />
       </div>
-      <div class="hms-form-field hms-form-field--span-2">
+      <div class="hms-field hms-span-2">
         <label class="hms-field-label" for="qpf-ins-n">Policy number</label>
         <input
           pInputText
           id="qpf-ins-n"
-          class="qp-input w-full"
+          class="w-full hms-input-code"
           [(ngModel)]="insurancePolicyNumber"
           placeholder="Policy #"
         />
@@ -222,21 +228,16 @@
     </div>
   </div>
 
-  <div class="qp-actions">
+  <div class="hms-dialog-footer">
+    <span class="hms-dialog-footer-note">* Required · insurance and photo are optional</span>
+    <button pButton type="button" label="Cancel" [text]="true" (click)="cancel()" [disabled]="saving"></button>
     <button
       pButton
       type="button"
-      label="Cancel"
-      severity="secondary"
-      [outlined]="true"
-      (click)="cancel()"
-      [disabled]="saving"
-    ></button>
-    <button
-      pButton
-      type="button"
-      label="Save"
-      icon="pi pi-check"
+      label="Register & continue visit"
+      icon="pi pi-arrow-right"
+      iconPos="right"
+      class="hms-btn-primary"
       (click)="save()"
       [loading]="saving"
     ></button>
@@ -254,20 +255,17 @@
         <button
           type="button"
           pButton
-          icon="pi pi-times"
-          severity="secondary"
-          [outlined]="true"
-          class="pr-pill-white qp-pic-action-icon"
+          label="Cancel"
+          class="hms-btn-secondary"
           (click)="closeCamera()"
-          aria-label="Cancel camera"
         ></button>
         <button
           type="button"
           pButton
+          label="Capture"
           icon="pi pi-camera"
-          class="pr-pill-white qp-pic-action-icon"
+          class="hms-btn-primary"
           (click)="captureFromCamera()"
-          aria-label="Capture photo"
         ></button>
       </div>
     </div>

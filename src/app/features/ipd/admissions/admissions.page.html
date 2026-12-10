@@ -1,0 +1,175 @@
+<app-surface-panel class="hms-crud-surface" title="IPD Admissions" subtitle="Admission desk — admit patients to wards and beds">
+  <div surfacePanelActions class="hms-crud-actions">
+    <button pButton type="button" label="Active inpatients" icon="pi pi-users" class="hms-toolbar-chip" routerLink="/app/ipd/active-inpatients"></button>
+    <button pButton type="button" label="Admit patient" icon="pi pi-plus" class="hms-toolbar-solid" (click)="openAdmit()"></button>
+  </div>
+
+  <div class="hms-crud-body-spacer" aria-hidden="true"></div>
+  <div class="hms-crud-panel-body">
+    @if (errorMessage) {
+      <p-message severity="error" [text]="errorMessage" styleClass="mb-2 w-full" />
+    }
+    <div class="hms-table-card">
+      <div class="hms-table-toolbar">
+        <span class="hms-search">
+          <i class="pi pi-search" aria-hidden="true"></i>
+          <input
+            pInputText
+            type="search"
+            class="hms-toolbar-search"
+            placeholder="Patient, MRN, admission no…"
+            aria-label="Search admissions"
+            [(ngModel)]="search"
+          />
+        </span>
+        <app-hms-filter-chips [chips]="statusChips" [value]="statusFilter" (valueChange)="onStatusChange($event)" ariaLabel="Admission status" />
+        <span class="hms-toolbar-count">{{ countText }}</span>
+      </div>
+      <p-table
+        [showLoader]="false"
+        [value]="filteredRows"
+        [loading]="loading"
+        styleClass="p-datatable-sm hms-crud-table"
+        [paginator]="showPaginator"
+        [rows]="15"
+      >
+        <ng-template #header>
+          <tr>
+            <th style="width: 120px">Adm. no</th>
+            <th>Patient</th>
+            <th>Ward / bed</th>
+            <th style="width: 110px">Admitted</th>
+            <th>Doctor</th>
+            <th class="hms-cell-num" style="width: 110px">Balance</th>
+            <th style="width: 110px">Status</th>
+            <th class="hms-cell-actions" style="width: 90px"></th>
+          </tr>
+        </ng-template>
+        <ng-template #body let-row>
+          <tr>
+            <td class="hms-cell-mono">{{ row.admissionNumber }}</td>
+            <td>
+              <div class="hms-cell-primary">{{ row.patientName }}</div>
+              <div class="hms-cell-sub">
+                {{ row.patientNumber ?? '' }}{{ row.patientNumber && row.diagnosis ? ' · ' : '' }}{{ row.diagnosis ?? '' }}
+              </div>
+            </td>
+            <td>{{ row.wardName }} · {{ row.bedNumber }}</td>
+            <td>{{ row.admissionDate | hmsDate }}</td>
+            <td>{{ row.doctorName }}</td>
+            <td class="hms-cell-num">{{ row.runningBalance | number: '1.2-2' }}</td>
+            <td><p-tag [value]="row.status" [severity]="statusSeverity(row.status)" /></td>
+            <td class="hms-cell-actions">
+              @if (row.status === 'Admitted') {
+                <button
+                  pButton
+                  type="button"
+                  label="Open"
+                  class="hms-btn-row"
+                  [routerLink]="['/app/ipd/active-inpatients']"
+                  [queryParams]="{ admission: row.id }"
+                ></button>
+              }
+            </td>
+          </tr>
+        </ng-template>
+        <ng-template #emptymessage>
+          <tr>
+            <td colspan="8" class="hms-table-empty-cell hms-table-empty-cell--crud">
+              @if (rows.length && !filteredRows.length) {
+                <app-hms-crud-empty-state
+                  icon="pi pi-search"
+                  [title]="'No admissions match “' + search.trim() + '”'"
+                  description="Check the spelling, MRN or admission number."
+                  secondaryLabel="Clear search"
+                  (secondaryAction)="search = ''"
+                />
+              } @else {
+                <app-hms-crud-empty-state
+                  icon="pi pi-sign-in"
+                  [title]="statusFilter ? 'No ' + statusFilter.toLowerCase() + ' admissions' : 'No admissions yet'"
+                  description="Admit a patient to a ward and bed to start an inpatient stay."
+                  primaryLabel="Admit patient"
+                  primaryIcon="pi pi-plus"
+                  (primaryAction)="openAdmit()"
+                />
+              }
+            </td>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="loadingbody">
+          <app-hms-table-loading-body [cols]="8" />
+        </ng-template>
+      </p-table>
+    </div>
+  </div>
+</app-surface-panel>
+
+<p-dialog [(visible)]="admitOpen" [modal]="true" styleClass="hms-crud-dialog hms-dialog-m">
+  <ng-template #header>
+    <div>
+      <div class="p-dialog-title">
+        {{ pickedPatient ? 'Admit — ' + pickedPatient.firstName + ' ' + pickedPatient.lastName : 'Admit patient' }}
+      </div>
+      <div class="hms-dialog-subtitle">Assign department, attending doctor, ward and an available bed</div>
+    </div>
+  </ng-template>
+  <div class="hms-dialog-body">
+    <div class="hms-dialog-scroll">
+      <div class="hms-field-grid-2">
+        <div class="hms-field hms-span-full">
+          <span class="hms-field-label hms-field-label--required">Patient</span>
+          @if (pickedPatient) {
+            <div class="hms-kv-row">
+              <span>
+                <b>{{ pickedPatient.firstName }} {{ pickedPatient.lastName }}</b>
+                @if (pickedPatient.patientNumber) {
+                  <span class="hms-cell-mono"> · {{ pickedPatient.patientNumber }}</span>
+                }
+              </span>
+              <button pButton type="button" label="Change" class="hms-btn-row" (click)="pickedPatient = null"></button>
+            </div>
+          } @else {
+            <app-patient-register-search (patientPicked)="onPatientPicked($event)" />
+          }
+        </div>
+        <div class="hms-field">
+          <label class="hms-field-label hms-field-label--required" for="adm-dept">Department</label>
+          <p-select inputId="adm-dept" [(ngModel)]="formDepartmentId" [options]="departments" optionLabel="name" optionValue="id" placeholder="Select department" styleClass="w-full" appendTo="body" (onChange)="onDepartmentChange()" />
+        </div>
+        <div class="hms-field">
+          <label class="hms-field-label hms-field-label--required" for="adm-doc">Attending doctor</label>
+          <p-select inputId="adm-doc" [(ngModel)]="formDoctorId" [options]="doctors" optionLabel="firstName" optionValue="id" placeholder="Select doctor" styleClass="w-full" appendTo="body">
+            <ng-template let-d pTemplate="item">{{ d.firstName }} {{ d.lastName }}</ng-template>
+            <ng-template let-d pTemplate="selectedItem">{{ d.firstName }} {{ d.lastName }}</ng-template>
+          </p-select>
+        </div>
+        <div class="hms-field">
+          <label class="hms-field-label hms-field-label--required" for="adm-ward">Ward</label>
+          <p-select inputId="adm-ward" [(ngModel)]="formWardId" [options]="wards" optionLabel="name" optionValue="id" placeholder="Select ward" styleClass="w-full" appendTo="body" (onChange)="onWardChange()" />
+        </div>
+        <div class="hms-field">
+          <label class="hms-field-label hms-field-label--required" for="adm-bed">Bed</label>
+          <p-select inputId="adm-bed" [(ngModel)]="formBedId" [options]="availableBeds" optionLabel="bedNumber" optionValue="id" styleClass="w-full" appendTo="body" placeholder="Select available bed" />
+        </div>
+        <div class="hms-field">
+          <label class="hms-field-label" for="adm-exp">Expected discharge</label>
+          <p-datepicker inputId="adm-exp" [(ngModel)]="formExpectedDischarge" styleClass="w-full" appendTo="body" />
+        </div>
+        <div class="hms-field">
+          <label class="hms-field-label" for="adm-dx">Diagnosis</label>
+          <input id="adm-dx" pInputText class="w-full" [(ngModel)]="formDiagnosis" />
+        </div>
+        <div class="hms-field hms-span-full">
+          <label class="hms-field-label" for="adm-reason">Reason for admission</label>
+          <textarea id="adm-reason" pTextarea rows="2" class="w-full" [(ngModel)]="formReason"></textarea>
+        </div>
+      </div>
+    </div>
+    <div class="hms-dialog-footer">
+      <span class="hms-dialog-footer-note">* Required</span>
+      <button pButton type="button" label="Cancel" [text]="true" (click)="admitOpen = false"></button>
+      <button pButton type="button" label="Confirm admission" icon="pi pi-check" [loading]="saving" (click)="admit()"></button>
+    </div>
+  </div>
+</p-dialog>

@@ -1,49 +1,22 @@
 <app-surface-panel
   class="hms-crud-surface"
   title="Invoices"
-  subtitle="Visit and OPD billing — services, Test fees, payments, and receipts"
+  subtitle="Visit and OPD billing — services, test fees, payments, and receipts"
 >
   <div surfacePanelActions class="hms-crud-actions">
-    <div class="flex min-w-0 max-w-full flex-1 items-center gap-2 sm:max-w-md sm:flex-initial">
-      <input
-        pInputText
-        type="search"
-        class="hms-toolbar-search hms-toolbar-search--grow min-w-0"
-        [(ngModel)]="searchInput"
-        name="invSearch"
-        placeholder="Invoice / patient…"
-        aria-label="Search invoices"
-        (keyup.enter)="refresh()"
-      />
-      <button
-        pButton
-        type="button"
-        icon="pi pi-search"
-        severity="secondary"
-        [outlined]="true"
-        class="hms-toolbar-chip hms-toolbar-chip--icon"
-        (click)="refresh()"
-        aria-label="Search"
-      ></button>
-    </div>
-
-    <div class="bill-status-chips" role="group" aria-label="Status filter">
-      @for (opt of statusOptions; track opt.label) {
-        <button
-          pButton
-          type="button"
-          [label]="opt.label"
-          class="hms-toolbar-chip"
-          [class.hms-toolbar-chip--active]="statusFilter === opt.value"
-          (click)="setStatus(opt.value)"
-        ></button>
-      }
-    </div>
-
     <button
       pButton
       type="button"
-      label="From Visit"
+      icon="pi pi-refresh"
+      class="hms-toolbar-chip hms-toolbar-chip--icon"
+      [loading]="loading"
+      (click)="refresh()"
+      aria-label="Refresh"
+    ></button>
+    <button
+      pButton
+      type="button"
+      label="New invoice"
       icon="pi pi-plus"
       class="hms-toolbar-solid"
       (click)="openFromVisit()"
@@ -52,80 +25,174 @@
 
   <div class="hms-crud-body-spacer" aria-hidden="true"></div>
   <div class="hms-crud-panel-body">
-    <p-table
-      [value]="rows"
-      [lazy]="true"
-      [paginator]="showPaginator"
-      [alwaysShowPaginator]="false"
-      [rows]="tablePageSize"
-      [totalRecords]="totalCount"
-      [loading]="loading"
-      [showLoader]="false"
-      (onLazyLoad)="onLazyLoad($event)"
-      styleClass="p-datatable-sm hms-crud-table"
-    >
-      <ng-template pTemplate="header">
-        <tr>
-          <th>Invoice</th>
-          <th>Date</th>
-          <th>Patient</th>
-          <th>Status</th>
-          <th class="text-right">Total</th>
-          <th class="text-right">Paid</th>
-          <th class="text-right">Balance</th>
-          <th></th>
-        </tr>
-      </ng-template>
-      <ng-template pTemplate="body" let-row>
-        <tr>
-          <td class="font-mono text-sm">{{ row.invoiceNo }}</td>
-          <td>{{ row.invoiceDate | date: 'short' }}</td>
-          <td>{{ row.patientName }}</td>
-          <td><p-tag [value]="statusLabel(row.status)" [severity]="statusSeverity(row.status)" /></td>
-          <td class="text-right">{{ row.total | currency: 'PKR':'symbol-narrow':'1.2-2' }}</td>
-          <td class="text-right">{{ row.paidAmount | currency: 'PKR':'symbol-narrow':'1.2-2' }}</td>
-          <td class="text-right">{{ row.balanceAmount | currency: 'PKR':'symbol-narrow':'1.2-2' }}</td>
-          <td class="text-right">
-            <button pButton type="button" label="Open" class="p-button-text" (click)="openDetail(row)"></button>
-          </td>
-        </tr>
-      </ng-template>
-      <ng-template pTemplate="loadingbody">
-        <app-hms-table-loading-body [cols]="8" />
-      </ng-template>
-      <ng-template pTemplate="emptymessage">
-        <tr>
-          <td colspan="8" class="hms-table-empty-cell hms-table-empty-cell--crud">
-            <app-hms-crud-empty-state
-              icon="pi pi-file"
-              title="No invoices yet"
-              description="Patient invoices from registration and billing will appear here."
-            />
-          </td>
-        </tr>
-      </ng-template>
-    </p-table>
+    <div class="hms-table-card">
+      <div class="hms-table-toolbar">
+        <span class="hms-search">
+          <i class="pi pi-search" aria-hidden="true"></i>
+          <input
+            pInputText
+            type="search"
+            class="hms-toolbar-search"
+            [(ngModel)]="searchInput"
+            name="invSearch"
+            placeholder="Invoice no, patient…"
+            aria-label="Search invoices"
+            (ngModelChange)="onSearchInput()"
+            (keyup.enter)="searchNow()"
+          />
+        </span>
+        <app-hms-filter-chips
+          [chips]="statusChips"
+          [value]="statusFilter"
+          (valueChange)="setStatus($event)"
+          ariaLabel="Filter invoices by status"
+        />
+        <span class="hms-toolbar-count">{{ countText }}</span>
+      </div>
+      <p-table
+        [value]="rows"
+        [lazy]="true"
+        [paginator]="showPaginator"
+        [alwaysShowPaginator]="false"
+        [rows]="tablePageSize"
+        [first]="first"
+        [totalRecords]="totalCount"
+        [loading]="loading"
+        [showLoader]="false"
+        [rowsPerPageOptions]="[10, 20, 50]"
+        (onLazyLoad)="onLazyLoad($event)"
+        styleClass="p-datatable-sm hms-crud-table"
+      >
+        <ng-template pTemplate="header">
+          <tr>
+            <th style="width: 130px">Invoice</th>
+            <th style="width: 120px">Date</th>
+            <th>Patient</th>
+            <th class="hms-cell-num" style="width: 120px">Total</th>
+            <th class="hms-cell-num" style="width: 120px">Paid</th>
+            <th class="hms-cell-num" style="width: 120px">Balance</th>
+            <th style="width: 100px">Status</th>
+            <th class="hms-cell-actions" style="width: 140px"><span class="sr-only">Actions</span></th>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="body" let-row>
+          <tr>
+            <td>
+              <button type="button" class="inv-link hms-cell-mono" (click)="openDetail(row)">{{ row.invoiceNo }}</button>
+            </td>
+            <td>
+              {{ row.invoiceDate | hmsDate }}
+              <span class="hms-cell-sub">{{ row.invoiceDate | hmsDate: 'time' }}</span>
+            </td>
+            <td>
+              <span class="hms-cell-primary">{{ row.patientName }}</span>
+              @if (row.patientVisitId) {
+                <span class="hms-cell-sub">Visit #{{ row.patientVisitId }}</span>
+              } @else if (row.admissionId) {
+                <span class="hms-cell-sub">Admission #{{ row.admissionId }}</span>
+              }
+            </td>
+            <td class="hms-cell-num">{{ row.total | hmsMoney }}</td>
+            <td class="hms-cell-num">{{ row.paidAmount | hmsMoney }}</td>
+            <td class="hms-cell-num">{{ row.balanceAmount | hmsMoney }}</td>
+            <td><p-tag [value]="statusLabel(row.status)" [severity]="statusSeverity(row.status)" /></td>
+            <td class="hms-cell-actions">
+              @if (row.status !== 'Void' && row.balanceAmount > 0) {
+                <button
+                  pButton
+                  type="button"
+                  label="Collect"
+                  class="hms-btn-row"
+                  [loading]="openingId === row.id"
+                  (click)="collect(row)"
+                ></button>
+              } @else if (row.status === 'Paid') {
+                <button
+                  pButton
+                  type="button"
+                  label="Receipt"
+                  icon="pi pi-print"
+                  class="hms-btn-row"
+                  [loading]="openingId === row.id"
+                  (click)="receipt(row)"
+                ></button>
+              }
+              <button
+                pButton
+                type="button"
+                icon="pi pi-eye"
+                [text]="true"
+                severity="secondary"
+                [attr.aria-label]="'Open ' + row.invoiceNo"
+                (click)="openDetail(row)"
+              ></button>
+            </td>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="loadingbody">
+          <app-hms-table-loading-body [cols]="8" />
+        </ng-template>
+        <ng-template pTemplate="emptymessage">
+          <tr>
+            <td colspan="8" class="hms-table-empty-cell hms-table-empty-cell--crud">
+              @if (hasFilters) {
+                <app-hms-crud-empty-state
+                  icon="pi pi-search"
+                  [title]="appliedSearch ? 'No invoices match “' + appliedSearch + '”' : 'No invoices with this status'"
+                  description="Try a different invoice number or patient name, or clear the filters."
+                  secondaryLabel="Clear filters"
+                  (secondaryAction)="clearFilters()"
+                  primaryLabel="New invoice"
+                  primaryIcon="pi pi-plus"
+                  (primaryAction)="openFromVisit()"
+                />
+              } @else {
+                <app-hms-crud-empty-state
+                  icon="pi pi-file"
+                  title="No invoices yet"
+                  description="Create an invoice from a patient visit; registration and billing invoices appear here too."
+                  primaryLabel="New invoice"
+                  primaryIcon="pi pi-plus"
+                  (primaryAction)="openFromVisit()"
+                />
+              }
+            </td>
+          </tr>
+        </ng-template>
+      </p-table>
+    </div>
   </div>
 </app-surface-panel>
 
 <p-dialog
   [(visible)]="detailOpen"
-  [header]="detail?.invoiceNo || 'Invoice'"
   [modal]="true"
-  [style]="{ width: 'min(95vw, 40rem)' }"
+  [draggable]="false"
   [contentStyle]="{ overflow: 'hidden', padding: '0' }"
-  styleClass="hms-crud-dialog"
+  styleClass="hms-crud-dialog hms-dialog-m"
   (onHide)="detail = null"
 >
+  <ng-template #header>
+    <div class="min-w-0">
+      <span class="p-dialog-title">{{ detail?.invoiceNo || 'Invoice' }}</span>
+      @if (detail) {
+        <p class="hms-dialog-subtitle">
+          {{ detail.patientName }} · {{ detail.invoiceDate | hmsDate: 'datetime' }}
+          @if (detail.patientVisitId) {
+            · Visit #{{ detail.patientVisitId }}
+          }
+        </p>
+      }
+    </div>
+  </ng-template>
   @if (detail) {
     <div class="hms-dialog-body">
       <div class="hms-dialog-scroll">
         <div class="bill-inv-head">
-          <div>
-            <p class="bill-inv-head__patient">{{ detail.patientName }}</p>
-            <p class="bill-inv-head__meta">{{ detail.invoiceDate | date: 'medium' }}</p>
-          </div>
           <p-tag [value]="statusLabel(detail.status)" [severity]="statusSeverity(detail.status)" />
+          @if (detail.notes) {
+            <span class="bill-inv-head__meta">{{ detail.notes }}</span>
+          }
         </div>
 
         <table class="bill-inv-lines">
@@ -142,7 +209,11 @@
                   <div class="bill-inv-lines__desc">{{ l.description }}</div>
                   <div class="bill-inv-lines__sub">{{ l.sourceType }} · qty {{ l.qty }}</div>
                 </td>
-                <td>{{ l.lineTotal | currency: 'PKR':'symbol-narrow':'1.2-2' }}</td>
+                <td>{{ l.lineTotal | hmsMoney }}</td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="2" class="bill-inv-lines__sub">No line items yet.</td>
               </tr>
             }
           </tbody>
@@ -150,18 +221,18 @@
 
         <div class="bill-inv-totals">
           <span class="bill-inv-totals__label">Subtotal</span>
-          <span class="bill-inv-totals__value">{{ detail.subTotal | currency: 'PKR':'symbol-narrow':'1.2-2' }}</span>
+          <span class="bill-inv-totals__value">{{ detail.subTotal | hmsMoney }}</span>
           <span class="bill-inv-totals__label">Discount</span>
-          <span class="bill-inv-totals__value">{{ detail.discountAmount | currency: 'PKR':'symbol-narrow':'1.2-2' }}</span>
+          <span class="bill-inv-totals__value">{{ detail.discountAmount | hmsMoney }}</span>
           <span class="bill-inv-totals__label bill-inv-totals__row--emphasis">Total</span>
           <span class="bill-inv-totals__value bill-inv-totals__row--emphasis">{{
-            detail.total | currency: 'PKR':'symbol-narrow':'1.2-2'
+            detail.total | hmsMoney
           }}</span>
           <span class="bill-inv-totals__label">Paid</span>
-          <span class="bill-inv-totals__value">{{ detail.paidAmount | currency: 'PKR':'symbol-narrow':'1.2-2' }}</span>
+          <span class="bill-inv-totals__value">{{ detail.paidAmount | hmsMoney }}</span>
           <span class="bill-inv-totals__label bill-inv-totals__row--balance">Balance</span>
           <span class="bill-inv-totals__value bill-inv-totals__row--balance">{{
-            detail.balanceAmount | currency: 'PKR':'symbol-narrow':'1.2-2'
+            detail.balanceAmount | hmsMoney
           }}</span>
         </div>
 
@@ -169,52 +240,76 @@
           <div class="bill-inv-pays">
             <h3 class="bill-inv-pays__title">Payments</h3>
             @for (p of detail.payments; track p.id) {
-              <div class="bill-inv-pay">
+              <div class="bill-inv-pay" [class.bill-inv-pay--reversed]="isReversed(p)">
                 <span class="bill-inv-pay__meta"
-                  >{{ p.paymentNo }} · {{ p.method }} · {{ p.paidAt | date: 'short' }}</span
-                >
-                <span class="bill-inv-pay__amt">{{ p.amount | currency: 'PKR':'symbol-narrow':'1.2-2' }}</span>
+                  >{{ p.paymentNo }} · {{ p.method }} · {{ p.paidAt | hmsDate: 'datetime' }}
+                  @if (isReversal(p)) {
+                    · Reversal
+                  }
+                </span>
+                <span class="bill-inv-pay__right">
+                  @if (isReversed(p)) {
+                    <p-tag value="Reversed" severity="secondary" />
+                  } @else if (canReverse(p)) {
+                    <button type="button" class="bill-inv-pay__reverse" (click)="openReverse(p)">Reverse</button>
+                  }
+                  <span class="bill-inv-pay__amt">{{ p.amount | hmsMoney }}</span>
+                </span>
               </div>
             }
           </div>
         }
       </div>
     </div>
-    <ng-template pTemplate="footer">
-      <button pButton type="button" label="Print" icon="pi pi-print" [outlined]="true" (click)="printReceipt()"></button>
-      @if (detail.status !== 'Void' && detail.status !== 'Paid') {
-        <button pButton type="button" label="Add Line" [outlined]="true" (click)="openAddLine()"></button>
-        <button pButton type="button" label="Record Payment" class="hms-toolbar-solid" (click)="openPay()"></button>
-      }
-      @if (detail.status !== 'Void' && detail.payments.length === 0) {
-        <button pButton type="button" label="Void" severity="danger" [text]="true" (click)="voidInvoice()"></button>
-      }
-    </ng-template>
   }
+  <!--
+    Keep this template outside the @if: PrimeNG registers pTemplate content children once, so a
+    footer declared inside a block that is false on first render never gets picked up and the
+    dialog's actions (Print / Add Line / Record Payment / Void) never appear at all.
+  -->
+  <ng-template pTemplate="footer">
+    @if (detail) {
+      @if (canVoid) {
+        <button type="button" class="hms-dialog-footer-note hms-dialog-footer-note--danger" (click)="voidInvoice()">
+          Void invoice
+        </button>
+      }
+      <button pButton type="button" label="Print receipt" icon="pi pi-print" class="hms-btn-secondary" (click)="printReceipt()"></button>
+      @if (detail.status !== 'Void' && detail.status !== 'Paid') {
+        <button pButton type="button" label="Add line" icon="pi pi-plus" class="hms-btn-secondary" (click)="openAddLine()"></button>
+        <button pButton type="button" label="Record payment" icon="pi pi-check" class="hms-btn-primary" (click)="openPay()"></button>
+      }
+    }
+  </ng-template>
 </p-dialog>
 
 <p-dialog
   [(visible)]="fromVisitOpen"
-  header="Create Invoice From Visit"
   [modal]="true"
-  [style]="{ width: 'min(95vw, 24rem)' }"
+  [draggable]="false"
   [contentStyle]="{ overflow: 'hidden', padding: '0' }"
-  styleClass="hms-crud-dialog"
+  styleClass="hms-crud-dialog hms-dialog-s"
 >
+  <ng-template #header>
+    <div class="min-w-0">
+      <span class="p-dialog-title">New invoice</span>
+      <p class="hms-dialog-subtitle">Bills the services and test fees recorded on a patient visit</p>
+    </div>
+  </ng-template>
   <div class="hms-dialog-body">
     <div class="hms-dialog-scroll">
-      <div class="flex flex-col gap-3">
-        <div class="flex flex-col gap-1">
-          <label class="hms-field-label hms-field-label--required" for="fv-id">Patient Visit Id</label>
+      <div class="hms-field-grid-2">
+        <div class="hms-field hms-span-full">
+          <label class="hms-field-label hms-field-label--required" for="fv-id">Patient visit id</label>
           <p-inputNumber
             inputId="fv-id"
             [(ngModel)]="fromVisitId"
             [useGrouping]="false"
             styleClass="w-full"
-            inputStyleClass="w-full"
+            inputStyleClass="w-full hms-input-code"
           />
         </div>
-        <div class="flex flex-col gap-1">
+        <div class="hms-field hms-span-full">
           <label class="hms-field-label" for="fv-notes">Notes</label>
           <input pInputText id="fv-notes" class="w-full" [(ngModel)]="fromVisitNotes" />
         </div>
@@ -226,8 +321,9 @@
     <button
       pButton
       type="button"
-      label="Create"
-      class="hms-toolbar-solid"
+      label="Create invoice"
+      icon="pi pi-check"
+      class="hms-btn-primary"
       [loading]="saving"
       (click)="createFromVisit()"
     ></button>
@@ -236,16 +332,36 @@
 
 <p-dialog
   [(visible)]="payOpen"
-  header="Record Payment"
   [modal]="true"
-  [style]="{ width: 'min(95vw, 24rem)' }"
+  [draggable]="false"
   [contentStyle]="{ overflow: 'hidden', padding: '0' }"
-  styleClass="hms-crud-dialog"
+  styleClass="hms-crud-dialog hms-dialog-s"
 >
+  <ng-template #header>
+    <div class="min-w-0">
+      <span class="p-dialog-title">Collect — {{ detail?.invoiceNo }}</span>
+      @if (detail) {
+        <p class="hms-dialog-subtitle">
+          {{ detail.patientName }} · Balance {{ detail.balanceAmount | hmsMoney }}
+        </p>
+      }
+    </div>
+  </ng-template>
   <div class="hms-dialog-body">
     <div class="hms-dialog-scroll">
-      <div class="flex flex-col gap-3">
-        <div class="flex flex-col gap-1">
+      <div class="hms-field-grid-2">
+        <div class="hms-field">
+          <label class="hms-field-label hms-field-label--required" for="pay-amt">Amount</label>
+          <p-inputNumber
+            inputId="pay-amt"
+            [(ngModel)]="payAmount"
+            mode="decimal"
+            [minFractionDigits]="2"
+            styleClass="w-full"
+            inputStyleClass="w-full hms-input-money"
+          />
+        </div>
+        <div class="hms-field">
           <label class="hms-field-label" for="pay-method">Method</label>
           <p-select
             inputId="pay-method"
@@ -254,27 +370,39 @@
             optionLabel="label"
             optionValue="value"
             styleClass="w-full"
+            appendTo="body"
           />
         </div>
-        <div class="flex flex-col gap-1">
-          <label class="hms-field-label" for="pay-amt">Amount</label>
-          <p-inputNumber
-            inputId="pay-amt"
-            [(ngModel)]="payAmount"
-            mode="decimal"
-            [minFractionDigits]="2"
-            styleClass="w-full"
-            inputStyleClass="w-full"
-          />
-        </div>
-        <div class="flex flex-col gap-1">
-          <label class="hms-field-label" for="pay-ref">Reference</label>
-          <input pInputText id="pay-ref" class="w-full" [(ngModel)]="payRef" />
-        </div>
-        <div class="flex flex-col gap-1">
+        @if (payMethod === 'Cash') {
+          <div class="hms-field">
+            <label class="hms-field-label" for="pay-tendered">Tendered</label>
+            <p-inputNumber
+              inputId="pay-tendered"
+              [(ngModel)]="payTendered"
+              mode="decimal"
+              [minFractionDigits]="2"
+              styleClass="w-full"
+              inputStyleClass="w-full hms-input-money"
+            />
+          </div>
+          <div class="hms-field">
+            <span class="hms-field-label">Change</span>
+            <span class="inv-change">{{ payChange | hmsMoney }}</span>
+          </div>
+        } @else {
+          <div class="hms-field hms-span-full">
+            <label class="hms-field-label" for="pay-ref">Reference</label>
+            <input pInputText id="pay-ref" class="w-full" [(ngModel)]="payRef" />
+          </div>
+        }
+        <div class="hms-field hms-span-full">
           <label class="hms-field-label" for="pay-notes">Notes</label>
           <input pInputText id="pay-notes" class="w-full" [(ngModel)]="payNotes" />
         </div>
+        <label class="inv-check hms-span-full">
+          <input type="checkbox" [(ngModel)]="payPrintReceipt" />
+          Print 80mm receipt after saving
+        </label>
       </div>
     </div>
   </div>
@@ -283,8 +411,9 @@
     <button
       pButton
       type="button"
-      label="Save Payment"
-      class="hms-toolbar-solid"
+      label="Record payment"
+      icon="pi pi-check"
+      class="hms-btn-primary"
       [loading]="saving"
       (click)="recordPayment()"
     ></button>
@@ -292,21 +421,65 @@
 </p-dialog>
 
 <p-dialog
-  [(visible)]="lineOpen"
-  header="Add Manual Line"
+  [(visible)]="reverseOpen"
   [modal]="true"
-  [style]="{ width: 'min(95vw, 24rem)' }"
+  [draggable]="false"
   [contentStyle]="{ overflow: 'hidden', padding: '0' }"
-  styleClass="hms-crud-dialog"
+  styleClass="hms-crud-dialog hms-dialog-s"
 >
+  <ng-template #header>
+    <div class="min-w-0">
+      <span class="p-dialog-title">Reverse — {{ reversing?.paymentNo }}</span>
+      @if (reversing) {
+        <p class="hms-dialog-subtitle">{{ reversing.method }} · {{ reversing.amount | hmsMoney }}</p>
+      }
+    </div>
+  </ng-template>
   <div class="hms-dialog-body">
     <div class="hms-dialog-scroll">
-      <div class="flex flex-col gap-3">
-        <div class="flex flex-col gap-1">
-          <label class="hms-field-label" for="line-desc">Description</label>
+      <div class="hms-field-grid-2">
+        <div class="hms-field hms-span-full">
+          <label class="hms-field-label hms-field-label--required" for="rev-reason">Reason</label>
+          <input pInputText id="rev-reason" class="w-full" [(ngModel)]="reverseReason" maxlength="500" />
+        </div>
+      </div>
+    </div>
+  </div>
+  <ng-template pTemplate="footer">
+    <button pButton type="button" label="Cancel" [text]="true" (click)="reverseOpen = false"></button>
+    <button
+      pButton
+      type="button"
+      label="Reverse"
+      icon="pi pi-undo"
+      severity="danger"
+      [loading]="saving"
+      (click)="reversePayment()"
+    ></button>
+  </ng-template>
+</p-dialog>
+
+<p-dialog
+  [(visible)]="lineOpen"
+  [modal]="true"
+  [draggable]="false"
+  [contentStyle]="{ overflow: 'hidden', padding: '0' }"
+  styleClass="hms-crud-dialog hms-dialog-s"
+>
+  <ng-template #header>
+    <div class="min-w-0">
+      <span class="p-dialog-title">Add line</span>
+      <p class="hms-dialog-subtitle">Manual charge on {{ detail?.invoiceNo }}</p>
+    </div>
+  </ng-template>
+  <div class="hms-dialog-body">
+    <div class="hms-dialog-scroll">
+      <div class="hms-field-grid-2">
+        <div class="hms-field hms-span-full">
+          <label class="hms-field-label hms-field-label--required" for="line-desc">Description</label>
           <input pInputText id="line-desc" class="w-full" [(ngModel)]="lineDesc" />
         </div>
-        <div class="flex flex-col gap-1">
+        <div class="hms-field">
           <label class="hms-field-label" for="line-qty">Qty</label>
           <p-inputNumber
             inputId="line-qty"
@@ -316,18 +489,18 @@
             inputStyleClass="w-full"
           />
         </div>
-        <div class="flex flex-col gap-1">
-          <label class="hms-field-label" for="line-price">Unit Price</label>
+        <div class="hms-field">
+          <label class="hms-field-label" for="line-price">Unit price</label>
           <p-inputNumber
             inputId="line-price"
             [(ngModel)]="linePrice"
             mode="decimal"
             [minFractionDigits]="2"
             styleClass="w-full"
-            inputStyleClass="w-full"
+            inputStyleClass="w-full hms-input-money"
           />
         </div>
-        <div class="flex flex-col gap-1">
+        <div class="hms-field">
           <label class="hms-field-label" for="line-disc">Discount</label>
           <p-inputNumber
             inputId="line-disc"
@@ -335,7 +508,7 @@
             mode="decimal"
             [minFractionDigits]="2"
             styleClass="w-full"
-            inputStyleClass="w-full"
+            inputStyleClass="w-full hms-input-money"
           />
         </div>
       </div>
@@ -346,8 +519,9 @@
     <button
       pButton
       type="button"
-      label="Add"
-      class="hms-toolbar-solid"
+      label="Add line"
+      icon="pi pi-check"
+      class="hms-btn-primary"
       [loading]="saving"
       (click)="addLine()"
     ></button>

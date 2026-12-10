@@ -10,7 +10,6 @@ import { PasswordModule } from 'primeng/password';
 import { SelectModule } from 'primeng/select';
 import { TagModule } from 'primeng/tag';
 import { ToggleSwitchModule } from 'primeng/toggleswitch';
-import { TooltipModule } from 'primeng/tooltip';
 import { finalize, forkJoin } from 'rxjs';
 import { AuthApiService } from '../../../core/api/auth-api.service';
 import { HospitalsApiService } from '../../../core/api/hospitals-api.service';
@@ -26,6 +25,8 @@ import {
   flattenMenuTree,
 } from '../../../shared/components/hospital-menu-picker/hospital-menu.utils';
 import { HmsBlockSkeletonComponent } from '../../../shared/components/hms-block-skeleton/hms-block-skeleton.component';
+import { HmsStatePanelComponent } from '../../../shared/components/hms-state-panel/hms-state-panel.component';
+import { SurfacePanelComponent } from '../../../shared/components/surface-panel/surface-panel.component';
 import { apiErrorMessage } from '../../../shared/utils/crud-page.state';
 import {
   CURRENCY_SYMBOL_OPTIONS,
@@ -37,10 +38,14 @@ import {
   TIME_FORMAT_OPTIONS,
   TIME_ZONE_OPTIONS,
 } from '../../../shared/utils/hospital-profile.utils';
+import { HmsDatePipe } from '../../../shared/pipes/hms-date.pipe';
 
 @Component({
   selector: 'app-hospital-editor-page',
   imports: [
+    HmsDatePipe,
+    SurfacePanelComponent,
+    HmsStatePanelComponent,
     FormsModule,
     ReactiveFormsModule,
     RouterLink,
@@ -54,7 +59,6 @@ import {
     PasswordModule,
     TagModule,
     DialogModule,
-    TooltipModule,
   ],
   templateUrl: './hospital-editor.page.html',
   styleUrl: './hospital-editor.page.scss',
@@ -81,6 +85,10 @@ export class HospitalEditorPage implements OnInit {
   saving = false;
   loadError: string | null = null;
   private loadedStatus = 'Active';
+  loadedName = '';
+  createdAt: string | null = null;
+  updatedAt: string | null = null;
+  licensedMenuTotal = 0;
 
   resetPasswordDialogOpen = false;
   resetPasswordSaving = false;
@@ -228,6 +236,10 @@ export class HospitalEditorPage implements OnInit {
           });
           this.mrnNextNumber = hospital.mrnNextNumber && hospital.mrnNextNumber > 0 ? hospital.mrnNextNumber : 1;
           this.loadedStatus = hospital.status;
+          this.loadedName = hospital.name;
+          this.createdAt = hospital.createdAt ?? null;
+          this.updatedAt = hospital.updatedAt ?? null;
+          this.licensedMenuTotal = hospital.enabledMenus?.filter((m) => m.route).length ?? 0;
         },
         error: () => {
           this.loadError = 'Could not load hospital.';
@@ -240,6 +252,7 @@ export class HospitalEditorPage implements OnInit {
   }
 
   save(): void {
+    this.form.markAllAsTouched();
     const v = this.form.getRawValue();
     if (!v.name.trim() || (this.isCreateMode && !v.code.trim())) {
       this.messages.add({ severity: 'warn', summary: 'Validation', detail: 'Name and code are required.' });
@@ -248,10 +261,12 @@ export class HospitalEditorPage implements OnInit {
 
     if (!this.isCreateMode && v.status !== this.loadedStatus && v.status !== 'Active') {
       this.confirm.confirm({
-        message: `Set status to "${v.status}"? All hospital staff will be locked out and branches marked inactive until the hospital is Active again.`,
-        header: 'Confirm hospital status',
+        message: `Set status to <b>${v.status}</b>? All hospital staff will be locked out and branches marked inactive until the hospital is Active again.`,
+        header: v.status === 'Suspended' ? 'Suspend hospital?' : 'Deactivate hospital?',
         icon: 'pi pi-exclamation-triangle',
         acceptButtonStyleClass: 'p-button-danger',
+        acceptLabel: v.status === 'Suspended' ? 'Suspend hospital' : 'Deactivate hospital',
+        rejectLabel: 'Keep editing',
         accept: () => this.persist(),
       });
       return;
@@ -265,8 +280,8 @@ export class HospitalEditorPage implements OnInit {
     this.confirm.confirm({
       message:
         'Soft-delete this hospital? Staff lose access immediately. Clinical records are retained (not hard-deleted).',
-      header: 'Delete hospital',
-      icon: 'pi pi-exclamation-triangle',
+      header: 'Delete hospital?',
+      icon: 'pi pi-trash',
       acceptButtonStyleClass: 'p-button-danger',
       acceptLabel: 'Delete hospital',
       accept: () => {
@@ -487,7 +502,7 @@ export class HospitalEditorPage implements OnInit {
     this.confirm.confirm({
       message:
         'Sign in as this hospital’s administrator? Your Developer session will be replaced until you sign out.',
-      header: 'Impersonate administrator',
+      header: 'Impersonate administrator?',
       icon: 'pi pi-user',
       acceptLabel: 'Impersonate',
       accept: () => {

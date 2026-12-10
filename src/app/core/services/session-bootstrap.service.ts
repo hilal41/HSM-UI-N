@@ -2,8 +2,11 @@ import { inject, Injectable } from '@angular/core';
 import { Observable, finalize, of, shareReplay, tap } from 'rxjs';
 import { MeApiService } from '../api/me-api.service';
 import type { MeResponse } from '../models/api-contracts';
+import { HospitalFormatService } from './hospital-format.service';
 import { MenuAccessService } from './menu-access.service';
 import { MenuPermissionService } from './menu-permission.service';
+import { ModuleAccessService } from './module-access.service';
+import { ReceiptLetterheadService } from './receipt-letterhead.service';
 
 /**
  * Loads `/me` once per session and feeds everything derived from it.
@@ -19,6 +22,9 @@ export class SessionBootstrapService {
   private readonly meApi = inject(MeApiService);
   private readonly menuAccess = inject(MenuAccessService);
   private readonly menuPermissions = inject(MenuPermissionService);
+  private readonly moduleAccess = inject(ModuleAccessService);
+  private readonly formats = inject(HospitalFormatService);
+  private readonly letterhead = inject(ReceiptLetterheadService);
 
   private inFlight$: Observable<MeResponse> | null = null;
   private loaded: MeResponse | null = null;
@@ -37,6 +43,9 @@ export class SessionBootstrapService {
         this.loaded = me;
         this.menuAccess.setMenus(me.menus ?? []);
         this.menuPermissions.load(me.menuPermissions ?? []);
+        // Same list `/Me/allowed-modules` returns, so pages that call `load()` skip a round-trip.
+        this.moduleAccess.refresh(me.allowedModules ?? []);
+        this.formats.apply(me.localization);
       }),
       finalize(() => {
         this.inFlight$ = null;
@@ -50,6 +59,8 @@ export class SessionBootstrapService {
   reload(): Observable<MeResponse> {
     this.loaded = null;
     this.inFlight$ = null;
+    this.moduleAccess.clear();
+    this.letterhead.clear();
     return this.ensureLoaded();
   }
 
@@ -59,5 +70,8 @@ export class SessionBootstrapService {
     this.inFlight$ = null;
     this.menuAccess.clear();
     this.menuPermissions.clear();
+    this.moduleAccess.clear();
+    this.letterhead.clear();
+    this.formats.reset();
   }
 }

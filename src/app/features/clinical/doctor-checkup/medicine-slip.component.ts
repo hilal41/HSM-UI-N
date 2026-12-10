@@ -1,5 +1,5 @@
 import { NgClass, NgStyle } from '@angular/common';
-import { Component, Input, OnChanges, SimpleChanges } from '@angular/core';
+import { Component, inject, Input, OnChanges, SimpleChanges } from '@angular/core';
 import type {
   CheckupSaveResponse,
   Hospital,
@@ -18,6 +18,7 @@ import {
   type MedicineSlipTemplate,
   visibleMedicineSlipSectionOrder,
 } from './medicine-slip-template';
+import { HospitalFormatService } from '../../../core/services/hospital-format.service';
 
 export type { MedicineSlipSectionId };
 
@@ -38,6 +39,7 @@ interface CheckupPrintSection {
   styleUrl: './medicine-slip.component.scss',
 })
 export class MedicineSlipComponent implements OnChanges {
+  private readonly formats = inject(HospitalFormatService);
   @Input({ required: true }) patient: Patient | null = null;
   @Input({ required: true }) hospital: Hospital | null = null;
   @Input({ required: true }) visit: PatientVisitResponse | null = null;
@@ -154,7 +156,7 @@ export class MedicineSlipComponent implements OnChanges {
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['patient'] || changes['visit'] || changes['checkup']) {
-      this.slipGeneratedLabel = new Date().toLocaleString();
+      this.slipGeneratedLabel = this.formats.formatDate(new Date(), 'datetime') ?? '';
     }
   }
 
@@ -195,7 +197,11 @@ export class MedicineSlipComponent implements OnChanges {
   formatDateTime(value: string | null | undefined): string {
     if (!value) return '—';
     const dt = new Date(value);
-    return Number.isNaN(dt.getTime()) ? '—' : dt.toLocaleString();
+    if (Number.isNaN(dt.getTime())) return '—';
+    // An unsaved checkup comes back with CreatedAt = DateTime.MinValue, which would
+    // otherwise print as "1/1/1, 12:00:00 AM" on the slip.
+    if (dt.getFullYear() < 1900) return '—';
+    return this.formats.formatDate(value, 'datetime') ?? '—';
   }
 
   private formatFieldValue(field: CheckupFormField, value: CheckupFieldValue): string {

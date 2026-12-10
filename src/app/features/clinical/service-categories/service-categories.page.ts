@@ -1,28 +1,33 @@
-import { DatePipe } from '@angular/common';
-import { ChangeDetectorRef, Component, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, OnDestroy, ViewChild, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 import { InputTextModule } from 'primeng/inputtext';
 import { MessageModule } from 'primeng/message';
-import { TableLazyLoadEvent, TableModule } from 'primeng/table';
+import { Table, TableLazyLoadEvent, TableModule } from 'primeng/table';
 import { finalize } from 'rxjs';
 import { ServiceCategoriesApiService } from '../../../core/api/service-categories-api.service';
 import type { ServiceCategory } from '../../../core/models/api-contracts';
 import { HmsCrudEmptyStateComponent } from '../../../shared/components/hms-crud-empty-state/hms-crud-empty-state.component';
+import {
+  HmsFilterChipsComponent,
+  type HmsFilterChip,
+} from '../../../shared/components/hms-filter-chips/hms-filter-chips.component';
 import { HmsTableLoadingBodyComponent } from '../../../shared/components/hms-table-loading-body/hms-table-loading-body.component';
 import { SurfacePanelComponent } from '../../../shared/components/surface-panel/surface-panel.component';
 import { showCrudPaginator } from '../../../shared/utils/crud-page.state';
+import { HmsDatePipe } from '../../../shared/pipes/hms-date.pipe';
 
 @Component({
   selector: 'app-service-categories-page',
   imports: [
-    DatePipe,
+    HmsDatePipe,
     FormsModule,
     SurfacePanelComponent,
     HmsCrudEmptyStateComponent,
     HmsTableLoadingBodyComponent,
+    HmsFilterChipsComponent,
     TableModule,
     MessageModule,
     ButtonModule,
@@ -31,11 +36,17 @@ import { showCrudPaginator } from '../../../shared/utils/crud-page.state';
   ],
   templateUrl: './service-categories.page.html',
 })
-export class ServiceCategoriesPage {
+export class ServiceCategoriesPage implements OnDestroy {
   private readonly api = inject(ServiceCategoriesApiService);
   private readonly confirm = inject(ConfirmationService);
   private readonly messages = inject(MessageService);
   private readonly cdr = inject(ChangeDetectorRef);
+
+  @ViewChild('table') private table?: Table;
+
+  search = '';
+  private firstRow = 0;
+  private searchTimer: ReturnType<typeof setTimeout> | null = null;
 
   rows: ServiceCategory[] = [];
   totalCount = 0;
@@ -46,6 +57,48 @@ export class ServiceCategoriesPage {
 
   get showPaginator(): boolean {
     return showCrudPaginator(this.totalCount, this.tablePageSize);
+  }
+
+  get chips(): HmsFilterChip<string>[] {
+    return [{ label: 'All', value: 'all', count: this.loading || this.search.trim() ? null : this.totalCount }];
+  }
+
+  get noMatchTitle(): string {
+    return `No categories match “${this.search.trim()}”`;
+  }
+
+  get countText(): string {
+    if (this.loading && !this.rows.length) return '';
+    const total = this.totalCount;
+    if (this.search.trim()) return `${total.toLocaleString()} match`;
+    if (total > this.rows.length) {
+      return `Showing ${this.firstRow + 1}–${this.firstRow + this.rows.length} of ${total.toLocaleString()}`;
+    }
+    return `${total.toLocaleString()} ${total === 1 ? 'category' : 'categories'}`;
+  }
+
+  ngOnDestroy(): void {
+    if (this.searchTimer) clearTimeout(this.searchTimer);
+  }
+
+  onSearchChange(value: string): void {
+    this.search = value ?? '';
+    if (this.searchTimer) clearTimeout(this.searchTimer);
+    this.searchTimer = setTimeout(() => this.resetTable(), 300);
+  }
+
+  clearSearch(): void {
+    this.search = '';
+    this.resetTable();
+  }
+
+  private resetTable(): void {
+    if (this.table) {
+      this.table.first = 0;
+      this.table.reset();
+    } else {
+      this.reloadTable();
+    }
   }
 
   dialogOpen = false;
@@ -59,10 +112,11 @@ export class ServiceCategoriesPage {
     this.tablePageSize = rows;
     const first = event.first ?? 0;
     const page = Math.floor(first / rows) + 1;
+    this.firstRow = first;
     this.loading = true;
     this.errorMessage = null;
     this.api
-      .getPaged({ page, pageSize: rows })
+      .getPaged({ page, pageSize: rows, search: this.search.trim() || undefined })
       .pipe(finalize(() => (this.loading = false)))
       .subscribe({
         next: (res) => {
@@ -79,8 +133,9 @@ export class ServiceCategoriesPage {
 
   reloadTable(): void {
     this.loading = true;
+    this.firstRow = 0;
     this.api
-      .getPaged({ page: 1, pageSize: this.pageSize })
+      .getPaged({ page: 1, pageSize: this.pageSize, search: this.search.trim() || undefined })
       .pipe(finalize(() => (this.loading = false)))
       .subscribe({
         next: (res) => {
@@ -157,9 +212,11 @@ export class ServiceCategoriesPage {
 
   confirmDelete(row: ServiceCategory): void {
     this.confirm.confirm({
-      message: `Delete category "${row.name}"?`,
-      header: 'Confirm delete',
-      icon: 'pi pi-exclamation-triangle',
+      message: `<b>${escapeHtml(row.name)}</b> will be removed from the service catalog. This can't be undone.`,
+      header: 'Delete category?',
+      icon: 'pi pi-trash',
+      acceptLabel: 'Delete category',
+      rejectLabel: 'Cancel',
       acceptButtonStyleClass: 'p-button-danger',
       accept: () => {
         this.api.delete(row.id).subscribe({
@@ -174,4 +231,9 @@ export class ServiceCategoriesPage {
       },
     });
   }
+}
+
+function escapeHtml(v: string): string {
+  const map: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+  return String(v ?? '').replace(/[&<>"']/g, (c) => map[c] ?? c);
 }

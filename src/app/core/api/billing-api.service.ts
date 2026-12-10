@@ -46,6 +46,10 @@ export class BillingApiService {
     return this.http.post<BillingPayment>(`${this.base}/billing/payments`, body);
   }
 
+  reversePayment(id: number, reason: string) {
+    return this.http.post<BillingPayment>(`${this.base}/billing/payments/${id}/reverse`, { reason });
+  }
+
   getSessions(businessDate?: string) {
     let params = new HttpParams();
     if (businessDate) params = params.set('businessDate', businessDate);

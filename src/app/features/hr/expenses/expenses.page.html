@@ -1,0 +1,357 @@
+<app-surface-panel
+  class="hms-crud-surface"
+  title="Petty Cash Expenses"
+  subtitle="Branch petty-cash claims — draft, submit, approve, or reject"
+>
+  <div surfacePanelActions class="hms-crud-actions">
+    @if (period === 'custom') {
+      <p-datepicker
+        [(ngModel)]="fromDate"
+        name="expFrom"
+        placeholder="From"
+        [showIcon]="true"
+        appendTo="body"
+        styleClass="exp-date-pick"
+        (onSelect)="applyFilters()"
+        (onClear)="applyFilters()"
+        [showClear]="true"
+      />
+      <p-datepicker
+        [(ngModel)]="toDate"
+        name="expTo"
+        placeholder="To"
+        [showIcon]="true"
+        appendTo="body"
+        styleClass="exp-date-pick"
+        (onSelect)="applyFilters()"
+        (onClear)="applyFilters()"
+        [showClear]="true"
+      />
+    }
+    <p-select
+      [ngModel]="period"
+      (ngModelChange)="onPeriodChange($event)"
+      name="expPeriod"
+      [options]="periodOptions"
+      optionLabel="label"
+      optionValue="value"
+      appendTo="body"
+      styleClass="exp-period-select"
+      ariaLabel="Date range"
+    />
+    @if (menuPerms.can('hr.expenses', 'create')) {
+      <button pButton type="button" label="New claim" icon="pi pi-plus" class="hms-toolbar-solid" (click)="openCreate()"></button>
+    }
+  </div>
+
+  <div class="hms-crud-body-spacer" aria-hidden="true"></div>
+  <div class="hms-crud-panel-body">
+    <div class="hms-list-with-panel">
+      <div class="hms-table-card">
+        <div class="hms-table-toolbar">
+          <p-select
+            [(ngModel)]="categoryFilter"
+            name="expCat"
+            [options]="categoryOptions"
+            optionLabel="label"
+            optionValue="value"
+            styleClass="exp-cat-select"
+            appendTo="body"
+            ariaLabel="Category"
+            (onChange)="applyFilters()"
+          />
+          <app-hms-filter-chips
+            [chips]="statusChips"
+            [value]="statusFilter"
+            (valueChange)="setStatus($event)"
+            ariaLabel="Filter claims by status"
+          />
+          <span class="hms-toolbar-count">{{ countText }}</span>
+        </div>
+
+        <p-table
+          [value]="rows"
+          [lazy]="true"
+          [paginator]="showPaginator"
+          [alwaysShowPaginator]="false"
+          [rows]="tablePageSize"
+          [first]="first"
+          [totalRecords]="totalCount"
+          [loading]="loading"
+          [showLoader]="false"
+          [rowsPerPageOptions]="[10, 20, 50]"
+          (onLazyLoad)="onLazyLoad($event)"
+          styleClass="p-datatable-sm hms-crud-table"
+          dataKey="id"
+        >
+          <ng-template pTemplate="header">
+            <tr>
+              <th style="width: 90px">Claim</th>
+              <th style="width: 110px">Date</th>
+              <th>Purpose</th>
+              <th>Category</th>
+              <th class="hms-cell-num" style="width: 120px">Amount</th>
+              <th style="width: 110px">Status</th>
+              <th class="hms-cell-actions" style="width: 56px"><span class="sr-only">Actions</span></th>
+            </tr>
+          </ng-template>
+          <ng-template pTemplate="body" let-row>
+            <tr
+              class="exp-row"
+              [class.hms-row-selected]="selected?.id === row.id"
+              tabindex="0"
+              [attr.aria-selected]="selected?.id === row.id"
+              (click)="selectRow(row)"
+              (keydown.enter)="selectRow(row)"
+            >
+              <td class="hms-cell-mono">#{{ row.id }}</td>
+              <td>{{ row.expenseDate | hmsDate }}</td>
+              <td>
+                <span class="hms-cell-primary">{{ row.description }}</span>
+                @if (row.referenceNote) {
+                  <span class="hms-cell-sub">{{ row.referenceNote }}</span>
+                }
+              </td>
+              <td>{{ row.categoryName }}</td>
+              <td class="hms-cell-num">{{ row.amount | hmsMoney }}</td>
+              <td><p-tag [value]="statusLabel(row.status)" [severity]="statusSeverity(row.status)" /></td>
+              <td class="hms-cell-actions">
+                @if (canEdit(row) && menuPerms.can('hr.expenses', 'edit')) {
+                  <button
+                    pButton
+                    type="button"
+                    icon="pi pi-pencil"
+                    [text]="true"
+                    severity="secondary"
+                    [attr.aria-label]="'Edit claim #' + row.id"
+                    (click)="openEdit(row); $event.stopPropagation()"
+                  ></button>
+                }
+              </td>
+            </tr>
+          </ng-template>
+          <ng-template pTemplate="loadingbody">
+            <app-hms-table-loading-body [cols]="7" />
+          </ng-template>
+          <ng-template pTemplate="emptymessage">
+            <tr>
+              <td colspan="7" class="hms-table-empty-cell hms-table-empty-cell--crud">
+                @if (hasFilters) {
+                  <app-hms-crud-empty-state
+                    icon="pi pi-filter"
+                    title="No claims match these filters"
+                    description="Try another status, category, or date range."
+                    secondaryLabel="Clear filters"
+                    (secondaryAction)="clearFilters()"
+                  />
+                } @else {
+                  <app-hms-crud-empty-state
+                    icon="pi pi-wallet"
+                    title="No petty cash claims yet"
+                    description="Record a claim as a draft, submit it, then approve or reject it here."
+                    [primaryLabel]="menuPerms.can('hr.expenses', 'create') ? 'New claim' : ''"
+                    primaryIcon="pi pi-plus"
+                    (primaryAction)="openCreate()"
+                  />
+                }
+              </td>
+            </tr>
+          </ng-template>
+        </p-table>
+        @if (totalCount > 0) {
+          <div class="exp-table-foot">
+            Approved total (filtered): <b>{{ approvedTotal | hmsMoney }}</b>
+          </div>
+        }
+      </div>
+
+      <aside class="hms-panel-card exp-panel" aria-label="Claim review">
+        @if (selected; as s) {
+          <h2 class="hms-panel-card__title">Claim #{{ s.id }} — review</h2>
+          <p class="hms-panel-card__note">
+            {{ s.branchName ?? 'This branch' }}
+            @if (s.submittedAt) {
+              · submitted {{ s.submittedAt | hmsDate: 'datetime' }}
+            } @else {
+              · not submitted yet
+            }
+          </p>
+          <div class="hms-kv-row"><span>Status</span><span><p-tag [value]="statusLabel(s.status)" [severity]="statusSeverity(s.status)" /></span></div>
+          <div class="hms-kv-row"><span>Purpose</span><span>{{ s.description }}</span></div>
+          <div class="hms-kv-row"><span>Category</span><span>{{ s.categoryName }}</span></div>
+          <div class="hms-kv-row"><span>Date</span><span>{{ s.expenseDate | hmsDate }}</span></div>
+          <div class="hms-kv-row"><span>Amount</span><span>{{ s.amount | hmsMoney }}</span></div>
+          @if (s.referenceNote) {
+            <div class="hms-kv-row"><span>Reference</span><span>{{ s.referenceNote }}</span></div>
+          }
+          @if (s.approvedAt) {
+            <div class="hms-kv-row"><span>Approved</span><span class="exp-ok">{{ s.approvedAt | hmsDate: 'datetime' }}</span></div>
+          }
+          @if (s.rejectedAt) {
+            <div class="hms-kv-row"><span>Rejected</span><span class="exp-bad">{{ s.rejectedAt | hmsDate: 'datetime' }}</span></div>
+            @if (s.rejectionReason) {
+              <div class="hms-kv-row"><span>Reason</span><span>{{ s.rejectionReason }}</span></div>
+            }
+          }
+
+          @if (s.status === 'Submitted' && menuPerms.can('hr.expenses', 'delete')) {
+            <button
+              pButton
+              type="button"
+              label="Approve claim"
+              icon="pi pi-check"
+              class="hms-btn-primary hms-aside-cta w-full"
+              [loading]="actionBusy"
+              (click)="approveSelected()"
+            ></button>
+            <button
+              pButton
+              type="button"
+              label="Reject"
+              icon="pi pi-times"
+              class="hms-btn-secondary w-full exp-panel__secondary"
+              [disabled]="actionBusy"
+              (click)="openReject()"
+            ></button>
+          } @else if (s.status === 'Draft' && menuPerms.can('hr.expenses', 'edit')) {
+            <button
+              pButton
+              type="button"
+              label="Submit for approval"
+              icon="pi pi-send"
+              class="hms-btn-primary hms-aside-cta w-full"
+              [loading]="actionBusy"
+              (click)="submitSelected()"
+            ></button>
+            <button
+              pButton
+              type="button"
+              label="Edit claim"
+              icon="pi pi-pencil"
+              class="hms-btn-secondary w-full exp-panel__secondary"
+              (click)="openEdit(s)"
+            ></button>
+          } @else if (s.status === 'Rejected' && menuPerms.can('hr.expenses', 'edit')) {
+            <button
+              pButton
+              type="button"
+              label="Edit and resubmit"
+              icon="pi pi-pencil"
+              class="hms-btn-secondary hms-aside-cta w-full"
+              (click)="openEdit(s)"
+            ></button>
+          }
+        } @else {
+          <h2 class="hms-panel-card__title">Claim review</h2>
+          <p class="hms-panel-card__note">
+            Select a claim to review it. Drafts are submitted for approval; pending claims can be approved or rejected.
+          </p>
+          <div class="hms-kv-row"><span>Claims in view</span><span>{{ totalCount }}</span></div>
+          <div class="hms-kv-row">
+            <span>Approved total</span><span class="exp-ok">{{ approvedTotal | hmsMoney }}</span>
+          </div>
+        }
+      </aside>
+    </div>
+  </div>
+</app-surface-panel>
+
+<p-dialog
+  [(visible)]="dialogOpen"
+  [modal]="true"
+  [draggable]="false"
+  [contentStyle]="{ overflow: 'hidden', padding: '0' }"
+  styleClass="hms-crud-dialog hms-dialog-m"
+>
+  <ng-template #header>
+    <div class="min-w-0">
+      <span class="p-dialog-title">{{ editingId == null ? 'New claim' : 'Edit claim #' + editingId }}</span>
+      <p class="hms-dialog-subtitle">Saved as a draft — submit it for approval from the review panel</p>
+    </div>
+  </ng-template>
+  <div class="hms-dialog-body">
+    <div class="hms-dialog-scroll">
+      <div class="hms-field-grid-2">
+        <div class="hms-field">
+          <label class="hms-field-label hms-field-label--required" for="exp-date">Date</label>
+          <p-datepicker inputId="exp-date" [(ngModel)]="formDate" name="expDate" styleClass="w-full" appendTo="body" [showIcon]="true" />
+        </div>
+        <div class="hms-field">
+          <label class="hms-field-label hms-field-label--required" for="exp-cat">Category</label>
+          <p-select
+            inputId="exp-cat"
+            [(ngModel)]="formCategoryId"
+            name="expCatForm"
+            [options]="categories"
+            optionLabel="name"
+            optionValue="id"
+            styleClass="w-full"
+            appendTo="body"
+          />
+        </div>
+        <div class="hms-field hms-span-full">
+          <label class="hms-field-label hms-field-label--required" for="exp-desc">Purpose</label>
+          <input pInputText id="exp-desc" class="w-full" [(ngModel)]="formDescription" name="expDesc" />
+        </div>
+        <div class="hms-field">
+          <label class="hms-field-label hms-field-label--required" for="exp-amt">Amount</label>
+          <p-inputNumber
+            inputId="exp-amt"
+            [(ngModel)]="formAmount"
+            name="expAmt"
+            [min]="0.01"
+            mode="decimal"
+            [minFractionDigits]="2"
+            styleClass="w-full hms-input-money"
+          />
+        </div>
+        <div class="hms-field hms-span-full">
+          <label class="hms-field-label" for="exp-ref">Reference note</label>
+          <textarea pTextarea id="exp-ref" [(ngModel)]="formReference" name="expRef" rows="2" class="w-full"></textarea>
+        </div>
+      </div>
+    </div>
+    <div class="hms-dialog-footer">
+      <span class="hms-dialog-footer-note">* Required</span>
+      <button pButton type="button" label="Cancel" [text]="true" (click)="dialogOpen = false"></button>
+      <button pButton type="button" label="Save claim" icon="pi pi-check" class="hms-btn-primary" [loading]="saving" (click)="save()"></button>
+    </div>
+  </div>
+</p-dialog>
+
+<p-dialog
+  [(visible)]="rejectOpen"
+  [modal]="true"
+  [draggable]="false"
+  [contentStyle]="{ overflow: 'hidden', padding: '0' }"
+  styleClass="hms-crud-dialog hms-dialog-s"
+>
+  <ng-template #header>
+    <div class="min-w-0">
+      <span class="p-dialog-title">Reject claim?</span>
+      @if (selected) {
+        <p class="hms-dialog-subtitle">Claim #{{ selected.id }} · {{ selected.description }}</p>
+      }
+    </div>
+  </ng-template>
+  <div class="hms-dialog-body">
+    <div class="hms-dialog-scroll">
+      <div class="hms-field">
+        <label class="hms-field-label" for="rej-reason">Reason (optional)</label>
+        <textarea pTextarea id="rej-reason" [(ngModel)]="rejectReason" name="rejReason" rows="3" class="w-full"></textarea>
+      </div>
+    </div>
+    <div class="hms-dialog-footer">
+      <button pButton type="button" label="Cancel" [text]="true" (click)="rejectOpen = false"></button>
+      <button
+        pButton
+        type="button"
+        label="Reject claim"
+        icon="pi pi-times"
+        class="hms-btn-danger"
+        [loading]="actionBusy"
+        (click)="confirmReject()"
+      ></button>
+    </div>
+  </div>
+</p-dialog>

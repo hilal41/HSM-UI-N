@@ -8,30 +8,28 @@ import {
   OnInit,
   signal,
 } from '@angular/core';
-import { DecimalPipe } from '@angular/common';
-import { SkeletonModule } from 'primeng/skeleton';
 import { DashboardDataService } from '../dashboard-data.service';
-
-interface FinancialMetrics {
-  service: number;
-  discount: number;
-  net: number;
-  received: number;
-  outstanding: number;
-}
+import { ModuleDashboardLedgerComponent } from '../../../shared/components/module-dashboard-ledger/module-dashboard-ledger.component';
+import type { ModuleDashboardLedgerMetrics } from '../../../shared/components/module-dashboard-ledger/module-dashboard.util';
 
 @Component({
   selector: 'app-dashboard-financial-report',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DecimalPipe, SkeletonModule],
-  templateUrl: './dashboard-financial-report.component.html',
-  styleUrl: './dashboard-financial-report.component.scss',
+  imports: [ModuleDashboardLedgerComponent],
+  template: `
+    <app-module-dashboard-ledger
+      [loading]="isLoading()"
+      [error]="data.financialError()"
+      [metrics]="display()"
+      [animate]="false"
+    />
+  `,
 })
 export class DashboardFinancialReportComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   readonly data = inject(DashboardDataService);
 
-  readonly display = signal<FinancialMetrics>({
+  readonly display = signal<ModuleDashboardLedgerMetrics>({
     service: 0,
     discount: 0,
     net: 0,
@@ -39,7 +37,7 @@ export class DashboardFinancialReportComponent implements OnInit {
     outstanding: 0,
   });
 
-  readonly metrics = computed((): FinancialMetrics => {
+  readonly metrics = computed((): ModuleDashboardLedgerMetrics => {
     const cards = this.data.financialCards();
     const byKey = new Map(cards.map((c) => [c.key, c.value]));
     return {
@@ -74,7 +72,7 @@ export class DashboardFinancialReportComponent implements OnInit {
     });
   }
 
-  private animateTo(target: FinancialMetrics): void {
+  private animateTo(target: ModuleDashboardLedgerMetrics): void {
     if (this.frameId != null) cancelAnimationFrame(this.frameId);
 
     const from = this.display();
@@ -89,7 +87,9 @@ export class DashboardFinancialReportComponent implements OnInit {
         discount: Math.round(from.discount + (target.discount - from.discount) * eased),
         net: Math.round(from.net + (target.net - from.net) * eased),
         received: Math.round(from.received + (target.received - from.received) * eased),
-        outstanding: Math.round(from.outstanding + (target.outstanding - from.outstanding) * eased),
+        outstanding: Math.round(
+          from.outstanding + (target.outstanding - from.outstanding) * eased,
+        ),
       });
       if (progress < 1) {
         this.frameId = requestAnimationFrame(step);

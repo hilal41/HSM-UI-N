@@ -1,10 +1,13 @@
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ConfirmationService, MessageService } from 'primeng/api';
+import { FormsModule } from '@angular/forms';
+import { MenuItem } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
-import { MessageModule } from 'primeng/message';
-import { TagModule } from 'primeng/tag';
-import { TooltipModule } from 'primeng/tooltip';
+import { InputTextModule } from 'primeng/inputtext';
+import { MenuModule } from 'primeng/menu';
+import { TableModule } from 'primeng/table';
+import { ToggleSwitchModule } from 'primeng/toggleswitch';
 import { finalize, forkJoin, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import { HospitalsApiService } from '../../../core/api/hospitals-api.service';
@@ -12,24 +15,35 @@ import { MenusApiService } from '../../../core/api/menus-api.service';
 import { PlatformApiService } from '../../../core/api/platform-api.service';
 import type { AppMenuTree, Hospital, MenuPackage } from '../../../core/models/api-contracts';
 import { AuthSessionService } from '../../../core/services/auth-session.service';
-import { HospitalMenuPickerComponent } from '../../../shared/components/hospital-menu-picker/hospital-menu-picker.component';
 import {
   countRoutableMenus,
   flattenMenuTree,
 } from '../../../shared/components/hospital-menu-picker/hospital-menu.utils';
 import { HmsBlockSkeletonComponent } from '../../../shared/components/hms-block-skeleton/hms-block-skeleton.component';
+import { HmsCrudEmptyStateComponent } from '../../../shared/components/hms-crud-empty-state/hms-crud-empty-state.component';
+import {
+  HmsFilterChip,
+  HmsFilterChipsComponent,
+} from '../../../shared/components/hms-filter-chips/hms-filter-chips.component';
+import { HmsStatePanelComponent } from '../../../shared/components/hms-state-panel/hms-state-panel.component';
+import { SurfacePanelComponent } from '../../../shared/components/surface-panel/surface-panel.component';
 import { apiErrorMessage } from '../../../shared/utils/crud-page.state';
 
 @Component({
   selector: 'app-hospital-menus-page',
   imports: [
+    FormsModule,
     RouterLink,
+    SurfacePanelComponent,
     HmsBlockSkeletonComponent,
-    HospitalMenuPickerComponent,
-    MessageModule,
+    HmsCrudEmptyStateComponent,
+    HmsFilterChipsComponent,
+    HmsStatePanelComponent,
+    InputTextModule,
+    MenuModule,
+    TableModule,
+    ToggleSwitchModule,
     ButtonModule,
-    TagModule,
-    TooltipModule,
   ],
   templateUrl: './hospital-menus.page.html',
   styleUrl: './hospital-menus.page.scss',
@@ -56,6 +70,15 @@ export class HospitalMenusPage implements OnInit {
   loadError: string | null = null;
 
   readonly isPlatformUser = this.session.isPlatformUser;
+
+  /** Menu ids licensed on the server (last loaded / applied) — drives the "Licensed" column. */
+  savedMenuIds = new Set<number>();
+  search = '';
+  accessFilter: 'all' | 'enabled' | 'disabled' = 'all';
+  expandedRows: Record<string, boolean> = {};
+  packageMenuItems: MenuItem[] = [];
+
+  readonly selectedSet = computed(() => new Set(this.selectedMenuIds()));
 
   readonly selectedCount = computed(() =>
     countRoutableMenus(this.menuTree, this.selectedMenuIds()),
@@ -111,6 +134,8 @@ export class HospitalMenusPage implements OnInit {
             ? menus.map((m) => m.id)
             : (hospital.enabledMenus?.map((m) => m.id) ?? []);
           this.selectedMenuIds.set(ids);
+          this.savedMenuIds = new Set(ids);
+          this.packageMenuItems = this.buildPackageMenu();
         },
         error: () => {
           this.loadError = 'Could not load hospital menus.';
@@ -137,10 +162,11 @@ export class HospitalMenusPage implements OnInit {
 
   clearAll(): void {
     this.confirm.confirm({
-      message: 'Clear all licensed menus for this hospital?',
-      header: 'Clear selection',
+      message: 'Clear all licensed menus for this hospital? Nothing is saved until you click <b>Save menus</b>.',
+      header: 'Remove all menus?',
       icon: 'pi pi-exclamation-triangle',
-      acceptLabel: 'Clear',
+      acceptLabel: 'Remove all',
+      rejectLabel: 'Cancel',
       acceptButtonStyleClass: 'p-button-danger',
       accept: () => this.selectedMenuIds.set([]),
     });
@@ -150,9 +176,10 @@ export class HospitalMenusPage implements OnInit {
     if (this.hospitalId == null) return;
     this.confirm.confirm({
       message: `Replace this hospital’s licensed menus with the “${pkg.name}” package (${pkg.menuIds.length} pages)?`,
-      header: 'Apply license package',
+      header: 'Apply license package?',
       icon: 'pi pi-box',
-      acceptLabel: 'Apply',
+      acceptLabel: 'Apply package',
+      rejectLabel: 'Cancel',
       accept: () => {
         this.applyingPackageId = pkg.id;
         this.platformApi
@@ -161,6 +188,7 @@ export class HospitalMenusPage implements OnInit {
           .subscribe({
             next: () => {
               this.selectedMenuIds.set([...(pkg.menuIds ?? [])]);
+              this.savedMenuIds = new Set(pkg.menuIds ?? []);
               this.messages.add({
                 severity: 'success',
                 summary: 'Package applied',
@@ -186,6 +214,145 @@ export class HospitalMenusPage implements OnInit {
       summary: 'Package loaded',
       detail: `Selection set to “${pkg.name}”. Click Save menus to persist.`,
     });
+  }
+
+  // -- Table (module -> pages) ------------------------------------------------
+
+  private buildPackageMenu(): MenuItem[] {
+    return this.packages.map((pkg) => ({
+      label: pkg.name + ' · ' + pkg.menuIds.length + ' pages',
+      items: [
+        {
+          label: 'Load into selection',
+          icon: 'pi pi-eye',
+          command: () => this.usePackageLocally(pkg),
+        },
+        {
+          label: 'Apply & save now',
+          icon: 'pi pi-box',
+          command: () => {
+            if (this.applyingPackageId == null) this.applyPackage(pkg);
+          },
+        },
+      ],
+    }));
+  }
+
+  routablePages(group: AppMenuTree): AppMenuTree[] {
+    return (group.children ?? []).filter((c) => !!c.route?.trim());
+  }
+
+  get modules(): AppMenuTree[] {
+    return this.menuTree.filter((g) => this.routablePages(g).length > 0);
+  }
+
+  enabledPageCount(group: AppMenuTree): number {
+    const set = this.selectedSet();
+    return this.routablePages(group).filter((c) => set.has(c.id)).length;
+  }
+
+  licensedPageCount(group: AppMenuTree): number {
+    return this.routablePages(group).filter((c) => this.savedMenuIds.has(c.id)).length;
+  }
+
+  isModuleEnabled(group: AppMenuTree): boolean {
+    return this.enabledPageCount(group) > 0;
+  }
+
+  isModuleFull(group: AppMenuTree): boolean {
+    const pages = this.routablePages(group);
+    return pages.length > 0 && this.enabledPageCount(group) === pages.length;
+  }
+
+  private matchesSearch(menu: AppMenuTree, q: string): boolean {
+    return (
+      menu.label.toLowerCase().includes(q) ||
+      menu.code.toLowerCase().includes(q) ||
+      (menu.route ?? '').toLowerCase().includes(q)
+    );
+  }
+
+  visiblePages(group: AppMenuTree): AppMenuTree[] {
+    const q = this.search.trim().toLowerCase();
+    const pages = this.routablePages(group);
+    if (!q || this.matchesSearch(group, q)) return pages;
+    return pages.filter((p) => this.matchesSearch(p, q));
+  }
+
+  private filteredCache: { key: unknown[]; rows: AppMenuTree[] } | null = null;
+
+  /** Memoised so p-table gets a stable array reference between change-detection cycles. */
+  get filteredModules(): AppMenuTree[] {
+    const key = [this.menuTree, this.search, this.accessFilter, this.selectedMenuIds()];
+    const c = this.filteredCache;
+    if (c && c.key.every((k, i) => k === key[i])) return c.rows;
+    const rows = this.computeFilteredModules();
+    this.filteredCache = { key, rows };
+    return rows;
+  }
+
+  private computeFilteredModules(): AppMenuTree[] {
+    const q = this.search.trim().toLowerCase();
+    return this.modules.filter((g) => {
+      if (this.accessFilter === 'enabled' && !this.isModuleEnabled(g)) return false;
+      if (this.accessFilter === 'disabled' && this.isModuleEnabled(g)) return false;
+      if (!q) return true;
+      return this.matchesSearch(g, q) || this.visiblePages(g).length > 0;
+    });
+  }
+
+  get accessChips(): HmsFilterChip<'all' | 'enabled' | 'disabled'>[] {
+    const all = this.modules;
+    const enabled = all.filter((g) => this.isModuleEnabled(g)).length;
+    return [
+      { label: 'All modules', value: 'all', count: all.length },
+      { label: 'Enabled', value: 'enabled', count: enabled },
+      { label: 'Disabled', value: 'disabled', count: all.length - enabled },
+    ];
+  }
+
+  onAccessFilter(value: 'all' | 'enabled' | 'disabled' | null | undefined): void {
+    this.accessFilter = value ?? 'all';
+  }
+
+  onSearchChange(): void {
+    if (this.search.trim()) {
+      const next: Record<string, boolean> = {};
+      this.filteredModules.forEach((g) => (next[String(g.id)] = true));
+      this.expandedRows = next;
+    }
+  }
+
+  clearFilters(): void {
+    this.search = '';
+    this.accessFilter = 'all';
+  }
+
+  get hasActiveFilter(): boolean {
+    return this.search.trim().length > 0 || this.accessFilter !== 'all';
+  }
+
+  get hasUnsavedChanges(): boolean {
+    const current = this.selectedSet();
+    if (current.size !== this.savedMenuIds.size) return true;
+    for (const id of current) if (!this.savedMenuIds.has(id)) return true;
+    return false;
+  }
+
+  setModuleAccess(group: AppMenuTree, enabled: boolean): void {
+    const next = new Set(this.selectedSet());
+    for (const page of this.routablePages(group)) {
+      if (enabled) next.add(page.id);
+      else next.delete(page.id);
+    }
+    this.selectedMenuIds.set([...next].sort((a, b) => a - b));
+  }
+
+  setPageAccess(page: AppMenuTree, enabled: boolean): void {
+    const next = new Set(this.selectedSet());
+    if (enabled) next.add(page.id);
+    else next.delete(page.id);
+    this.selectedMenuIds.set([...next].sort((a, b) => a - b));
   }
 
   cancel(): void {

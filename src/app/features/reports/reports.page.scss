@@ -353,3 +353,99 @@ app-reports-page .reports-table-wrap--visits .p-datatable-tbody > tr:only-child 
     padding: 0.15rem 0.25rem;
   }
 }
+
+/* ---- Board 2 (G1) screen layout ---- */
+app-reports-page .reports-card {
+  flex: 0 0 auto;
+}
+
+app-reports-page .reports-card .reports-table-wrap {
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+app-reports-page .reports-card .reports-table-wrap--visits {
+  flex: 0 0 auto;
+}
+
+app-reports-page .reports-card__title {
+  font-size: 14px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+app-reports-page .reports-card .reports-table {
+  font-size: 13px;
+}
+
+app-reports-page .reports-card .reports-table th,
+app-reports-page .reports-card .reports-table td {
+  padding: 8px 14px;
+  border-bottom: 1px solid #f1f5f9;
+  vertical-align: middle;
+}
+
+app-reports-page .reports-card .reports-table thead th {
+  padding: 7px 14px;
+  background: #f8fafc;
+  border-bottom-color: #eef2f6;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #64748b;
+}
+
+app-reports-page .reports-card .reports-table tbody tr:nth-child(even) td {
+  background: #f8fafc;
+}
+
+app-reports-page .reports-card .reports-table td.reports-table__num {
+  font-weight: 600;
+  color: #0f172a;
+}
+
+app-reports-page .reports-card .reports-table__total-row th {
+  background: #fafbfc;
+  color: #0f172a;
+}
+
+app-reports-page .reports-card .reports-paginator {
+  margin-top: 0;
+  padding: 2px 8px;
+  border-top: 1px solid #eef2f6;
+}
+
+app-reports-page .reports-card .reports-p-table .p-datatable-table {
+  font-size: 13px;
+}
+
+app-reports-page .reports-loading {
+  gap: 10px;
+  padding: 16px;
+}
+
+app-reports-page .reports-error {
+  border-radius: 12px;
+  font-size: 13px;
+}
+
+app-reports-page .reports-error .p-button {
+  margin-left: auto;
+}
+
+app-reports-page .reports-pill-select.p-select {
+  height: 32px;
+  border-radius: 999px;
+  border-color: #cbd5e1;
+}
+
+app-reports-page .reports-pill-select .p-select-label {
+  padding-top: 0;
+  padding-bottom: 0;
+  line-height: 30px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #0f172a;
+}

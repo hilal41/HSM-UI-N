@@ -64,6 +64,7 @@ export class QuickPatientFormComponent implements OnInit, OnDestroy {
   private syncingDobAge = false;
 
   address = '';
+  cnic = '';
   gender = 'Other';
   email = '';
   bloodTypeId: number | null = null;
@@ -170,6 +171,7 @@ export class QuickPatientFormComponent implements OnInit, OnDestroy {
     this.dateOfBirth = null;
     this.ageYmdText = '';
     this.address = '';
+    this.cnic = '';
     this.gender = 'Other';
     this.email = '';
     this.bloodTypeId = null;
@@ -381,6 +383,7 @@ export class QuickPatientFormComponent implements OnInit, OnDestroy {
         gender: this.gender,
         ...(this.bloodTypeId != null ? { bloodTypeId: this.bloodTypeId } : {}),
         phone: this.phone.trim(),
+        cnic: this.cnic.trim() || null,
         email: emailTrim || null,
         address: this.address.trim() || null,
         city: this.city.trim() || null,

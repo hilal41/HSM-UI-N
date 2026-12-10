@@ -1,4 +1,3 @@
-import { DatePipe } from '@angular/common';
 import { ChangeDetectorRef, Component, inject } from '@angular/core';
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
@@ -9,10 +8,14 @@ import { LabOrdersApiService } from '../../../core/api/lab-orders-api.service';
 import { LabWorklistApiService } from '../../../core/api/lab-worklist-api.service';
 import type { LabOrderResponse, LabWorklistItem, Patient } from '../../../core/models/api-contracts';
 import { hasPrintableResults, printLabResultReport } from '../../../shared/utils/lab-result-print.util';
+import { AuthSessionService } from '../../../core/services/auth-session.service';
+import { branchTodayYmd } from '../../../shared/utils/branch-calendar-date.util';
+import { HmsDatePipe } from '../../../shared/pipes/hms-date.pipe';
+import { HospitalFormatService } from '../../../core/services/hospital-format.service';
 
 @Component({
   selector: 'app-patient-lab-history-dialog',
-  imports: [DialogModule, TableModule, ButtonModule, TagModule, DatePipe],
+  imports: [HmsDatePipe, DialogModule, TableModule, ButtonModule, TagModule],
   template: `
     <p-dialog
       [header]="dialogTitle"
@@ -32,7 +35,7 @@ import { hasPrintableResults, printLabResultReport } from '../../../shared/utils
           <ng-template pTemplate="body" let-row>
             <tr>
               <td class="font-mono text-xs">{{ row.orderNumber }}</td>
-              <td>{{ row.createdAt | date: 'short' }}</td>
+              <td>{{ row.createdAt | hmsDate: 'datetime' }}</td>
               <td><p-tag [value]="row.orderStatus" /></td>
               <td>
                 <button pButton type="button" label="View" class="p-button-sm p-button-text" (click)="viewOrder(row)"></button>
@@ -70,6 +73,8 @@ import { hasPrintableResults, printLabResultReport } from '../../../shared/utils
 })
 export class PatientLabHistoryDialogComponent {
   private readonly worklistApi = inject(LabWorklistApiService);
+  private readonly formats = inject(HospitalFormatService);
+  private readonly session = inject(AuthSessionService);
   private readonly ordersApi = inject(LabOrdersApiService);
   private readonly cdr = inject(ChangeDetectorRef);
 
@@ -84,12 +89,10 @@ export class PatientLabHistoryDialogComponent {
     this.visible = true;
     this.selectedOrder = null;
     this.loading = true;
-    const from = new Date();
-    from.setFullYear(from.getFullYear() - 2);
     this.worklistApi
       .getWorklist({
-        fromDate: from.toISOString().slice(0, 10),
-        toDate: new Date().toISOString().slice(0, 10),
+        fromDate: branchTodayYmd(this.session.branchTimeZone(), -730),
+        toDate: branchTodayYmd(this.session.branchTimeZone()),
         patientId: patient.id,
         pageSize: 50,
       })
@@ -116,6 +119,6 @@ export class PatientLabHistoryDialogComponent {
   }
 
   print(order: LabOrderResponse): void {
-    printLabResultReport(order);
+    printLabResultReport(order, null, this.formats.formatDate(order.createdAt, 'datetime'));
   }
 }

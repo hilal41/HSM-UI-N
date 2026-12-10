@@ -1,165 +1,58 @@
-/* Body: tinted gutter + white section cards (header uses shared app-surface-panel shell). */
-.mud-layout {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: var(--hms-main-pad);
-  padding-top: 0;
-  padding-bottom: var(--hms-main-pad);
-  padding-inline: 0;
-  min-width: 0;
-  background: var(--hms-color-canvas);
-  border-radius: 0.65rem;
-}
-
-@media (min-width: 1024px) {
-  .mud-layout {
-    grid-template-columns: minmax(0, 7fr) minmax(0, 3fr);
-    align-items: start;
-    gap: calc(var(--hms-main-pad) * 1.1);
-  }
-}
-
-.mud-main {
-  display: flex;
-  flex-direction: column;
-  gap: var(--hms-main-pad);
-  min-width: 0;
-}
-
-.mud-aside {
-  display: flex;
-  flex-direction: column;
-  gap: var(--hms-main-pad);
-  min-width: 0;
-}
-
-@media (min-width: 1024px) {
-  .mud-aside {
-    position: sticky;
-    top: 1rem;
-  }
-}
-
-.mud-templates-hint {
-  margin: calc(var(--hms-main-pad) * -0.5) 0 calc(var(--hms-main-pad) * 1.15);
-  font-size: 0.75rem;
-  line-height: 1.4;
-  color: var(--hms-color-text-muted);
-}
-
-.mud-details-hint {
-  margin: calc(var(--hms-main-pad) * -0.35) 0 var(--hms-main-pad);
-  font-size: 0.7rem;
-  line-height: 1.35;
-  color: var(--hms-color-text-muted);
-}
-
-.mud-card--details .mud-card__title {
-  margin-bottom: 0.35rem;
-}
-
-.mud-details-stack {
-  display: flex;
-  flex-direction: column;
-  gap: calc(var(--hms-main-pad) * 1.1);
-}
-
-.mud-card {
-  background: var(--hms-color-surface);
-  border: 1px solid rgba(15, 23, 42, 0.08);
-  border-radius: 0.65rem;
-  padding: var(--hms-card-padding) calc(var(--hms-card-padding) * 1.15);
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
-}
-
-.mud-card--templates {
-  padding: calc(var(--hms-main-pad) * 1.85) calc(var(--hms-main-pad) * 1.5);
-}
-
-.mud-card__title {
-  margin: 0 0 var(--hms-main-pad);
-  font-size: 0.8125rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--hms-color-text-muted);
-}
-
-.mud-card--templates .mud-card__title {
-  margin-bottom: calc(var(--hms-main-pad) * 1.1);
+/* Medicine usage (board 2 A9): list in a table card + M dialog with template quick-fill. */
+.mud-templates {
+  margin-bottom: 14px;
 }
 
 .mud-presets {
-  display: grid;
-  gap: calc(var(--hms-main-pad) * 1.15);
-  grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr));
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 
 .mud-preset {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.2rem;
-  padding: calc(var(--hms-main-pad) * 1.1) calc(var(--hms-main-pad) * 1.05);
-  text-align: left;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 12px;
   border: 1px solid var(--hms-color-border);
-  border-radius: 0.45rem;
-  background: #fafafa;
-  cursor: pointer;
+  border-radius: 999px;
+  background: var(--hms-color-surface);
   font: inherit;
-  color: var(--hms-color-text);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #334155;
+  cursor: pointer;
   transition:
     border-color 0.12s ease,
-    background 0.12s ease,
-    box-shadow 0.12s ease;
+    background 0.12s ease;
 }
 
 .mud-preset:hover {
   border-color: var(--hms-color-border-input);
-  background: var(--hms-color-surface);
 }
 
 .mud-preset--active {
   border-color: var(--hms-color-primary);
-  background: #f0fdfa;
-  box-shadow: 0 0 0 1px rgba(15, 118, 110, 0.2);
+  background: var(--hms-color-primary);
+  color: #fff;
 }
 
-.mud-preset__name {
-  font-size: 0.8125rem;
-  font-weight: 700;
+.mud-preset__code {
+  font-family: var(--hms-font-mono);
+  font-size: 11.5px;
+  opacity: 0.8;
+}
+
+.mud-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  font-size: 13px;
   color: var(--hms-color-text);
 }
 
-.mud-preset__blurb {
-  font-size: 0.68rem;
-  line-height: 1.35;
-  color: var(--hms-color-text-muted);
-}
-
-.mud-field {
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-  min-width: 0;
-}
-
-.mud-field label {
-  font-size: 0.7rem;
-  font-weight: 600;
-  color: var(--hms-color-text-muted);
-}
-
-.mud-field--check {
-  flex-direction: row;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.mud-saved-table-card .mud-card__title {
-  margin-bottom: var(--hms-main-pad);
-}
-
-:host ::ng-deep tr.hms-row-editing > td {
-  background: rgba(15, 118, 110, 0.06);
+.mud-toggle label {
+  cursor: pointer;
 }

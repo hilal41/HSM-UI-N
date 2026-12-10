@@ -1,163 +1,226 @@
-<app-surface-panel class="hms-crud-surface" title="Medicine Usage">
+<app-surface-panel
+  class="hms-crud-surface"
+  title="Medicine Usage"
+  subtitle="Dose patterns used when prescribing"
+>
   <div surfacePanelActions class="hms-crud-actions">
     <button
       pButton
       type="button"
-      label="New usage"
+      label="Add usage"
       icon="pi pi-plus"
-      severity="secondary"
-      [outlined]="true"
-      class="hms-toolbar-chip"
-      (click)="startNew()"
-    ></button>
-    <button
-      pButton
-      type="button"
-      [label]="editingId == null ? 'Save to hospital' : 'Update usage'"
-      icon="pi pi-save"
-      severity="success"
       class="hms-toolbar-solid"
-      [loading]="saving"
-      (click)="save()"
+      (click)="openCreate()"
     ></button>
   </div>
 
   <div class="hms-crud-body-spacer" aria-hidden="true"></div>
   <div class="hms-crud-panel-body">
-    @if (errorMessage) {
-      <p-message severity="error" [text]="errorMessage" styleClass="mb-4 w-full" />
+    @if (listError) {
+      <p-message severity="error" [text]="listError" styleClass="mb-2 w-full" />
     }
 
-    <div class="mud-layout">
-      <div class="mud-main">
-        <section class="mud-card mud-card--templates">
-          <h2 class="mud-card__title">Templates</h2>
-          <p class="mud-templates-hint">Not in the list until you save.</p>
-          <div class="mud-presets">
+    <div class="hms-table-card">
+      <div class="hms-table-toolbar">
+        <span class="hms-search">
+          <i class="pi pi-search" aria-hidden="true"></i>
+          <input
+            pInputText
+            type="search"
+            class="hms-toolbar-search"
+            placeholder="Usage…"
+            aria-label="Search usages"
+            [(ngModel)]="search"
+            name="muSearch"
+          />
+        </span>
+        <app-hms-filter-chips
+          ariaLabel="Filter by status"
+          [chips]="statusChips"
+          [(value)]="statusFilter"
+        />
+        <span class="hms-toolbar-count">{{ countText }}</span>
+      </div>
+      <p-table
+        [showLoader]="false"
+        [value]="filteredRows"
+        [loading]="savedLoading"
+        [paginator]="filteredRows.length > savedTablePageSize"
+        [rows]="savedTablePageSize"
+        [rowsPerPageOptions]="[10, 25, 50]"
+        [tableStyle]="{ 'min-width': '100%' }"
+        styleClass="p-datatable-sm hms-crud-table"
+      >
+        <ng-template #header>
+          <tr>
+            <th style="width: 140px">Code</th>
+            <th>Usage</th>
+            <th style="width: 110px">Status</th>
+            <th style="width: 150px">Updated</th>
+            <th class="hms-cell-actions" style="width: 90px">Actions</th>
+          </tr>
+        </ng-template>
+        <ng-template #body let-row>
+          <tr>
+            <td class="hms-cell-mono">{{ row.shortCode }}</td>
+            <td>
+              @if (presetName(row); as name) {
+                <span class="hms-cell-primary">{{ name }}</span>
+                @if (row.description) {
+                  <span class="hms-cell-sub">{{ row.description }}</span>
+                }
+              } @else {
+                <span class="hms-cell-primary">{{ row.description || '—' }}</span>
+              }
+            </td>
+            <td>
+              <p-tag [severity]="row.isActive ? 'success' : 'secondary'" [value]="row.isActive ? 'Active' : 'Inactive'" />
+            </td>
+            <td class="hms-cell-muted">{{ row.updatedAt ?? row.createdAt | hmsDate }}</td>
+            <td class="hms-cell-actions">
+              <button
+                pButton
+                type="button"
+                icon="pi pi-pencil"
+                [text]="true"
+                severity="secondary"
+                (click)="openSaved(row)"
+                aria-label="Edit usage"
+              ></button>
+              <button
+                pButton
+                type="button"
+                icon="pi pi-trash"
+                [text]="true"
+                severity="secondary"
+                (click)="confirmDelete(row)"
+                aria-label="Delete usage"
+              ></button>
+            </td>
+          </tr>
+        </ng-template>
+        <ng-template #emptymessage>
+          <tr>
+            <td colspan="5" class="hms-table-empty-cell hms-table-empty-cell--crud">
+              @if (savedRows.length) {
+                <app-hms-crud-empty-state
+                  icon="pi pi-search"
+                  [title]="noMatchTitle"
+                  description="Check the spelling or code, or remove a filter."
+                  secondaryLabel="Clear filters"
+                  (secondaryAction)="clearFilters()"
+                  primaryLabel="Add usage"
+                  primaryIcon="pi pi-plus"
+                  (primaryAction)="openCreate()"
+                />
+              } @else {
+                <app-hms-crud-empty-state
+                  icon="pi pi-clock"
+                  title="No usages yet"
+                  description="Add dose patterns such as OD, BID, or TID so doctors can pick them when prescribing. Start from a template or enter your own."
+                  primaryLabel="Add usage"
+                  primaryIcon="pi pi-plus"
+                  (primaryAction)="openCreate()"
+                />
+              }
+            </td>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="loadingbody" let-columns>
+          <app-hms-table-loading-body [cols]="5" />
+        </ng-template>
+      </p-table>
+    </div>
+  </div>
+</app-surface-panel>
+
+<p-dialog
+  [(visible)]="dialogOpen"
+  [modal]="true"
+  [draggable]="false"
+  styleClass="hms-crud-dialog hms-dialog-m"
+  (onHide)="onDialogHide()"
+>
+  <ng-template #header>
+    <div class="min-w-0">
+      <span class="p-dialog-title">{{ editingId == null ? 'Add usage' : 'Edit usage' }}</span>
+      <p class="hms-dialog-subtitle">
+        {{ editingId == null ? 'Dose pattern used when prescribing' : 'Update code, description, or status' }}
+      </p>
+    </div>
+  </ng-template>
+  <div class="hms-dialog-body">
+    <div class="hms-dialog-scroll">
+      @if (errorMessage) {
+        <p-message severity="error" [text]="errorMessage" styleClass="mb-3 w-full" />
+      }
+      @if (editingId == null) {
+        <div class="hms-field mud-templates">
+          <span class="hms-field-label">Start from a template</span>
+          <div class="mud-presets" role="group" aria-label="Usage templates">
             @for (p of presets; track p.id) {
               <button
                 type="button"
                 class="mud-preset"
                 [class.mud-preset--active]="isPresetActive(p.id)"
+                [attr.aria-pressed]="isPresetActive(p.id)"
+                [title]="p.blurb"
                 (click)="applyPreset(p.id)"
               >
+                <span class="mud-preset__code">{{ p.shortCode }}</span>
                 <span class="mud-preset__name">{{ p.name }}</span>
-                <span class="mud-preset__blurb">{{ p.blurb }}</span>
               </button>
             }
           </div>
-        </section>
-
-        <section class="mud-card mud-saved-table-card" aria-label="Saved usages from your hospital">
-          <h2 class="mud-card__title">Saved usages</h2>
-          <p-table
-            [showLoader]="false"
-            [value]="savedRows"
-            [loading]="savedLoading"
-            [paginator]="savedRows.length > savedTablePageSize"
-            [rows]="savedTablePageSize"
-            [rowsPerPageOptions]="[10, 25, 50]"
-            [tableStyle]="{ 'min-width': '100%' }"
-            styleClass="p-datatable-sm hms-crud-table"
-          >
-            <ng-template #header>
-              <tr>
-                <th class="w-28">Code</th>
-                <th>Description</th>
-                <th class="w-28">Status</th>
-                <th class="w-40">Updated</th>
-                <th class="w-36 text-end">Actions</th>
-              </tr>
-            </ng-template>
-            <ng-template #body let-row>
-              <tr [class.hms-row-editing]="editingId === row.id">
-                <td class="font-mono text-xs">{{ row.shortCode }}</td>
-                <td class="max-w-md text-sm text-slate-600">{{ row.description || '—' }}</td>
-                <td>
-                  <p-tag [severity]="row.isActive ? 'success' : 'secondary'" [value]="row.isActive ? 'Active' : 'Inactive'" />
-                </td>
-                <td class="text-sm text-slate-600">{{ row.updatedAt ?? row.createdAt | date: 'short' }}</td>
-                <td class="text-end">
-                  <button
-                    pButton
-                    type="button"
-                    icon="pi pi-pencil"
-                    [text]="true"
-                    severity="secondary"
-                    class="mr-1"
-                    (click)="openSaved(row)"
-                    aria-label="Load into details"
-                  ></button>
-                  <button
-                    pButton
-                    type="button"
-                    icon="pi pi-trash"
-                    [text]="true"
-                    severity="danger"
-                    (click)="confirmDelete(row)"
-                    aria-label="Delete"
-                  ></button>
-                </td>
-              </tr>
-            </ng-template>
-            <ng-template #emptymessage>
-              <tr>
-                <td colspan="5" class="hms-table-empty-cell text-center text-sm text-slate-500">
-                  <div class="flex flex-col items-center justify-center gap-2 py-4">
-                    <i class="pi pi-inbox text-4xl text-slate-300" aria-hidden="true"></i>
-                    <span>No saved usages yet. Pick a template, save, and it will show here.</span>
-                  </div>
-                </td>
-              </tr>
-            </ng-template>
-            <ng-template pTemplate="loadingbody" let-columns>
-              <app-hms-table-loading-body [cols]="5" />
-            </ng-template>
-          </p-table>
-        </section>
-      </div>
-
-      <aside class="mud-aside" aria-label="Usage details">
-        <section class="mud-card mud-card--details">
-          <h2 class="mud-card__title">Details</h2>
-          <p class="mud-details-hint">
-            @if (editingId == null) {
-              Click a template to load here, edit if needed, then Save.
-            } @else {
-              Editing saved row #{{ editingId }}. Save to update, or New usage to add another.
-            }
-          </p>
-          <div class="mud-details-stack">
-            <div class="mud-field">
-              <label class="hms-field-label hms-field-label--required" for="mu-code">Short code</label>
-              <input
-                pInputText
-                id="mu-code"
-                class="w-full font-mono text-sm"
-                [(ngModel)]="draftShortCode"
-                name="muCode"
-                (ngModelChange)="syncPresetHighlight()"
-              />
-            </div>
-            <div class="mud-field">
-              <label class="hms-field-label" for="mu-desc">Description</label>
-              <textarea
-                pTextarea
-                id="mu-desc"
-                class="w-full"
-                rows="4"
-                [(ngModel)]="draftDescription"
-                name="muDesc"
-                (ngModelChange)="syncPresetHighlight()"
-              ></textarea>
-            </div>
-            <div class="mud-field mud-field--check">
-              <span class="hms-field-label">Active</span>
-              <p-toggleswitch [(ngModel)]="draftIsActive" name="muActive" />
-            </div>
+        </div>
+      }
+      <div class="hms-field-grid-2">
+        <div class="hms-field">
+          <label class="hms-field-label hms-field-label--required" for="mu-code">Short code</label>
+          <input
+            pInputText
+            id="mu-code"
+            class="w-full hms-input-code"
+            [(ngModel)]="draftShortCode"
+            name="muCode"
+            placeholder="e.g. BID"
+            (ngModelChange)="syncPresetHighlight()"
+          />
+        </div>
+        <div class="hms-field">
+          <span class="hms-field-label">Status</span>
+          <div class="mud-toggle">
+            <p-toggleswitch inputId="mu-active" [(ngModel)]="draftIsActive" name="muActive" />
+            <label for="mu-active">{{ draftIsActive ? 'Active' : 'Inactive' }}</label>
           </div>
-        </section>
-      </aside>
+        </div>
+        <div class="hms-field hms-span-full">
+          <label class="hms-field-label" for="mu-desc">Description</label>
+          <textarea
+            pTextarea
+            id="mu-desc"
+            class="w-full"
+            rows="3"
+            [(ngModel)]="draftDescription"
+            name="muDesc"
+            placeholder="e.g. Two doses per day, morning and evening."
+            (ngModelChange)="syncPresetHighlight()"
+          ></textarea>
+        </div>
+      </div>
+    </div>
+    <div class="hms-dialog-footer">
+      <span class="hms-dialog-footer-note">* Required</span>
+      <button pButton type="button" label="Cancel" [text]="true" (click)="dialogOpen = false"></button>
+      <button
+        pButton
+        type="button"
+        label="Save usage"
+        icon="pi pi-check"
+        class="hms-btn-primary"
+        [loading]="saving"
+        (click)="save()"
+      ></button>
     </div>
   </div>
-</app-surface-panel>
+</p-dialog>

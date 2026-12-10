@@ -4,7 +4,10 @@
     <button pButton type="button" icon="pi pi-search" [outlined]="true" (click)="onLazyLoad({ first: 0, rows: pageSize })"></button>
   </div>
   <div class="hms-crud-body-spacer" aria-hidden="true"></div>
-  <div class="hms-crud-panel-body">
+  <div class="hms-crud-panel-body rxq-body">
+    @if (stats.length > 0) {
+      <app-hms-stat-cards [stats]="stats" />
+    }
     <p-table
       [value]="rows"
       [lazy]="true"
@@ -24,7 +27,7 @@
         <tr>
           <td>{{ row.patientName }}</td>
           <td class="font-mono text-sm">{{ row.mrn || '—' }}</td>
-          <td>{{ row.checkupAt | date: 'short' }}</td>
+          <td>{{ row.checkupAt | hmsDate: 'datetime' }}</td>
           <td>{{ row.pendingLineCount }}</td>
           <td class="text-right">
             <button pButton type="button" label="Dispense" icon="pi pi-cart-plus" (click)="dispense(row)"></button>
@@ -34,11 +37,26 @@
       <ng-template pTemplate="emptymessage">
         <tr>
           <td colspan="5" class="hms-table-empty-cell hms-table-empty-cell--crud">
-            <app-hms-crud-empty-state
-              icon="pi pi-clock"
-              title="No pending prescriptions"
-              description="Prescriptions from clinical visits will queue here for dispensing."
-            />
+            @if (searchInput.trim()) {
+              <app-hms-crud-empty-state
+                icon="pi pi-search"
+                [title]="'No prescriptions match “' + searchInput.trim() + '”'"
+                description="Check the patient name or MRN, or clear the search."
+                secondaryLabel="Clear search"
+                (secondaryAction)="clearSearch()"
+              />
+            } @else {
+              <app-hms-crud-empty-state
+                icon="pi pi-check-circle"
+                title="All caught up"
+                description="No prescriptions are waiting. New ones from doctor checkups will appear here."
+                secondaryLabel="View dispensed today"
+                primaryLabel="Walk-in sale"
+                primaryIcon="pi pi-cart-plus"
+                (secondaryAction)="viewSales()"
+                (primaryAction)="walkIn()"
+              />
+            }
           </td>
         </tr>
       </ng-template>

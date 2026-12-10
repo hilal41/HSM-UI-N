@@ -1,75 +1,206 @@
-<p-toast position="top-right" class="no-print" />
-<p-confirmdialog class="no-print" />
+<p-toast position="bottom-right" class="no-print" />
+
+<!-- Shared confirm (deletes etc.): board 2 confirm S — icon tile, title, message, Cancel + red/navy accept. -->
+<p-confirmdialog class="no-print" styleClass="hms-confirm-dialog">
+  <ng-template #headless let-c let-onAccept="onAccept" let-onReject="onReject">
+    <div class="hms-confirm">
+      <div class="hms-confirm__body">
+        <div class="hms-confirm__tile" [class.hms-confirm__tile--danger]="isDangerConfirm(c)" aria-hidden="true">
+          @if (isDangerConfirm(c)) {
+            <i class="pi pi-trash"></i>
+          } @else {
+            <span>!</span>
+          }
+        </div>
+        <div class="min-w-0 flex-1">
+          <h2 class="hms-confirm__title">{{ confirmTitle(c) }}</h2>
+          @if (c?.message) {
+            <p class="hms-confirm__message" [innerHTML]="c.message"></p>
+          }
+        </div>
+      </div>
+      <div class="hms-confirm__actions">
+        @if (c?.rejectVisible !== false) {
+          <button
+            pButton
+            type="button"
+            class="hms-btn-secondary"
+            [label]="c?.rejectLabel || 'Cancel'"
+            (click)="onReject()"
+          ></button>
+        }
+        @if (c?.acceptVisible !== false) {
+          <button
+            pButton
+            type="button"
+            [class.hms-btn-danger]="isDangerConfirm(c)"
+            [class.hms-btn-primary]="!isDangerConfirm(c)"
+            [label]="confirmAcceptLabel(c)"
+            (click)="onAccept()"
+          ></button>
+        }
+      </div>
+    </div>
+  </ng-template>
+</p-confirmdialog>
 
 <div
   class="app-shell-root flex min-h-screen flex-col bg-[var(--hms-color-canvas)]"
   [class.hms-platform-theme]="isPlatformUser()"
+  [class.app-shell-root--sidebar]="isSidebarLayout()"
 >
   <header
-    class="app-shell-header no-print sticky top-0 z-20 w-full border-b border-blue-950/30 bg-[var(--hms-color-nav)] shadow-sm"
+    class="app-shell-header no-print sticky top-0 z-20 w-full"
     [class.app-shell-header--platform]="isPlatformUser()"
+    [class.app-shell-header--slim]="isSidebarLayout()"
   >
     <div class="app-shell-header__bar w-full">
       <div class="app-shell-menubar-row">
-        <a
-          [routerLink]="homeRoute()"
-          class="app-shell-brand mr-2 flex shrink-0 flex-col border-r border-white/20 pr-2 sm:mr-3 sm:pr-3"
-        >
-          <span class="text-sm font-semibold tracking-tight text-white sm:text-base">
-            @if (isPlatformUser()) {
-              <span class="app-shell-brand__mark">Dev</span>
-              {{ brandTitle() }}
-            } @else {
-              <span class="text-sky-200">HMS</span> Console
-            }
-          </span>
-          <span class="hidden text-[0.65rem] leading-tight text-white/70 sm:inline">{{
-            brandSubtitle()
-          }}</span>
+        @if (showMobileNavToggle()) {
+          <button
+            type="button"
+            class="app-shell-nav-toggle no-print"
+            [attr.aria-expanded]="mobileNavOpen()"
+            aria-controls="app-shell-mobile-nav"
+            [attr.aria-label]="mobileNavOpen() ? 'Close navigation menu' : 'Open navigation menu'"
+            (click)="toggleMobileNav()"
+          >
+            <i class="pi pi-bars app-shell-nav-toggle__icon" aria-hidden="true"></i>
+          </button>
+        }
+
+        <a [routerLink]="homeRoute()" class="app-shell-brand" [attr.aria-label]="brandTitle() + ' home'">
+          <img class="app-shell-brand__logo" [src]="logoUrl" alt="" aria-hidden="true" width="34" height="30" />
+          <span class="app-shell-brand__name">{{ brandTitle() }}</span>
+          @if (isPlatformUser()) {
+            <span class="app-shell-brand__mark">Dev</span>
+          }
         </a>
 
-        <div class="app-shell-nav-scroller">
-          @if (canScrollLeft()) {
-            <button
-              type="button"
-              class="app-shell-nav-arrow"
-              aria-label="Show previous menus"
-              title="Previous"
-              (click)="scrollNav(-1)"
-            >
-              <i class="pi pi-angle-left app-shell-nav-arrow__icon" aria-hidden="true"></i>
-            </button>
-          }
+        @if (showTopNav()) {
+          <div class="app-shell-nav-scroller">
+            @if (canScrollLeft()) {
+              <button
+                type="button"
+                class="app-shell-nav-arrow"
+                aria-label="Show previous menus"
+                title="Previous"
+                (click)="scrollNav(-1)"
+              >
+                <i class="pi pi-angle-left app-shell-nav-arrow__icon" aria-hidden="true"></i>
+              </button>
+            }
 
-          <div class="app-shell-nav-scroller__main" #navHost>
-            <p-menubar
-              [model]="menuModel()"
-              breakpoint="0px"
-              styleClass="app-shell-menubar app-shell-menubar--nav-only !rounded-none !border-0 !bg-transparent !px-0 !py-0"
-            />
+            <div class="app-shell-nav-scroller__main" #navHost>
+              <p-menubar
+                [model]="navModel()"
+                breakpoint="0px"
+                styleClass="app-shell-menubar app-shell-menubar--nav-only"
+              />
+            </div>
+
+            @if (canScrollRight()) {
+              <button
+                type="button"
+                class="app-shell-nav-arrow"
+                aria-label="Show next menus"
+                title="Next"
+                (click)="scrollNav(1)"
+              >
+                <i class="pi pi-angle-right app-shell-nav-arrow__icon" aria-hidden="true"></i>
+              </button>
+            }
           </div>
-
-          @if (canScrollRight()) {
-            <button
-              type="button"
-              class="app-shell-nav-arrow"
-              aria-label="Show next menus"
-              title="Next"
-              (click)="scrollNav(1)"
-            >
-              <i class="pi pi-angle-right app-shell-nav-arrow__icon" aria-hidden="true"></i>
-            </button>
-          }
-        </div>
+        } @else {
+          <div class="app-shell-header__spacer" aria-hidden="true"></div>
+        }
 
         <div class="app-shell-end">
-          <app-account-menu />
+          @if (canSearchPatients()) {
+            <button
+              type="button"
+              class="app-shell-search"
+              title="Search patients ({{ searchShortcutLabel() }})"
+              aria-label="Search patients"
+              (click)="openPatientSearch()"
+            >
+              <i class="pi pi-search app-shell-search__icon" aria-hidden="true"></i>
+              <span class="app-shell-search__text">Search patients, MRN…</span>
+              <kbd class="app-shell-search__kbd">{{ searchShortcutLabel() }}</kbd>
+            </button>
+          }
+          @if (showBranchPill()) {
+            <app-branch-switcher appearance="pill" class="app-shell-branch" />
+          }
+          @if (hospitalLogo(); as logoSrc) {
+            <img
+              class="app-shell-hospital-logo app-shell-hospital-logo--header"
+              [src]="logoSrc"
+              [alt]="hospitalLogoAlt()"
+              width="32"
+              height="32"
+              decoding="async"
+            />
+          }
+          <app-account-menu [showBranch]="false" />
         </div>
       </div>
     </div>
   </header>
 
-  <main class="hms-main-pad flex min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden">
-    <router-outlet />
-  </main>
+  @if (mobileNavOpen() && showMobileNavToggle()) {
+    <button
+      type="button"
+      class="app-shell-mobile-backdrop no-print"
+      aria-label="Close navigation menu"
+      (click)="closeMobileNav()"
+    ></button>
+    <aside
+      id="app-shell-mobile-nav"
+      class="app-shell-sidebar app-shell-sidebar--mobile-drawer no-print"
+      aria-label="Main navigation"
+    >
+      <div class="app-shell-drawer__head">
+        <a [routerLink]="homeRoute()" class="app-shell-brand" (click)="closeMobileNav()">
+          <img class="app-shell-brand__logo" [src]="logoUrl" alt="" aria-hidden="true" width="34" height="30" />
+          <span class="app-shell-brand__name">{{ brandTitle() }}</span>
+        </a>
+        <button type="button" class="app-shell-drawer__close" aria-label="Close navigation menu" (click)="closeMobileNav()">
+          <i class="pi pi-times" aria-hidden="true"></i>
+        </button>
+      </div>
+      @if (showBranchSwitcher()) {
+        <div class="app-shell-drawer__branch">
+          <p class="app-shell-drawer__label">Active branch</p>
+          <app-branch-switcher appearance="panel" />
+        </div>
+      }
+      <div class="app-shell-sidebar__menu">
+        <p-panelMenu [model]="menuModel()" [multiple]="true" styleClass="app-shell-panelmenu" />
+      </div>
+      <div class="app-shell-drawer__foot">
+        <app-account-menu appearance="drawer" />
+      </div>
+    </aside>
+  }
+
+  <div class="app-shell-body flex min-h-0 flex-1">
+    @if (showInlineSidebar()) {
+      <aside
+        class="app-shell-sidebar no-print"
+        [class.app-shell-sidebar--collapsed]="isSidebarCollapsed()"
+        aria-label="Main navigation"
+        (mouseenter)="onSidebarEnter()"
+        (mouseleave)="onSidebarLeave()"
+      >
+        <div class="app-shell-sidebar__menu">
+          <p-panelMenu [model]="menuModel()" [multiple]="true" styleClass="app-shell-panelmenu" />
+        </div>
+      </aside>
+    }
+
+    <main class="hms-main-pad flex min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden">
+      <router-outlet />
+    </main>
+  </div>
 </div>

@@ -1,0 +1,286 @@
+<app-surface-panel
+  class="hms-crud-surface"
+  title="Counter & day close"
+  subtitle="Open the day, run your drawer, and close it against the cash you actually have"
+>
+  <div surfacePanelActions class="hms-crud-actions">
+    @if (!day) {
+      <button pButton type="button" label="Open the day" icon="pi pi-play" class="hms-toolbar-solid" (click)="askOpen('day')"></button>
+    } @else if (canOpenShift) {
+      <button pButton type="button" label="Open my shift" icon="pi pi-user-plus" class="hms-toolbar-solid" (click)="askOpen('shift')"></button>
+    } @else if (myShift) {
+      <button pButton type="button" label="Close my shift" icon="pi pi-check" class="hms-toolbar-solid" (click)="askClose('shift', myShift)"></button>
+    }
+    <button pButton type="button" label="Print" icon="pi pi-print" (click)="printSummary()"></button>
+  </div>
+  <div class="hms-crud-body-spacer" aria-hidden="true"></div>
+
+  <div class="hms-crud-panel-body">
+    @if (!day) {
+      <div class="hms-table-card">
+        <app-hms-crud-empty-state
+          icon="pi pi-lock"
+          title="The day is not open yet"
+          description="Open the day once each morning. Every drawer and every sale belongs to it, so the evening close reconciles in one place."
+          primaryLabel="Open the day"
+          (primaryAction)="askOpen('day')"
+        />
+      </div>
+    } @else {
+      <app-hms-stat-cards [stats]="stats" [loading]="loading && !summary" />
+
+      <div class="cnt-grid">
+        <!-- The Z-report -->
+        <section class="hms-table-card" aria-label="Counter summary">
+          <div class="hms-table-toolbar">
+            <strong class="cnt-card-title">
+              @if (summaryFor) {
+                Drawer {{ summary?.cashSessionNo || '' }} — {{ summary?.cashierName || 'cashier' }}
+              } @else {
+                Whole day — {{ businessDate }}
+              }
+            </strong>
+            <span class="cnt-toolbar-right">
+              @if (summaryFor) {
+                <button pButton type="button" label="Show whole day" class="hms-btn-row" (click)="loadSummary(null)"></button>
+              } @else if (myShift) {
+                <button pButton type="button" label="Show my drawer" class="hms-btn-row" (click)="loadSummary(myShift.id)"></button>
+              }
+            </span>
+          </div>
+
+          @if (summary) {
+            <div class="cnt-report">
+              <div class="hms-kv-row"><span>Sales ({{ summary.saleCount }})</span><span>{{ summary.grossSales | number: '1.2-2' }}</span></div>
+              <div class="hms-kv-row"><span>Discount given</span><span>−{{ summary.discount | number: '1.2-2' }}</span></div>
+              @if (summary.tax > 0) {
+                <div class="hms-kv-row"><span>Tax</span><span>{{ summary.tax | number: '1.2-2' }}</span></div>
+              }
+              <div class="hms-kv-row cnt-strong"><span>Net sales</span><span>{{ summary.netSales | number: '1.2-2' }}</span></div>
+              <div class="hms-kv-row"><span>Left on khata</span><span>{{ summary.creditGiven | number: '1.2-2' }}</span></div>
+              <div class="hms-kv-row"><span>Old khata received</span><span>{{ summary.customerReceipts | number: '1.2-2' }}</span></div>
+              <div class="hms-kv-row"><span>Refunds paid out</span><span>−{{ summary.refunds | number: '1.2-2' }}</span></div>
+
+              <div class="cnt-subhead">How it was paid</div>
+              @for (m of summary.paymentMix; track m.method) {
+                <div class="hms-kv-row">
+                  <span>{{ methodLabel(m.method) }} <small>({{ m.count }})</small></span>
+                  <span>{{ m.amount | number: '1.2-2' }}</span>
+                </div>
+              } @empty {
+                <p class="cnt-empty-note">No money taken yet.</p>
+              }
+
+              <div class="hms-kv-row cnt-expected">
+                <span>Cash that should be in the drawer</span>
+                <span>{{ summary.expectedCash | number: '1.2-2' }}</span>
+              </div>
+              @if (summary.openingFloat > 0) {
+                <p class="cnt-empty-note">Includes {{ summary.openingFloat | number: '1.2-2' }} opening float.</p>
+              }
+              @if (summary.status === 'Closed') {
+                <div class="hms-kv-row"><span>Declared at close</span><span>{{ summary.declaredCash | number: '1.2-2' }}</span></div>
+                <div class="hms-kv-row" [class.cnt-short]="summary.variance < 0" [class.cnt-over]="summary.variance > 0">
+                  <span>Difference</span>
+                  <span>{{ summary.variance | number: '1.2-2' }}</span>
+                </div>
+              }
+            </div>
+          }
+        </section>
+
+        <!-- Drawers open today -->
+        <section class="hms-table-card" aria-label="Drawers today">
+          <div class="hms-table-toolbar">
+            <strong class="cnt-card-title">Drawers today</strong>
+            <span class="hms-toolbar-count">
+              {{ day.status === 'Open' ? 'Day open' : 'Day closed' }} · float {{ day.openingFloat | number: '1.0-0' }}
+            </span>
+          </div>
+          <p-table [value]="shifts" styleClass="p-datatable-sm hms-crud-table">
+            <ng-template #header>
+              <tr>
+                <th>Cashier</th>
+                <th>Opened</th>
+                <th class="hms-cell-num">Expected</th>
+                <th class="hms-cell-num">Declared</th>
+                <th class="hms-cell-num">Diff</th>
+                <th>Status</th>
+                <th class="hms-cell-actions"></th>
+              </tr>
+            </ng-template>
+            <ng-template #body let-s>
+              <tr [class.cnt-row-active]="s.id === summaryFor">
+                <td>
+                  <span class="hms-cell-primary">{{ s.cashierUserName }}</span>
+                  <span class="hms-cell-sub">{{ s.sessionNo }}</span>
+                </td>
+                <td>{{ s.openedAt | hmsDate: 'time' }}</td>
+                <td class="hms-cell-num">{{ s.status === 'Open' ? '—' : (s.expectedCash | number: '1.2-2') }}</td>
+                <td class="hms-cell-num">{{ s.status === 'Open' ? '—' : (s.declaredCash | number: '1.2-2') }}</td>
+                <td class="hms-cell-num" [class.cnt-short]="s.variance < 0" [class.cnt-over]="s.variance > 0">
+                  {{ s.status === 'Open' ? '—' : (s.variance | number: '1.2-2') }}
+                </td>
+                <td><p-tag [severity]="statusSeverity(s.status)" [value]="s.status" /></td>
+                <td class="hms-cell-actions">
+                  <button
+                    pButton
+                    type="button"
+                    icon="pi pi-list"
+                    [text]="true"
+                    (click)="loadSummary(s.id)"
+                    [attr.aria-label]="'Show the report for ' + s.cashierUserName"
+                  ></button>
+                  @if (s.status === 'Open' && myShift && s.id === myShift.id) {
+                    <button pButton type="button" label="Close" class="hms-btn-row" (click)="askClose('shift', s)"></button>
+                  }
+                </td>
+              </tr>
+            </ng-template>
+            <ng-template #emptymessage>
+              <tr>
+                <td colspan="7" class="hms-table-empty-cell hms-table-empty-cell--crud">
+                  <app-hms-crud-empty-state
+                    icon="pi pi-wallet"
+                    title="No drawer open"
+                    description="Open your shift before taking money, so the evening close has something to check against."
+                    [primaryLabel]="canOpenShift ? 'Open my shift' : ''"
+                    (primaryAction)="askOpen('shift')"
+                  />
+                </td>
+              </tr>
+            </ng-template>
+          </p-table>
+
+          @if (day.status === 'Open') {
+            <div class="cnt-day-close">
+              <div>
+                <strong>Finished for the day?</strong>
+                <span>Close every drawer first, then close the day with the cash in hand.</span>
+              </div>
+              <button
+                pButton
+                type="button"
+                label="Close the day"
+                icon="pi pi-lock"
+                [disabled]="day.openChildCount > 0"
+                (click)="askClose('day', day)"
+              ></button>
+            </div>
+          }
+        </section>
+      </div>
+    }
+  </div>
+</app-surface-panel>
+
+<!-- Open a day or a drawer -->
+<p-dialog
+  [visible]="openDialog !== null"
+  (visibleChange)="openDialog = $event ? openDialog : null"
+  [modal]="true"
+  [contentStyle]="{ overflow: 'hidden', padding: '0' }"
+  styleClass="hms-crud-dialog hms-dialog-s"
+>
+  <ng-template #header>
+    <div>
+      <span class="p-dialog-title">{{ openDialog === 'day' ? 'Open the day' : 'Open my shift' }}</span>
+      <div class="hms-dialog-subtitle">
+        {{ openDialog === 'day' ? businessDate : 'Cash you are starting the drawer with' }}
+      </div>
+    </div>
+  </ng-template>
+  <div class="hms-dialog-body">
+    <div class="hms-dialog-scroll">
+      <div class="hms-field-grid-2">
+        <div class="hms-field hms-span-full">
+          <label class="hms-field-label" for="cnt-float">Opening cash</label>
+          <p-inputNumber
+            inputId="cnt-float"
+            [(ngModel)]="openingFloat"
+            name="openingFloat"
+            mode="decimal"
+            [min]="0"
+            [minFractionDigits]="0"
+            styleClass="w-full"
+            inputStyleClass="hms-input-money w-full"
+          />
+          <p class="hms-field-hint">Change kept in the drawer to start with. It is added to the cash expected at close.</p>
+        </div>
+        <div class="hms-field hms-span-full">
+          <label class="hms-field-label" for="cnt-open-note">Note</label>
+          <input pInputText id="cnt-open-note" class="w-full" [(ngModel)]="openNote" name="openNote" placeholder="Optional" />
+        </div>
+      </div>
+    </div>
+  </div>
+  <ng-template #footer>
+    <button pButton type="button" label="Cancel" [text]="true" (click)="openDialog = null"></button>
+    <button pButton type="button" label="Open" icon="pi pi-check" [loading]="working" (click)="open()"></button>
+  </ng-template>
+</p-dialog>
+
+<!-- Close with the cash actually counted -->
+<p-dialog
+  [visible]="closeDialog !== null"
+  (visibleChange)="closeDialog = $event ? closeDialog : null"
+  [modal]="true"
+  [contentStyle]="{ overflow: 'hidden', padding: '0' }"
+  styleClass="hms-crud-dialog hms-dialog-s"
+>
+  <ng-template #header>
+    <div>
+      <span class="p-dialog-title">{{ closeDialog === 'day' ? 'Close the day' : 'Close my shift' }}</span>
+      <div class="hms-dialog-subtitle">Count the cash and type what is really there</div>
+    </div>
+  </ng-template>
+  <div class="hms-dialog-body">
+    <div class="hms-dialog-scroll">
+      <div class="hms-kv-row cnt-expected">
+        <span>Cash expected</span>
+        <span>{{ closeExpected | number: '1.2-2' }}</span>
+      </div>
+      <div class="hms-field-grid-2">
+        <div class="hms-field hms-span-full">
+          <label class="hms-field-label hms-field-label--required" for="cnt-declared">Cash counted</label>
+          <p-inputNumber
+            inputId="cnt-declared"
+            [(ngModel)]="declaredCash"
+            name="declaredCash"
+            mode="decimal"
+            [min]="0"
+            [minFractionDigits]="2"
+            styleClass="w-full"
+            inputStyleClass="hms-input-money w-full"
+          />
+        </div>
+        <div class="hms-field hms-span-full">
+          <label class="hms-field-label" for="cnt-close-note">Note</label>
+          <input pInputText id="cnt-close-note" class="w-full" [(ngModel)]="closeNote" name="closeNote" placeholder="Explain any difference" />
+        </div>
+      </div>
+      @if (declaredCash != null) {
+        <div
+          class="hms-kv-row cnt-variance"
+          [class.cnt-short]="closeVariance < 0"
+          [class.cnt-over]="closeVariance > 0"
+        >
+          <span>{{ closeVariance === 0 ? 'Matches exactly' : closeVariance > 0 ? 'Over by' : 'Short by' }}</span>
+          <span>{{ closeVariance === 0 ? '✓' : (closeVariance | number: '1.2-2') }}</span>
+        </div>
+      }
+    </div>
+  </div>
+  <ng-template #footer>
+    <button pButton type="button" label="Cancel" [text]="true" (click)="closeDialog = null"></button>
+    <button
+      pButton
+      type="button"
+      label="Close and remit"
+      icon="pi pi-lock"
+      [loading]="working"
+      [disabled]="declaredCash == null"
+      (click)="close()"
+    ></button>
+  </ng-template>
+</p-dialog>

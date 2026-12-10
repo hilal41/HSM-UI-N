@@ -1,69 +1,239 @@
 <app-surface-panel class="hms-crud-surface" title="Returns" subtitle="Return sold medicines to stock">
   <div surfacePanelActions class="hms-crud-actions">
-    <button pButton type="button" label="New return" icon="pi pi-plus" class="hms-toolbar-solid" (click)="createOpen = true"></button>
+    <button pButton type="button" label="New return" icon="pi pi-plus" class="hms-toolbar-solid" (click)="openCreate()"></button>
   </div>
   <div class="hms-crud-body-spacer" aria-hidden="true"></div>
   <div class="hms-crud-panel-body">
-    <p-table
-      [value]="rows"
-      [lazy]="true"
-      [paginator]="showPaginator"
-      [alwaysShowPaginator]="false"
-      [rows]="tablePageSize"
-      [totalRecords]="totalCount"
-      [loading]="loading"
-      [showLoader]="false"
-      (onLazyLoad)="onLazyLoad($event)"
-      styleClass="p-datatable-sm hms-crud-table"
-    >
-      <ng-template pTemplate="header">
-        <tr><th>Return</th><th>Date</th><th>Sale Id</th><th>Reason</th><th>Lines</th></tr>
-      </ng-template>
-      <ng-template pTemplate="body" let-row>
-        <tr>
-          <td class="font-mono text-sm">{{ row.returnNo }}</td>
-          <td>{{ row.returnDate | date: 'short' }}</td>
-          <td>{{ row.saleId }}</td>
-          <td>{{ row.reason || '—' }}</td>
-          <td>{{ row.lines.length }}</td>
-        </tr>
-      </ng-template>
-      <ng-template pTemplate="emptymessage">
-        <tr>
-          <td colspan="5" class="hms-table-empty-cell hms-table-empty-cell--crud">
-            <app-hms-crud-empty-state
-              icon="pi pi-replay"
-              title="No returns yet"
-              description="Customer and supplier returns will be listed here."
-            />
-          </td>
-        </tr>
-      </ng-template>
-    </p-table>
+    <div class="hms-table-card">
+      <div class="hms-table-toolbar">
+        <span class="hms-search">
+          <i class="pi pi-search" aria-hidden="true"></i>
+          <input
+            pInputText
+            class="hms-toolbar-search"
+            aria-label="Search returns"
+            [(ngModel)]="searchInput"
+            placeholder="Return no / sale no…"
+            (keyup.enter)="applySearch()"
+          />
+        </span>
+        <span class="hms-toolbar-count">
+          {{ loading && totalCount === 0 ? 'Loading…' : totalCount.toLocaleString() + (totalCount === 1 ? ' return' : ' returns') }}
+        </span>
+      </div>
+      <p-table
+        [value]="rows"
+        [lazy]="true"
+        [paginator]="showPaginator"
+        [alwaysShowPaginator]="false"
+        [rows]="tablePageSize"
+        [(first)]="first"
+        [totalRecords]="totalCount"
+        [loading]="loading"
+        [showLoader]="false"
+        (onLazyLoad)="onLazyLoad($event)"
+        styleClass="p-datatable-sm hms-crud-table"
+      >
+        <ng-template #header>
+          <tr>
+            <th>Return no</th>
+            <th>Date</th>
+            <th>Sale</th>
+            <th>Reason</th>
+            <th class="hms-cell-num">Lines</th>
+            <th class="hms-cell-num">Qty</th>
+            <th class="hms-cell-num">Refund</th>
+            <th>Status</th>
+          </tr>
+        </ng-template>
+        <ng-template #body let-row>
+          <tr>
+            <td class="hms-cell-mono">{{ row.returnNo }}</td>
+            <td>
+              {{ row.returnDate | hmsDate }}
+              <span class="hms-cell-sub">{{ row.returnDate | hmsDate: 'time' }}</span>
+            </td>
+            <td class="hms-cell-mono">{{ row.saleNo || '#' + row.saleId }}</td>
+            <td>
+              <span class="hms-cell-primary">
+                @for (l of row.lines; track l.id; let last = $last) {
+                  {{ l.medicineName || 'Medicine' }}{{ last ? '' : ', ' }}
+                }
+              </span>
+              <span class="hms-cell-sub">
+                {{ row.reason || 'No reason given' }}
+                @if (row.customerName) {
+                  · {{ row.customerName }}
+                }
+              </span>
+            </td>
+            <td class="hms-cell-num">{{ row.lines.length }}</td>
+            <td class="hms-cell-num">{{ qtyOf(row) | number: '1.0-2' }}</td>
+            <td class="hms-cell-num">{{ refundOf(row) | number: '1.2-2' }}</td>
+            <td><p-tag [value]="row.status" [severity]="statusSeverity(row.status)" /></td>
+          </tr>
+        </ng-template>
+        <ng-template #loadingbody>
+          <app-hms-table-loading-body [cols]="8" />
+        </ng-template>
+        <ng-template #emptymessage>
+          <tr>
+            <td colspan="8" class="hms-table-empty-cell hms-table-empty-cell--crud">
+              @if (appliedSearch) {
+                <app-hms-crud-empty-state
+                  icon="pi pi-search"
+                  [title]="'No returns match “' + appliedSearch + '”'"
+                  description="Check the return or sale number, or clear the search."
+                  secondaryLabel="Clear search"
+                  (secondaryAction)="clearSearch()"
+                />
+              } @else {
+                <app-hms-crud-empty-state
+                  icon="pi pi-replay"
+                  title="No returns yet"
+                  description="Medicines returned against a sale are restocked and listed here."
+                  primaryLabel="New return"
+                  primaryIcon="pi pi-plus"
+                  (primaryAction)="openCreate()"
+                />
+              }
+            </td>
+          </tr>
+        </ng-template>
+      </p-table>
+    </div>
   </div>
 </app-surface-panel>
 
-<p-dialog [(visible)]="createOpen" header="Create return" [modal]="true" [style]="{ width: '36rem' }">
-  <div class="flex flex-col gap-3">
-    <div class="flex gap-2">
-      <input pInputText [(ngModel)]="saleIdInput" placeholder="Sale Id" />
-      <button pButton type="button" label="Load" (click)="loadSale()"></button>
-    </div>
-    <input pInputText [(ngModel)]="reason" placeholder="Reason" />
-    @if (sale) {
-      <div class="text-sm">
-        <p><strong>{{ sale.saleNo }}</strong> · {{ sale.total }}</p>
-        @for (l of sale.lines; track l.id) {
-          <div class="flex items-center gap-2 py-1">
-            <span class="flex-1">{{ l.medicineName }} (sold {{ l.qty }})</span>
-            <p-inputNumber [(ngModel)]="returnQtys[l.id]" [min]="0" [max]="l.qty" />
-          </div>
+<p-dialog
+  [(visible)]="createOpen"
+  [modal]="true"
+  [contentStyle]="{ overflow: 'hidden', padding: '0' }"
+  styleClass="hms-crud-dialog hms-dialog-m"
+>
+  <ng-template #header>
+    <div>
+      <span class="p-dialog-title">New return</span>
+      <div class="hms-dialog-subtitle">
+        @if (sale) {
+          {{ sale.saleNo }} · {{ sale.patientName || 'Walk-in' }} · {{ sale.total | number: '1.2-2' }}
+        } @else {
+          Find the sale, then enter the quantity to return per line
         }
       </div>
-    }
+    </div>
+  </ng-template>
+  <div class="hms-dialog-body">
+    <div class="hms-dialog-scroll">
+      <div class="hms-field-grid-2">
+        <div class="hms-field">
+          <label class="hms-field-label hms-field-label--required" for="ret-sale-id">Sale no / sale ID</label>
+          <div class="ret-sale-id-row">
+            <input
+              pInputText
+              id="ret-sale-id"
+              class="hms-input-code"
+              [(ngModel)]="saleIdInput"
+              name="retSaleId"
+              placeholder="e.g. PS-20418"
+              (keyup.enter)="loadSale()"
+            />
+            <button pButton type="button" label="Find" class="hms-btn-secondary" [loading]="lookingUp" (click)="loadSale()"></button>
+          </div>
+        </div>
+        <div class="hms-field">
+          <label class="hms-field-label" for="ret-reason">Reason</label>
+          <input pInputText id="ret-reason" class="w-full" [(ngModel)]="reason" name="retReason" placeholder="e.g. Wrong item" />
+        </div>
+
+        <div class="hms-field">
+          <label class="hms-field-label">Refund in</label>
+          <div class="ret-methods" role="group" aria-label="Refund method">
+            @for (m of methods; track m) {
+              <button
+                pButton
+                type="button"
+                [label]="m === 'BankTransfer' ? 'Bank' : m"
+                class="hms-toolbar-chip"
+                [class.hms-toolbar-chip--active]="refundMethod === m"
+                [attr.aria-pressed]="refundMethod === m"
+                (click)="refundMethod = m"
+              ></button>
+            }
+          </div>
+          @if (refundEstimate > 0) {
+            <div class="ret-summary">
+              <div class="hms-kv-row"><span>Refund</span><span>{{ refundEstimate | number: '1.2-2' }}</span></div>
+              @if (refundToKhata > 0) {
+                <div class="hms-kv-row ret-khata">
+                  <span>Taken off the khata first</span>
+                  <span>{{ refundToKhata | number: '1.2-2' }}</span>
+                </div>
+              }
+              <div class="hms-kv-row ret-cash">
+                <span>Handed back in {{ refundMethod === 'BankTransfer' ? 'bank transfer' : refundMethod.toLowerCase() }}</span>
+                <span>{{ refundInCash | number: '1.2-2' }}</span>
+              </div>
+            </div>
+          }
+        </div>
+      </div>
+      @if (sale) {
+        <p-table [value]="sale.lines" styleClass="p-datatable-sm hms-crud-table ret-lines">
+          <ng-template #header>
+            <tr>
+              <th>Medicine</th>
+              <th class="hms-cell-num">Sold</th>
+              <th class="hms-cell-num">Price</th>
+              <th class="hms-cell-num">Return qty</th>
+            </tr>
+          </ng-template>
+          <ng-template #body let-l>
+            <tr>
+              <td>
+                <span class="hms-cell-primary">{{ l.medicineName }}</span>
+                <span class="hms-cell-sub">Batch {{ l.batchNumber }}</span>
+              </td>
+              <td class="hms-cell-num">
+                {{ returnableQty(l) | number: '1.0-2' }}
+                @if ((l.returnedQty ?? 0) > 0) {
+                  <span class="hms-cell-sub">{{ l.returnedQty | number: '1.0-2' }} already back</span>
+                }
+              </td>
+              <td class="hms-cell-num">
+                {{ netUnitPrice(l) | number: '1.2-2' }}
+                @if (netUnitPrice(l) < l.unitPrice) {
+                  <span class="hms-cell-sub">after discount</span>
+                }
+              </td>
+              <td class="hms-cell-num">
+                <p-inputNumber
+                  [(ngModel)]="returnQtys[l.id]"
+                  [min]="0"
+                  [max]="returnableQty(l)"
+                  inputStyleClass="ret-qty"
+                  [ariaLabel]="'Return quantity for ' + l.medicineName"
+                />
+              </td>
+            </tr>
+          </ng-template>
+        </p-table>
+      }
+    </div>
   </div>
-  <ng-template pTemplate="footer">
-    <button pButton type="button" label="Cancel" class="p-button-text" (click)="createOpen = false"></button>
-    <button pButton type="button" label="Return" [loading]="saving" [disabled]="!sale" (click)="submitReturn()"></button>
+  <ng-template #footer>
+    @if (sale) {
+      <span class="hms-dialog-footer-note">{{ selectedLineCount }} of {{ sale.lines.length }} lines selected</span>
+    }
+    <button pButton type="button" label="Cancel" [text]="true" (click)="createOpen = false"></button>
+    <button
+      pButton
+      type="button"
+      label="Return to stock"
+      icon="pi pi-check"
+      [loading]="saving"
+      [disabled]="!sale || selectedLineCount === 0"
+      (click)="submitReturn()"
+    ></button>
   </ng-template>
 </p-dialog>

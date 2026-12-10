@@ -17,10 +17,10 @@
       <div class="pr-register-log-toolbar">
         <p class="pr-register-log-toolbar__hint">
           @if (fromDate && toDate && isSingleDayRange()) {
-            Showing visits saved on <strong>{{ fromDate | date: 'mediumDate' }}</strong>.
+            Showing visits saved on <strong>{{ fromDate | hmsDate }}</strong>.
           } @else if (fromDate && toDate) {
-            Showing visits from <strong>{{ fromDate | date: 'mediumDate' }}</strong> to
-            <strong>{{ toDate | date: 'mediumDate' }}</strong>.
+            Showing visits from <strong>{{ fromDate | hmsDate }}</strong> to
+            <strong>{{ toDate | hmsDate }}</strong>.
           } @else {
             Showing today’s visits.
           }
@@ -155,7 +155,7 @@
                 @for (row of rows; track row.visitId) {
                   <tr [class.pr-register-log-table__row--hl]="isHighlighted(row)">
                     <td>
-                      <span class="pr-register-log-table__dt">{{ row.visitDate | date: 'short' }}</span>
+                      <span class="pr-register-log-table__dt">{{ row.visitDate | hmsDate: 'datetime' }}</span>
                     </td>
                     <td class="text-sm text-slate-600">{{ row.branchName ?? '—' }}</td>
                     <td>

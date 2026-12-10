@@ -9,17 +9,26 @@ import { PasswordModule } from 'primeng/password';
 import { TableLazyLoadEvent, TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
 import { ToggleSwitchModule } from 'primeng/toggleswitch';
+import { TooltipModule } from 'primeng/tooltip';
 import { finalize } from 'rxjs';
 import { PlatformApiService } from '../../../core/api/platform-api.service';
 import type { UpdatePlatformUserRequest, User } from '../../../core/models/api-contracts';
 import { HmsCrudEmptyStateComponent } from '../../../shared/components/hms-crud-empty-state/hms-crud-empty-state.component';
 import { HmsTableLoadingBodyComponent } from '../../../shared/components/hms-table-loading-body/hms-table-loading-body.component';
+import {
+  HmsFilterChip,
+  HmsFilterChipsComponent,
+} from '../../../shared/components/hms-filter-chips/hms-filter-chips.component';
 import { SurfacePanelComponent } from '../../../shared/components/surface-panel/surface-panel.component';
 import { apiErrorMessage, normalizeLazyPage, showCrudPaginator } from '../../../shared/utils/crud-page.state';
+import { HmsDatePipe } from '../../../shared/pipes/hms-date.pipe';
 
 @Component({
   selector: 'app-platform-users-page',
   imports: [
+    HmsDatePipe,
+    HmsFilterChipsComponent,
+    TooltipModule,
     FormsModule,
     SurfacePanelComponent,
     HmsCrudEmptyStateComponent,
@@ -34,6 +43,7 @@ import { apiErrorMessage, normalizeLazyPage, showCrudPaginator } from '../../../
     ToggleSwitchModule,
   ],
   templateUrl: './platform-users.page.html',
+  styleUrl: './platform-users.page.scss',
 })
 export class PlatformUsersPage {
   private readonly api = inject(PlatformApiService);
@@ -50,6 +60,46 @@ export class PlatformUsersPage {
 
   get showPaginator(): boolean {
     return showCrudPaginator(this.totalCount, this.tablePageSize);
+  }
+
+  search = '';
+  /** The platform users API has no status filter, so the only chip is "All". */
+  allFilter: 'all' = 'all';
+
+  get chips(): HmsFilterChip<'all'>[] {
+    return [{ label: 'All', value: 'all', count: this.totalCount }];
+  }
+
+  private visibleCache: { key: unknown[]; rows: User[] } | null = null;
+
+  /** Search narrows the loaded page (the API has no text search). */
+  get visibleRows(): User[] {
+    const key = [this.rows, this.search];
+    const c = this.visibleCache;
+    if (c && c.key.every((k, i) => k === key[i])) return c.rows;
+    const q = this.search.trim().toLowerCase();
+    const rows = !q
+      ? this.rows
+      : this.rows.filter((u) =>
+          [u.userName, u.email, u.firstName, u.lastName]
+            .filter(Boolean)
+            .some((v) => String(v).toLowerCase().includes(q)),
+        );
+    this.visibleCache = { key, rows };
+    return rows;
+  }
+
+  get countText(): string {
+    if (this.search.trim()) {
+      const n = this.visibleRows.length;
+      return n + ' match' + (n === 1 ? '' : 'es') + ' on this page';
+    }
+    return this.totalCount + ' user' + (this.totalCount === 1 ? '' : 's');
+  }
+
+  displayName(row: User): string {
+    const full = [row.firstName, row.lastName].filter((v) => !!v?.trim()).join(' ');
+    return full || row.userName;
   }
 
   dialogOpen = false;
@@ -203,11 +253,12 @@ export class PlatformUsersPage {
 
   confirmDeactivate(row: User): void {
     this.confirm.confirm({
-      message: `Deactivate platform user "${row.userName}"? They will no longer be able to sign in.`,
-      header: 'Deactivate user',
-      icon: 'pi pi-exclamation-triangle',
+      message: `Deactivate platform user <b>${row.userName.replace(/</g, '&lt;')}</b>? They will no longer be able to sign in.`,
+      header: 'Deactivate platform user?',
+      icon: 'pi pi-user-minus',
       acceptButtonStyleClass: 'p-button-danger',
-      acceptLabel: 'Deactivate',
+      acceptLabel: 'Deactivate user',
+      rejectLabel: 'Cancel',
       accept: () => {
         this.api.deactivateUser(row.id).subscribe({
           next: () => {

@@ -1,0 +1,7 @@
+@import '../../../features/dashboard/dashboard-stat.shared.scss';
+@import '../../../features/dashboard/dashboard-chart-card.shared.scss';
+
+:host {
+  display: block;
+  min-width: 0;
+}

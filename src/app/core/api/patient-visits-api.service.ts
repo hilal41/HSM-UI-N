@@ -67,6 +67,7 @@ export class PatientVisitsApiService {
     fromDate?: string;
     toDate?: string;
     branchId?: number;
+    consultancyType?: string;
   } = {}): Observable<FinancialSummaryResponse> {
     let hp = new HttpParams();
     if (params.fromDate) {
@@ -77,6 +78,9 @@ export class PatientVisitsApiService {
     }
     if (params.branchId != null && params.branchId > 0) {
       hp = hp.set('branchId', String(params.branchId));
+    }
+    if (params.consultancyType) {
+      hp = hp.set('consultancyType', params.consultancyType);
     }
     return this.http.get<FinancialSummaryResponse>(
       `${this.base}/clinical/patient-visits/financial-summary`,

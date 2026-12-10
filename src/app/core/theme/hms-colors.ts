@@ -1,15 +1,15 @@
 /**
  * HMS palette — keep in sync with :root tokens in styles.css.
- * Primary = hospital blue; success = clinical green (status only).
+ * Primary = hospital navy; success = clinical green (status only).
  */
 export const HMS_COLORS = {
   surface: '#ffffff',
-  canvas: '#f8fafc',
-  primary: '#2563eb',
-  primaryBright: '#3b82f6',
-  primaryHover: '#1d4ed8',
-  primaryLight: '#eff6ff',
-  nav: '#1e3a8a',
+  canvas: '#f5f7fa',
+  primary: '#101828',
+  primaryBright: '#243044',
+  primaryHover: '#243044',
+  primaryLight: '#f1f5f9',
+  nav: '#101828',
   success: '#059669',
   successBright: '#10b981',
   successHover: '#047857',
@@ -21,17 +21,35 @@ export const HMS_COLORS = {
   text: '#0f172a',
   textMuted: '#64748b',
   textSubtle: '#94a3b8',
-  border: '#e8eef6',
+  border: '#e2e8f0',
   borderInput: '#cbd5e1',
+  borderSoft: '#eef2f6',
+  rowDivider: '#f1f5f9',
+  textSecondary: '#475569',
+  tableHead: '#f8fafc',
+  footerBg: '#fafbfc',
+  /** Status pills (bg / text) — board 2 design system */
+  okBg: '#ecfdf5',
+  okText: '#047857',
+  warnBg: '#fffbeb',
+  warnText: '#b45309',
+  badBg: '#fef2f2',
+  badText: '#b91c1c',
+  infoBg: '#e0e7ff',
+  infoText: '#1e3a8a',
+  mutedBg: '#f1f5f9',
+  mutedText: '#475569',
+  labBg: '#f3e8ff',
+  labText: '#6d28d9',
   /** Module accents — stat tiles, chart series */
-  accentClinical: '#2563eb',
+  accentClinical: '#101828',
   accentLab: '#7c3aed',
   accentPharmacy: '#059669',
   accentBilling: '#d97706',
   accentAdmin: '#64748b',
-  /** Dashboard charts — primary series (brand blue) and secondary (neutral gray). */
-  chartPrimary: 'rgba(37, 99, 235, 0.85)',
-  chartPrimaryBar: 'rgba(37, 99, 235, 0.75)',
+  /** Dashboard charts — primary series (brand navy) and secondary (neutral gray). */
+  chartPrimary: 'rgba(16, 24, 40, 0.85)',
+  chartPrimaryBar: 'rgba(16, 24, 40, 0.75)',
   chartSecondary: 'rgba(148, 163, 184, 0.55)',
   chartSuccess: 'rgba(5, 150, 105, 0.85)',
   chartLab: 'rgba(124, 58, 237, 0.85)',

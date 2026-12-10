@@ -1,13 +1,4 @@
-@import './registration-btn-size';
-
-$qp-pill-border: var(--hms-color-text);
-$qp-pill-text: var(--hms-color-text);
-$qp-pill-hover-bg: var(--hms-color-canvas);
-$qp-pill-hover-border: var(--hms-color-text);
-$qp-pill-hover-text: var(--hms-color-text);
-$qp-border-soft: rgba(15, 81, 50, 0.1);
-$qp-required: var(--hms-color-danger);
-
+/* Register new patient (board 2 M5): 3-col field grid, gender segmented control, pinned footer. */
 :host {
   display: flex;
   flex-direction: column;
@@ -17,82 +8,55 @@ $qp-required: var(--hms-color-danger);
 }
 
 .qp-dialog-body {
-  display: flex;
-  flex-direction: column;
   flex: 1 1 auto;
   min-height: 0;
-  padding: 0;
-  overflow: hidden;
 }
 
-.qp-form-scroll {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-x: hidden;
-  overflow-y: auto;
-  padding: 0.875rem 1.25rem 0.75rem;
-  -webkit-overflow-scrolling: touch;
-}
-
-/* One grid — same gap on all sides between fields (no section cards / titles) */
-.qp-form-grid {
-  gap: var(--hms-card-gap);
-  grid-auto-rows: minmax(0, auto);
-}
-
-.qp-form-grid .hms-form-field {
-  gap: 0.2rem;
-}
-
-.qp-form-grid .hms-form-field--span-2 {
-  grid-column: span 2;
-}
-
-/* Picture spans rows 1–2 in column 3; fills height of name + DOB/gender rows */
+/* Photo spans rows 1–2 in column 3 (next to name + phone/gender). */
 .qp-pic-field {
   grid-column: 3;
   grid-row: 1 / span 2;
   align-self: stretch;
   min-height: 0;
-  justify-content: flex-start;
-}
-
-.qp-pic-field .hms-field-label {
-  width: 100%;
-  text-align: right;
 }
 
 .qp-pic-box {
   display: flex;
   flex: 1 1 auto;
-  flex-direction: column;
-  align-items: flex-end;
-  justify-content: flex-start;
-  gap: 0.25rem;
-  width: 100%;
+  align-items: center;
+  gap: 8px;
   min-height: 0;
 }
 
 .qp-pic-preview {
-  flex: 1 1 auto;
-  width: 100%;
-  max-width: 100%;
-  min-height: 4.5rem;
-  max-height: 100%;
-  aspect-ratio: auto;
-  border: 1px dashed var(--hms-color-text-subtle);
-  border-radius: 0.5rem;
-  background: var(--hms-color-primary-light);
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  cursor: pointer;
+  gap: 4px;
+  flex: 0 0 auto;
+  width: 96px;
+  height: 96px;
+  padding: 0;
   overflow: hidden;
-  margin-left: auto;
+  border: 1.5px dashed var(--hms-color-border-input);
+  border-radius: 50%;
+  background: var(--hms-color-surface);
+  cursor: pointer;
+  font: inherit;
+}
+
+.qp-pic-preview:hover {
+  border-color: var(--hms-color-primary);
 }
 
 .qp-pic-preview__icon {
-  font-size: 2rem;
+  font-size: 1.25rem;
+  color: var(--hms-color-text-subtle);
+}
+
+.qp-pic-preview__hint {
+  font-size: 11px;
   color: var(--hms-color-text-muted);
 }
 
@@ -102,58 +66,91 @@ $qp-required: var(--hms-color-danger);
   object-fit: cover;
 }
 
-.qp-pic-actions {
+/* Segmented control (M / F / O). */
+.qp-segmented {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.2rem;
+  height: 36px;
+  padding: 3px;
+  gap: 3px;
+  border: 1px solid var(--hms-color-border-input);
+  border-radius: 8px;
+  background: var(--hms-color-surface);
 }
 
-:host ::ng-deep button.pr-pill-white.p-button {
-  @include pr-uniform-button-size;
-  font-size: 0.75rem !important;
-  padding-inline: 1rem !important;
+.qp-segmented__btn {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 0 8px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--hms-color-text-secondary);
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-:host ::ng-deep .qp-pic-action-icon.p-button {
-  width: $pr-btn-h !important;
-  height: $pr-btn-h !important;
-  min-height: $pr-btn-h !important;
-  max-height: $pr-btn-h !important;
-  padding: 0 !important;
-  justify-content: center !important;
-  border-radius: 0.4rem !important;
+.qp-segmented__btn:hover {
+  background: var(--hms-color-row-divider);
+}
+
+.qp-segmented__btn--active,
+.qp-segmented__btn--active:hover {
+  background: var(--hms-color-primary);
+  color: #fff;
+}
+
+.qp-segmented__btn:focus-visible {
+  outline: 2px solid var(--hms-color-primary);
+  outline-offset: 1px;
+}
+
+:host ::ng-deep .qp-form-grid .p-select,
+:host ::ng-deep .qp-form-grid .p-datepicker {
+  width: 100%;
+}
+
+@media (max-width: 959.98px) {
+  .qp-pic-field {
+    grid-column: auto;
+    grid-row: auto;
+  }
 }
 
 .qp-cam-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(15, 23, 42, 0.6);
   z-index: 1200;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 1rem;
+  background: rgba(16, 24, 40, 0.45);
 }
 
 .qp-cam-card {
   width: min(92vw, 26rem);
-  background: var(--hms-color-surface);
-  border-radius: 0.75rem;
   overflow: hidden;
-  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.28);
+  border-radius: 14px;
+  background: var(--hms-color-surface);
+  box-shadow: 0 24px 60px rgba(16, 24, 40, 0.35);
 }
 
 .qp-cam-video {
-  width: 100%;
   display: block;
+  width: 100%;
   aspect-ratio: 4 / 3;
-  background: #000;
   object-fit: cover;
+  background: #000;
 }
 
 .qp-cam-error {
-  padding: 0.45rem 0.7rem;
-  font-size: 0.75rem;
+  padding: 8px 12px;
+  font-size: 12.5px;
   color: var(--hms-color-danger);
   background: var(--hms-color-danger-light);
   border-top: 1px solid #fecaca;
@@ -161,220 +158,10 @@ $qp-required: var(--hms-color-danger);
 
 .qp-cam-actions {
   display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 0.65rem 0.75rem;
-  border-top: 1px solid rgba(148, 163, 184, 0.35);
-}
-
-.qp-label--required::after,
-:host ::ng-deep .hms-field-label--required::after {
-  content: ' *';
-  color: $qp-required;
-  font-weight: 700;
-  letter-spacing: 0;
-}
-
-:host ::ng-deep .qp-input.p-inputtext,
-:host ::ng-deep input.qp-input.p-inputtext {
-  width: 100%;
-  box-sizing: border-box;
-  background: var(--hms-color-surface) !important;
-  border: 1px solid rgb(203 213 225 / 0.95) !important;
-  border-radius: 0.35rem !important;
-  padding: 0.18rem 0.32rem !important;
-  font-size: 0.68rem !important;
-  line-height: 1.25 !important;
-  min-height: 1.5rem !important;
-  max-height: 2.25rem !important;
-  font-weight: 400;
-  color: var(--hms-color-text) !important;
-  box-shadow: none !important;
-  transition:
-    border-color 0.15s ease,
-    background 0.15s ease,
-    color 0.15s ease;
-}
-
-:host ::ng-deep .qp-input.p-inputtext:enabled:hover,
-:host ::ng-deep input.qp-input.p-inputtext:enabled:hover {
-  background: var(--hms-color-surface) !important;
-  border-color: var(--hms-color-primary-hover) !important;
-  color: var(--hms-color-text) !important;
-}
-
-:host ::ng-deep .qp-input.p-inputtext:enabled:focus,
-:host ::ng-deep input.qp-input.p-inputtext:enabled:focus {
-  outline: none;
-  background: var(--hms-color-surface) !important;
-  border-color: var(--hms-color-primary-hover) !important;
-  color: var(--hms-color-text) !important;
-  box-shadow: none !important;
-}
-
-:host ::ng-deep .qp-input.p-inputtext:focus-visible,
-:host ::ng-deep input.qp-input.p-inputtext:focus-visible {
-  outline: none;
-}
-
-:host ::ng-deep input.qp-input.p-inputtext::placeholder {
-  color: var(--hms-color-text-subtle);
-  font-weight: 400;
-}
-
-/*
- * DOB: PrimeNG v20 keeps the calendar trigger in .p-datepicker-input-icon-container
- * with position:absolute on the end of the root — it does NOT wrap the text input.
- * Pill + full width: style the root; leave the icon overlay as Prime intends.
- */
-:host ::ng-deep .qp-datepicker.p-datepicker {
-  width: 100%;
-  max-width: 100%;
-  box-sizing: border-box;
-  display: flex;
-  align-items: stretch;
-  background: var(--hms-color-surface) !important;
-  border: 1px solid rgb(203 213 225 / 0.95) !important;
-  border-radius: 0.35rem !important;
-  box-shadow: none !important;
-  min-height: 1.5rem;
-  overflow: hidden;
-  transition:
-    border-color 0.15s ease,
-    background 0.15s ease;
-}
-
-:host ::ng-deep .qp-datepicker.p-datepicker .p-datepicker-input.p-inputtext {
-  flex: 1 1 auto;
-  width: 1%;
-  min-width: 0;
-  border: none !important;
-  box-shadow: none !important;
-  background: transparent !important;
-  border-radius: 0.35rem !important;
-  padding: 0.18rem 0.32rem !important;
-  font-size: 0.68rem !important;
-  line-height: 1.25 !important;
-  font-weight: 400;
-  color: var(--hms-color-text) !important;
-  min-height: 1.5rem;
-  box-sizing: border-box;
-}
-
-:host ::ng-deep .qp-datepicker .p-datepicker-input-icon-container {
-  position: absolute !important;
-  top: 50% !important;
-  inset-inline-end: 0.65rem !important;
-  margin-block-start: 0 !important;
-  transform: translateY(-50%);
-  display: inline-flex !important;
-  align-items: center;
-  justify-content: center;
-  width: auto !important;
-  height: auto !important;
-  border: none !important;
-  background: transparent !important;
-  padding: 0 !important;
-  color: var(--hms-color-text-muted) !important;
-}
-
-:host ::ng-deep .qp-datepicker .p-datepicker-input-icon {
-  color: inherit !important;
-}
-
-:host ::ng-deep .qp-datepicker:not(.p-disabled):hover {
-  background: var(--hms-color-surface) !important;
-  border-color: var(--hms-color-primary-hover) !important;
-}
-
-:host ::ng-deep .qp-datepicker:not(.p-disabled):hover .p-datepicker-input.p-inputtext {
-  color: var(--hms-color-text) !important;
-}
-
-:host ::ng-deep .qp-datepicker .p-datepicker-input.p-inputtext:enabled:focus {
-  outline: none;
-  box-shadow: none !important;
-}
-
-:host ::ng-deep .qp-datepicker.p-datepicker.p-focus:not(.p-disabled),
-:host ::ng-deep .qp-datepicker.p-inputwrapper-focus:not(.p-disabled) {
-  border-color: var(--hms-color-primary-hover) !important;
-  outline: none;
-  box-shadow: none !important;
-}
-
-.qp-actions {
-  display: flex;
-  flex-wrap: wrap;
   justify-content: flex-end;
   align-items: center;
-  gap: var(--hms-card-gap);
-  flex-shrink: 0;
-  padding: 0.75rem 1.25rem 0.875rem;
-  margin-top: 0;
-  border-top: 1px solid $qp-border-soft;
-  background: var(--hms-color-surface);
-  box-shadow: 0 -6px 16px rgba(15, 23, 42, 0.06);
-}
-
-:host ::ng-deep .qp-select {
-  width: 100%;
-}
-
-:host ::ng-deep .qp-select.p-select {
-  background: var(--hms-color-surface) !important;
-  border: 1px solid rgb(203 213 225 / 0.95) !important;
-  border-radius: 0.35rem !important;
-  min-height: 1.5rem;
-  box-shadow: none !important;
-  overflow: hidden;
-  transition:
-    border-color 0.15s ease,
-    background 0.15s ease,
-    color 0.15s ease;
-}
-
-:host ::ng-deep .qp-select.p-select:not(.p-disabled):hover {
-  background: var(--hms-color-surface) !important;
-  border-color: var(--hms-color-primary-hover) !important;
-}
-
-:host ::ng-deep .qp-select.p-select.p-focus {
-  outline: none;
-  background: var(--hms-color-surface) !important;
-  border-color: var(--hms-color-primary-hover) !important;
-  box-shadow: none !important;
-}
-
-:host ::ng-deep .qp-select.p-select:focus-within {
-  border-color: var(--hms-color-primary-hover) !important;
-  outline: none;
-  box-shadow: none !important;
-}
-
-:host ::ng-deep .qp-select .p-select-label {
-  color: var(--hms-color-text) !important;
-  font-weight: 400;
-  font-size: 0.68rem !important;
-  line-height: 1.25 !important;
-}
-
-:host ::ng-deep .qp-select.p-select:not(.p-disabled):hover .p-select-label {
-  color: var(--hms-color-text) !important;
-}
-
-:host ::ng-deep .qp-select .p-select-dropdown {
-  color: var(--hms-color-text-muted) !important;
-  width: 1.5rem;
-}
-
-:host ::ng-deep .qp-select .p-select-label,
-:host ::ng-deep .qp-select .p-select-dropdown {
-  padding-top: 0.18rem;
-  padding-bottom: 0.18rem;
-  padding-inline: 0.32rem;
-}
-
-:host ::ng-deep .qp-select .p-select-label {
-  padding-left: 0.32rem;
+  gap: 8px;
+  padding: 12px 14px;
+  border-top: 1px solid var(--hms-color-border-soft);
+  background: var(--hms-color-footer-bg);
 }

@@ -1,156 +1,205 @@
 <app-surface-panel
   class="hms-crud-surface"
   title="Patients"
-  subtitle="Register and manage patient records"
+  [subtitle]="subtitle"
 >
   <div surfacePanelActions class="hms-crud-actions">
-    <div class="flex shrink-0 flex-wrap items-center justify-end gap-2">
-      <input
-        #patientImport
-        type="file"
-        accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-        class="sr-only"
-        tabindex="-1"
-        (change)="onImportFileSelected($event)"
-      />
-      @if (menuPerms.can('clinical.patients', 'view')) {
-        <button
-          pButton
-          type="button"
-          label="Export Excel"
-          icon="pi pi-download"
-          severity="secondary"
-          [outlined]="true"
-          class="hms-toolbar-chip"
-          [loading]="exportingExcel"
-          [disabled]="exportingExcel"
-          (click)="exportExcel()"
-        ></button>
-      }
-      @if (menuPerms.can('clinical.patients', 'create')) {
-        <button
-          pButton
-          type="button"
-          label="Import Excel"
-          icon="pi pi-upload"
-          severity="secondary"
-          [outlined]="true"
-          class="hms-toolbar-chip"
-          [loading]="importingExcel"
-          [disabled]="importingExcel"
-          (click)="openImportPicker()"
-        ></button>
-        <button
-          pButton
-          type="button"
-          label="New patient"
-          icon="pi pi-plus"
-          severity="secondary"
-          class="hms-toolbar-solid"
-          (click)="openCreate()"
-        ></button>
-      }
-    </div>
+    <input
+      #patientImport
+      type="file"
+      accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+      class="sr-only"
+      tabindex="-1"
+      (change)="onImportFileSelected($event)"
+    />
+    @if (menuPerms.can('clinical.patients', 'view')) {
+      <button
+        pButton
+        type="button"
+        label="Export Excel"
+        icon="pi pi-download"
+        class="hms-toolbar-chip"
+        [loading]="exportingExcel"
+        [disabled]="exportingExcel"
+        (click)="exportExcel()"
+      ></button>
+    }
+    @if (menuPerms.can('clinical.patients', 'create') && menuPerms.can('clinical.patients', 'edit')) {
+      <button
+        pButton
+        type="button"
+        label="Import Excel"
+        icon="pi pi-upload"
+        class="hms-toolbar-chip"
+        [loading]="importingExcel"
+        [disabled]="importingExcel"
+        (click)="openImportPicker()"
+      ></button>
+      <button
+        pButton
+        type="button"
+        label="New patient"
+        icon="pi pi-plus"
+        class="hms-toolbar-solid"
+        (click)="openCreate()"
+      ></button>
+    }
   </div>
 
-  <div class="hms-crud-body-spacer" aria-hidden="true"></div>
-  <div class="hms-crud-panel-body">
-  @if (errorMessage) {
-    <p-message severity="error" [text]="errorMessage" styleClass="mb-4 w-full" />
-  }
-  <p-table
-    [showLoader]="false"
-    [value]="rows"
-    [lazy]="true"
-    [paginator]="showPaginator"
-    [alwaysShowPaginator]="false"
-    [rows]="tablePageSize"
-    [totalRecords]="totalCount"
-    [loading]="loading"
-    [rowsPerPageOptions]="[10, 20, 50]"
-    (onLazyLoad)="onLazyLoad($event)"
-    [tableStyle]="{ 'min-width': '100%' }"
-    styleClass="p-datatable-sm hms-crud-table"
-  >
-    <ng-template #header>
-      <tr>
-        <th>Number</th>
-        <th>Name</th>
-        <th>Gender</th>
-        <th>Date of birth</th>
-        <th>Status</th>
-        <th class="w-36 text-end">Actions</th>
-      </tr>
-    </ng-template>
-    <ng-template #body let-row>
-      <tr>
-        <td class="font-mono text-xs">{{ row.patientNumber }}</td>
-        <td>{{ row.firstName }} {{ row.lastName }}</td>
-        <td>{{ row.gender }}</td>
-        <td>{{ row.dateOfBirth | date: 'mediumDate' }}</td>
-        <td>
-          <p-tag
-            [value]="row.status"
-            [severity]="row.status === 'Active' ? 'success' : 'secondary'"
+  <div class="pt-stack">
+    @if (errorMessage) {
+      <p-message severity="error" [text]="errorMessage" styleClass="w-full" />
+    }
+
+    <div class="hms-table-card">
+      <div class="hms-table-toolbar">
+        <span class="hms-search">
+          <i class="pi pi-search" aria-hidden="true"></i>
+          <input
+            pInputText
+            type="text"
+            class="hms-toolbar-search"
+            [(ngModel)]="search"
+            (ngModelChange)="onSearchInput($event)"
+            placeholder="Name, MRN or phone…"
+            aria-label="Search patients"
           />
-        </td>
-        <td class="text-end">
-          @if (showLabHistory()) {
-            <button
-              pButton
-              type="button"
-              icon="pi pi-flask"
-              [text]="true"
-              severity="help"
-              class="mr-1"
-              (click)="openLabHistory(row)"
-              aria-label="Lab history"
-            ></button>
-          }
-          @if (menuPerms.can('clinical.patients', 'edit')) {
-            <button
-              pButton
-              type="button"
-              icon="pi pi-pencil"
-              [text]="true"
-              severity="secondary"
-              class="mr-1"
-              (click)="openEdit(row)"
-              aria-label="Edit"
-            ></button>
-          }
-          @if (menuPerms.can('clinical.patients', 'delete')) {
-            <button
-              pButton
-              type="button"
-              icon="pi pi-trash"
-              [text]="true"
-              severity="danger"
-              (click)="confirmDelete(row)"
-              aria-label="Delete"
-            ></button>
-          }
-        </td>
-      </tr>
-    </ng-template>
-    <ng-template #emptymessage>
-      <tr>
-        <td colspan="6" class="hms-table-empty-cell hms-table-empty-cell--crud">
-          <app-hms-crud-empty-state
-            icon="pi pi-users"
-            title="No patients yet"
-            description="Register patients to manage visits, billing, and clinical records."
-            [actionable]="canCreatePatient"
-            actionLabel="Click to add a patient"
-            (action)="openCreate()"
-          />
-        </td>
-      </tr>
-    </ng-template>
-    <ng-template pTemplate="loadingbody" let-columns>
-      <app-hms-table-loading-body [cols]="columns?.length || 6" />
-    </ng-template>
-  </p-table>
+        </span>
+        <app-hms-filter-chips
+          [chips]="statusChips"
+          [value]="statusFilter"
+          (valueChange)="setStatusFilter($event)"
+          ariaLabel="Patient status"
+        />
+        <span class="hms-toolbar-count">{{ countText }}</span>
+      </div>
+
+      <p-table
+        [showLoader]="false"
+        [value]="rows"
+        [lazy]="true"
+        [paginator]="showPaginator"
+        [alwaysShowPaginator]="false"
+        [rows]="tablePageSize"
+        [(first)]="tableFirst"
+        [totalRecords]="totalCount"
+        [loading]="loading"
+        [rowsPerPageOptions]="[10, 20, 50]"
+        (onLazyLoad)="onLazyLoad($event)"
+        [tableStyle]="{ 'min-width': '100%' }"
+        styleClass="p-datatable-sm hms-crud-table"
+      >
+        <ng-template #header>
+          <tr>
+            <th>Number</th>
+            <th>Name</th>
+            <th>Gender</th>
+            <th>Date of birth</th>
+            <th>Status</th>
+            <th class="hms-cell-actions">Actions</th>
+          </tr>
+        </ng-template>
+        <ng-template #body let-row>
+          <tr
+            class="pt-row"
+            [class.hms-row-selected]="drawerOpen && drawerPatient?.id === row.id"
+            tabindex="0"
+            [attr.aria-label]="'Open details for ' + row.firstName + ' ' + row.lastName"
+            (click)="openDetails(row)"
+            (keydown.enter)="openDetails(row)"
+          >
+            <td class="hms-cell-mono">{{ row.patientNumber }}</td>
+            <td>
+              <div class="hms-cell-primary">{{ row.firstName }} {{ row.lastName }}</div>
+              @if (row.phone) {
+                <div class="hms-cell-sub">{{ row.phone }}</div>
+              }
+            </td>
+            <td>{{ row.gender }}</td>
+            <td>
+              <div>{{ row.dateOfBirth | hmsDate }}</div>
+              @if (patientAge(row); as age) {
+                <div class="hms-cell-sub">{{ age }} yrs</div>
+              }
+            </td>
+            <td>
+              <p-tag
+                [value]="row.status"
+                [severity]="row.status === 'Active' ? 'success' : 'secondary'"
+              />
+            </td>
+            <td class="hms-cell-actions" (click)="$event.stopPropagation()" (keydown.enter)="$event.stopPropagation()">
+              @if (showLabHistory()) {
+                <button
+                  pButton
+                  type="button"
+                  icon="pi pi-wave-pulse"
+                  class="p-button-text"
+                  (click)="openLabHistory(row)"
+                  aria-label="Lab history"
+                  title="Lab history"
+                ></button>
+              }
+              @if (menuPerms.can('clinical.patients', 'edit')) {
+                <button
+                  pButton
+                  type="button"
+                  icon="pi pi-pencil"
+                  class="p-button-text"
+                  (click)="openEdit(row)"
+                  aria-label="Edit patient"
+                  title="Edit"
+                ></button>
+              }
+              @if (menuPerms.can('clinical.patients', 'delete')) {
+                <button
+                  pButton
+                  type="button"
+                  icon="pi pi-trash"
+                  class="p-button-text"
+                  (click)="confirmDelete(row)"
+                  aria-label="Delete patient"
+                  title="Delete"
+                ></button>
+              }
+            </td>
+          </tr>
+        </ng-template>
+        <ng-template #emptymessage>
+          <tr>
+            <td colspan="6" class="hms-table-empty-cell hms-table-empty-cell--crud">
+              @if (hasActiveFilter) {
+                <app-hms-crud-empty-state
+                  icon="pi pi-search"
+                  [title]="search.trim() ? 'No patients match “' + search.trim() + '”' : 'No ' + statusFilter.toLowerCase() + ' patients'"
+                  description="Check the spelling or MRN, or remove a filter. If this is a new patient, you can register them now."
+                  secondaryLabel="Clear filters"
+                  [primaryLabel]="canCreatePatient ? 'New patient' : ''"
+                  primaryIcon="pi pi-plus"
+                  (secondaryAction)="clearFilters()"
+                  (primaryAction)="openCreate()"
+                />
+              } @else {
+                <app-hms-crud-empty-state
+                  icon="pi pi-users"
+                  title="No patients yet"
+                  description="Register patients to manage visits, billing, and clinical records. You can also import a list from Excel."
+                  [secondaryLabel]="canCreatePatient && menuPerms.can('clinical.patients', 'edit') ? 'Import Excel' : ''"
+                  secondaryIcon="pi pi-upload"
+                  [primaryLabel]="canCreatePatient ? 'New patient' : ''"
+                  primaryIcon="pi pi-plus"
+                  (secondaryAction)="openImportPicker()"
+                  (primaryAction)="openCreate()"
+                />
+              }
+            </td>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="loadingbody" let-columns>
+          <app-hms-table-loading-body [cols]="6" />
+        </ng-template>
+      </p-table>
+    </div>
   </div>
 </app-surface-panel>
 
@@ -377,3 +426,202 @@
 </p-dialog>
 
 <app-patient-lab-history-dialog />
+
+<p-drawer
+  [(visible)]="drawerOpen"
+  position="right"
+  [modal]="true"
+  [blockScroll]="true"
+  styleClass="pt-drawer"
+  (onHide)="closeDetails()"
+>
+  <ng-template #header>
+    @if (drawerPatient; as p) {
+      <div class="pt-drawer-head">
+        <span class="pt-avatar" aria-hidden="true">
+          @if (p.patientPictureBase64) {
+            <img [src]="p.patientPictureBase64" alt="" />
+          } @else {
+            {{ patientInitials(p) }}
+          }
+        </span>
+        <div class="min-w-0">
+          <div class="pt-drawer-name">
+            <span class="truncate">{{ p.firstName }} {{ p.lastName }}</span>
+            <span class="hms-pill" [class.hms-pill--ok]="p.status === 'Active'" [class.hms-pill--muted]="p.status !== 'Active'">
+              {{ p.status }}
+            </span>
+          </div>
+          <div class="pt-drawer-sub hms-cell-mono">
+            {{ p.patientNumber }} · {{ p.gender }}
+            @if (patientAge(p) != null) {
+              · {{ patientAge(p) }} y
+            }
+            @if (p.bloodType) {
+              · {{ p.bloodType }}
+            }
+          </div>
+        </div>
+      </div>
+    }
+  </ng-template>
+
+  @if (drawerPatient; as p) {
+    <div class="hms-dialog-tabs pt-drawer-tabs" role="tablist" aria-label="Patient details sections">
+      <button
+        type="button"
+        role="tab"
+        class="hms-dialog-tab"
+        [attr.aria-selected]="drawerTab === 'overview'"
+        (click)="drawerTab = 'overview'"
+      >
+        Overview
+      </button>
+      <button
+        type="button"
+        role="tab"
+        class="hms-dialog-tab"
+        [attr.aria-selected]="drawerTab === 'visits'"
+        (click)="drawerTab = 'visits'"
+      >
+        Visits{{ drawerVisitsTotal != null ? ' (' + drawerVisitsTotal + ')' : '' }}
+      </button>
+    </div>
+
+    @if (drawerTab === 'overview') {
+      <dl class="pt-kv">
+        <div>
+          <dt>Phone</dt>
+          <dd>{{ p.phone || '—' }}</dd>
+        </div>
+        <div>
+          <dt>Date of birth</dt>
+          <dd>{{ p.dateOfBirth ? (p.dateOfBirth | hmsDate) : '—' }}</dd>
+        </div>
+        <div>
+          <dt>Email</dt>
+          <dd class="break-all">{{ p.email || '—' }}</dd>
+        </div>
+        <div>
+          <dt>CNIC / ID</dt>
+          <dd class="hms-cell-mono">{{ p.cnic || '—' }}</dd>
+        </div>
+        <div class="pt-kv__full">
+          <dt>Address</dt>
+          <dd>{{ patientAddress(p) || '—' }}</dd>
+        </div>
+        <div>
+          <dt>Emergency contact</dt>
+          <dd>
+            @if (p.emergencyContactName || p.emergencyContactPhone) {
+              {{ p.emergencyContactName || '—' }}
+              @if (p.emergencyContactRelation) {
+                <span class="pt-muted">({{ p.emergencyContactRelation }})</span>
+              }
+              @if (p.emergencyContactPhone) {
+                <div class="pt-muted">{{ p.emergencyContactPhone }}</div>
+              }
+            } @else {
+              —
+            }
+          </dd>
+        </div>
+        <div>
+          <dt>Insurance</dt>
+          <dd>
+            @if (p.insuranceProvider || p.insurancePolicyNumber) {
+              {{ p.insuranceProvider || '—' }}
+              @if (p.insurancePolicyNumber) {
+                <div class="pt-muted hms-cell-mono">{{ p.insurancePolicyNumber }}</div>
+              }
+            } @else {
+              —
+            }
+          </dd>
+        </div>
+        <div>
+          <dt>Registered</dt>
+          <dd>{{ p.createdAt | hmsDate }}</dd>
+        </div>
+      </dl>
+    }
+
+    @if (drawerTab === 'overview' || drawerTab === 'visits') {
+      <section class="pt-visits" aria-label="Recent visits">
+        <h3 class="pt-section-title">{{ drawerTab === 'overview' ? 'Recent visits' : 'Visits' }}</h3>
+        @if (drawerVisitsLoading) {
+          @for (i of [0, 1, 2]; track i) {
+            <div class="pt-visit">
+              <span class="hms-skeleton" style="width: 55%"></span>
+              <span class="hms-skeleton" style="width: 25%"></span>
+            </div>
+          }
+        } @else if (drawerVisits.length) {
+          @for (v of drawerTab === 'overview' ? drawerVisits.slice(0, 3) : drawerVisits; track v.visitId) {
+            <div class="pt-visit">
+              <div class="min-w-0">
+                <div class="pt-visit__title">
+                  {{ v.serviceSummary1 || 'Visit' }}
+                  @if (v.extraServiceCount > 0) {
+                    <span class="pt-muted">+{{ v.extraServiceCount }}</span>
+                  }
+                </div>
+                <div class="pt-muted">
+                  {{ v.visitDate | hmsDate }}
+                  @if (v.doctorSummary) {
+                    · {{ v.doctorSummary }}
+                  }
+                </div>
+              </div>
+              <div class="pt-visit__right">
+                <div class="pt-visit__amount">{{ v.netAmount | number: '1.0-2' }}</div>
+                @if (v.netAmount - v.receivedAmount > 0) {
+                  <span class="hms-pill hms-pill--warn">Due {{ v.netAmount - v.receivedAmount | number: '1.0-2' }}</span>
+                } @else if (v.hasCheckup) {
+                  <span class="hms-pill hms-pill--ok">Checked</span>
+                }
+              </div>
+            </div>
+          }
+          @if (drawerVisitsTotal != null && drawerVisitsTotal > drawerVisits.length && drawerTab === 'visits') {
+            <p class="pt-muted pt-visits__more">Showing latest {{ drawerVisits.length }} of {{ drawerVisitsTotal }} visits.</p>
+          }
+          @if (drawerTab === 'overview' && drawerVisits.length > 3) {
+            <button type="button" class="pt-link" (click)="drawerTab = 'visits'">View all visits</button>
+          }
+        } @else {
+          <p class="pt-muted">No visits recorded for this patient.</p>
+        }
+      </section>
+    }
+  }
+
+  <ng-template #footer>
+    @if (drawerPatient) {
+      @if (menuPerms.can('clinical.patients', 'edit')) {
+        <button pButton type="button" label="Edit" icon="pi pi-pencil" class="hms-btn-secondary" (click)="editFromDrawer()"></button>
+      }
+      @if (showLabHistory()) {
+        <button
+          pButton
+          type="button"
+          label="Lab history"
+          icon="pi pi-wave-pulse"
+          class="hms-btn-secondary"
+          (click)="labHistoryFromDrawer()"
+        ></button>
+      }
+      <span class="pt-drawer-footer-spacer"></span>
+      @if (menuPerms.can('clinical.patient-registration', 'create')) {
+      <button
+        pButton
+        type="button"
+        label="New visit"
+        icon="pi pi-plus"
+        class="hms-btn-primary"
+        (click)="newVisitFromDrawer()"
+      ></button>
+      }
+    }
+  </ng-template>
+</p-drawer>

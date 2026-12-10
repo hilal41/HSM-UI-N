@@ -5,21 +5,24 @@ import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { MessageModule } from 'primeng/message';
 import { TableModule } from 'primeng/table';
-import { TagModule } from 'primeng/tag';
 import { TextareaModule } from 'primeng/textarea';
 import { ToggleSwitchModule } from 'primeng/toggleswitch';
 import { finalize } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { ApplicationConfigurationApiService } from '../../../core/api/application-configuration-api.service';
 import type { LoginHeroImage } from '../../../core/models/api-contracts';
+import { HmsCrudEmptyStateComponent } from '../../../shared/components/hms-crud-empty-state/hms-crud-empty-state.component';
 import { HmsTableLoadingBodyComponent } from '../../../shared/components/hms-table-loading-body/hms-table-loading-body.component';
 import { SurfacePanelComponent } from '../../../shared/components/surface-panel/surface-panel.component';
 import { apiErrorMessage, showCrudPaginator } from '../../../shared/utils/crud-page.state';
 import { publicAssetUrl } from '../../../shared/utils/public-asset-url';
+import { HmsDatePipe } from '../../../shared/pipes/hms-date.pipe';
 
 @Component({
   selector: 'app-application-configuration-page',
   imports: [
+    HmsDatePipe,
+    HmsCrudEmptyStateComponent,
     FormsModule,
     SurfacePanelComponent,
     HmsTableLoadingBodyComponent,
@@ -28,10 +31,10 @@ import { publicAssetUrl } from '../../../shared/utils/public-asset-url';
     ButtonModule,
     InputTextModule,
     TextareaModule,
-    TagModule,
     ToggleSwitchModule,
   ],
   templateUrl: './application-configuration.page.html',
+  styleUrl: './application-configuration.page.scss',
 })
 export class ApplicationConfigurationPage implements OnInit {
   private readonly api = inject(ApplicationConfigurationApiService);
@@ -61,6 +64,15 @@ export class ApplicationConfigurationPage implements OnInit {
   formMaintenanceMode = false;
   formMaintenanceMessage = '';
   formAuditLogsEnabled = true;
+  settingsUpdatedAt: string | null = null;
+  /** Last saved values (aside "Status" reflects what is live, not the draft). */
+  savedAppName = '';
+  savedMaintenanceMode = false;
+  savedAuditLogsEnabled = true;
+
+  get activeImageCount(): number {
+    return this.rows.filter((r) => r.isActive).length;
+  }
 
   ngOnInit(): void {
     this.loadSettings();
@@ -81,6 +93,7 @@ export class ApplicationConfigurationPage implements OnInit {
           this.formMaintenanceMode = s.maintenanceMode;
           this.formMaintenanceMessage = s.maintenanceMessage ?? '';
           this.formAuditLogsEnabled = s.auditLogsEnabled;
+          this.captureSaved(s);
         },
         error: (err: { status?: number; error?: { message?: string } }) => {
           if (err?.status === 403) {
@@ -120,6 +133,7 @@ export class ApplicationConfigurationPage implements OnInit {
           this.formMaintenanceMode = s.maintenanceMode;
           this.formMaintenanceMessage = s.maintenanceMessage ?? '';
           this.formAuditLogsEnabled = s.auditLogsEnabled;
+          this.captureSaved(s);
           this.messages.add({
             severity: 'success',
             summary: 'Saved',
@@ -134,6 +148,13 @@ export class ApplicationConfigurationPage implements OnInit {
           });
         },
       });
+  }
+
+  private captureSaved(s: { appName?: string | null; maintenanceMode: boolean; auditLogsEnabled: boolean; updatedAt?: string | null }): void {
+    this.savedAppName = s.appName ?? '';
+    this.savedMaintenanceMode = s.maintenanceMode;
+    this.savedAuditLogsEnabled = s.auditLogsEnabled;
+    this.settingsUpdatedAt = s.updatedAt ?? null;
   }
 
   load(): void {
@@ -250,10 +271,14 @@ export class ApplicationConfigurationPage implements OnInit {
 
   confirmDelete(row: LoginHeroImage): void {
     this.confirm.confirm({
-      header: 'Remove login image',
-      message: 'Delete this image from the login carousel?',
-      icon: 'pi pi-exclamation-triangle',
+      header: 'Remove login image?',
+      message: row.altText?.trim()
+        ? `Remove <b>${row.altText.replace(/</g, '&lt;')}</b> from the login carousel? This cannot be undone.`
+        : 'Remove this image from the login carousel? This cannot be undone.',
+      icon: 'pi pi-trash',
       acceptButtonStyleClass: 'p-button-danger',
+      acceptLabel: 'Remove image',
+      rejectLabel: 'Cancel',
       accept: () => this.deleteRow(row),
     });
   }

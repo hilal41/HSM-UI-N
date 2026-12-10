@@ -1,0 +1,40 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+}
+
+/* "Hospital: All ▾" — secondary pill in the header actions. */
+:host ::ng-deep .br-hospital-filter.p-select {
+  height: 32px;
+  min-width: 11rem;
+  max-width: 18rem;
+  border-radius: 999px;
+  border: 1px solid var(--hms-color-border-input, #cbd5e1);
+  background: var(--hms-color-surface);
+  box-shadow: none;
+
+  .p-select-label {
+    padding: 0 0 0 14px;
+    display: flex;
+    align-items: center;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--hms-color-text);
+  }
+
+  .p-select-label.p-placeholder {
+    color: var(--hms-color-text);
+  }
+}
+
+.br-main-pill {
+  margin-left: 6px;
+  vertical-align: 1px;
+}
+
+.br-closure {
+  color: #b45309 !important;
+}

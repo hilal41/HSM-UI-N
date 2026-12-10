@@ -7,195 +7,285 @@
     <button
       pButton
       type="button"
-      label="New department"
+      label="Add department"
       icon="pi pi-plus"
-      severity="secondary"
       class="hms-toolbar-solid"
       (click)="openCreate()"
     ></button>
   </div>
 
-  <div class="hms-crud-body-spacer" aria-hidden="true"></div>
-  <div class="hms-crud-panel-body">
-  @if (errorMessage) {
-    <p-message severity="error" [text]="errorMessage" styleClass="mb-4 w-full" />
-  }
-  <p-table
-    [showLoader]="false"
-    [value]="rows"
-    [loading]="loading"
-    [tableStyle]="{ 'min-width': '100%' }"
-    styleClass="p-datatable-sm hms-crud-table"
-    [paginator]="showPaginator"
-    [alwaysShowPaginator]="false"
-    [rows]="10"
-    [rowsPerPageOptions]="[10, 25, 50]"
-  >
-    <ng-template #header>
-      <tr>
-        <th>Code</th>
-        <th>Name</th>
-        <th>Branch</th>
-        <th>Beds</th>
-        <th>Status</th>
-        <th class="w-40 text-end">Actions</th>
-      </tr>
-    </ng-template>
-    <ng-template #body let-row>
-      <tr>
-        <td class="font-mono text-xs">{{ row.departmentCode }}</td>
-        <td>{{ row.name }}</td>
-        <td class="text-sm text-slate-600">{{ row.branchName ?? '—' }}</td>
-        <td class="text-sm text-slate-600">{{ row.availableBeds ?? 0 }} / {{ row.totalBeds ?? 0 }}</td>
-        <td>
-          <p-tag
-            [value]="row.status"
-            [severity]="row.status === 'Active' ? 'success' : 'secondary'"
+  <div class="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
+    @if (errorMessage) {
+      <p-message severity="error" [text]="errorMessage" styleClass="w-full" />
+    }
+
+    <div class="hms-table-card">
+      <div class="hms-table-toolbar">
+        <span class="hms-search">
+          <i class="pi pi-search" aria-hidden="true"></i>
+          <input
+            pInputText
+            type="text"
+            class="hms-toolbar-search"
+            [(ngModel)]="search"
+            placeholder="Department name or code…"
+            aria-label="Search departments"
           />
-        </td>
-        <td class="text-end">
-          <button
-            pButton
-            type="button"
-            icon="pi pi-pencil"
-            [text]="true"
-            severity="secondary"
-            class="mr-1"
-            (click)="openEdit(row)"
-            aria-label="Edit"
-          ></button>
-          <button
-            pButton
-            type="button"
-            icon="pi pi-trash"
-            [text]="true"
-            severity="danger"
-            (click)="confirmDelete(row)"
-            aria-label="Delete"
-          ></button>
-        </td>
-      </tr>
-    </ng-template>
-    <ng-template #emptymessage>
-      <tr>
-        <td colspan="6" class="hms-table-empty-cell hms-table-empty-cell--crud">
-          <app-hms-crud-empty-state
-            icon="pi pi-sitemap"
-            title="No departments yet"
-            description="Create departments to organize wards, beds, and clinical teams."
-            [actionable]="true"
-            actionLabel="Click to add a department"
-            (action)="openCreate()"
-          />
-        </td>
-      </tr>
-    </ng-template>
-    <ng-template pTemplate="loadingbody" let-columns>
-      <app-hms-table-loading-body [cols]="columns?.length || 5" />
-    </ng-template>
-  </p-table>
+        </span>
+        <app-hms-filter-chips [chips]="filterChips" [(value)]="filter" ariaLabel="Department filter" />
+        <span class="hms-toolbar-count">{{ loading && !rows.length ? 'Loading…' : countText }}</span>
+      </div>
+
+      <p-table
+        [showLoader]="false"
+        [value]="filteredRows"
+        [loading]="loading"
+        [tableStyle]="{ 'min-width': '100%' }"
+        styleClass="p-datatable-sm hms-crud-table"
+        [paginator]="showPaginator"
+        [alwaysShowPaginator]="false"
+        [rows]="10"
+        [rowsPerPageOptions]="[10, 25, 50]"
+      >
+        <ng-template #header>
+          <tr>
+            <th>Code</th>
+            <th>Department</th>
+            <th>Head</th>
+            @if (doctorCountsReliable) {
+              <th class="hms-cell-num">Doctors</th>
+            }
+            <th class="hms-cell-num">Beds</th>
+            <th>Status</th>
+            <th class="hms-cell-actions">Actions</th>
+          </tr>
+        </ng-template>
+        <ng-template #body let-row>
+          <tr>
+            <td class="hms-cell-mono">{{ row.departmentCode }}</td>
+            <td>
+              <div class="hms-cell-primary">{{ row.name }}</div>
+              @if (row.description || row.branchName) {
+                <div class="hms-cell-sub">{{ row.description || row.branchName }}</div>
+              }
+            </td>
+            <td>{{ headDoctorName(row) ?? '—' }}</td>
+            @if (doctorCountsReliable) {
+              <td class="hms-cell-num">{{ doctorCount(row) }}</td>
+            }
+            <td class="hms-cell-num">
+              @if ((row.totalBeds ?? 0) > 0) {
+                {{ row.availableBeds ?? 0 }} / {{ row.totalBeds }}
+                <div class="hms-cell-sub">available</div>
+              } @else {
+                —
+              }
+            </td>
+            <td>
+              <p-tag
+                [value]="row.status"
+                [severity]="row.status === 'Active' ? 'success' : 'secondary'"
+              />
+            </td>
+            <td class="hms-cell-actions">
+              <button
+                pButton
+                type="button"
+                icon="pi pi-pencil"
+                class="p-button-text"
+                (click)="openEdit(row)"
+                aria-label="Edit department"
+                title="Edit"
+              ></button>
+              <button
+                pButton
+                type="button"
+                icon="pi pi-trash"
+                class="p-button-text"
+                (click)="confirmDelete(row)"
+                aria-label="Delete department"
+                title="Delete"
+              ></button>
+            </td>
+          </tr>
+        </ng-template>
+        <ng-template #emptymessage>
+          <tr>
+            <td [attr.colspan]="doctorCountsReliable ? 7 : 6" class="hms-table-empty-cell hms-table-empty-cell--crud">
+              @if (hasActiveFilter && rows.length) {
+                <app-hms-crud-empty-state
+                  icon="pi pi-search"
+                  [title]="search.trim() ? 'No departments match “' + search.trim() + '”' : 'No departments in this filter'"
+                  description="Check the spelling or code, or remove a filter."
+                  secondaryLabel="Clear filters"
+                  primaryLabel="Add department"
+                  primaryIcon="pi pi-plus"
+                  (secondaryAction)="clearFilters()"
+                  (primaryAction)="openCreate()"
+                />
+              } @else {
+                <app-hms-crud-empty-state
+                  icon="pi pi-sitemap"
+                  title="No departments yet"
+                  description="Create departments to organize wards, beds, and clinical teams."
+                  primaryLabel="Add department"
+                  primaryIcon="pi pi-plus"
+                  (primaryAction)="openCreate()"
+                />
+              }
+            </td>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="loadingbody" let-columns>
+          <app-hms-table-loading-body [cols]="doctorCountsReliable ? 7 : 6" />
+        </ng-template>
+      </p-table>
+    </div>
   </div>
 </app-surface-panel>
 
 <p-dialog
-  [header]="editingId == null ? 'New department' : 'Edit department'"
   [(visible)]="dialogOpen"
   [modal]="true"
-  [style]="{ width: 'min(95vw, 32rem)' }"
   [closable]="true"
   [contentStyle]="{ overflow: 'hidden', padding: '0' }"
-  styleClass="hms-crud-dialog"
+  styleClass="hms-crud-dialog hms-dialog-m"
   (onHide)="closeDialog()"
 >
+  <ng-template #header>
+    <div>
+      <span class="p-dialog-title">{{ editingId == null ? 'Add department' : 'Edit department' }}</span>
+      <p class="hms-dialog-subtitle">
+        @if (editingId == null) {
+          Clinical department with its code, head and bed capacity
+        } @else {
+          {{ formName }} · {{ formCode }}
+        }
+      </p>
+    </div>
+  </ng-template>
   <div class="hms-dialog-body">
     <div class="hms-dialog-scroll">
-      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-      <div class="flex flex-col gap-1">
-        <label class="hms-field-label hms-field-label--required" for="d-code">Code</label>
-        <input pInputText id="d-code" class="w-full" [(ngModel)]="formCode" name="dCode" />
-      </div>
-      <div class="flex flex-col gap-1">
-        <label class="hms-field-label hms-field-label--required" for="d-name">Name</label>
-        <input pInputText id="d-name" class="w-full" [(ngModel)]="formName" name="dName" />
-      </div>
-      <div class="flex flex-col gap-1 sm:col-span-2">
-        <label class="hms-field-label" for="d-head">Head doctor ID (optional)</label>
-        <p-inputNumber
-          inputId="d-head"
-          [(ngModel)]="formHeadDoctorId"
-          name="dHead"
-          [useGrouping]="false"
-          styleClass="w-full"
-          placeholder="Optional"
-        />
-      </div>
-      <div class="flex flex-col gap-1 sm:col-span-2">
-        <label class="hms-field-label" for="d-desc">Description</label>
-        <textarea
-          pTextarea
-          id="d-desc"
-          [(ngModel)]="formDescription"
-          name="dDesc"
-          rows="2"
-          class="w-full"
-        ></textarea>
-      </div>
-      <div class="flex flex-col gap-1">
-        <label class="hms-field-label" for="d-tb">Total beds</label>
-        <p-inputNumber
-          inputId="d-tb"
-          [(ngModel)]="formTotalBeds"
-          name="dTb"
-          [min]="0"
-          [useGrouping]="false"
-          styleClass="w-full"
-        />
-      </div>
-      <div class="flex flex-col gap-1">
-        <label class="hms-field-label" for="d-ab">Available</label>
-        <p-inputNumber
-          inputId="d-ab"
-          [(ngModel)]="formAvailableBeds"
-          name="dAb"
-          [min]="0"
-          [useGrouping]="false"
-          styleClass="w-full"
-        />
-      </div>
-      <div class="flex flex-col gap-1 sm:col-span-2">
-        <label class="hms-field-label" for="d-sc">Staff</label>
-        <p-inputNumber
-          inputId="d-sc"
-          [(ngModel)]="formStaffCount"
-          name="dSc"
-          [min]="0"
-          [useGrouping]="false"
-          styleClass="w-full"
-        />
-      </div>
-      <div class="flex flex-col gap-1 sm:col-span-2">
-        <label class="hms-field-label" for="d-st">Status</label>
-        <p-select
-          inputId="d-st"
-          [(ngModel)]="formStatus"
-          name="dSt"
-          [options]="statusOptions"
-          optionLabel="label"
-          optionValue="value"
-          styleClass="w-full"
-          appendTo="body"
-        />
-      </div>
+      <div class="hms-field-grid-2">
+        <div class="hms-field">
+          <label class="hms-field-label hms-field-label--required" for="d-code">Code</label>
+          <input
+            pInputText
+            id="d-code"
+            class="w-full hms-input-code"
+            [class.hms-invalid]="submitted && !formCode.trim()"
+            [(ngModel)]="formCode"
+            name="dCode"
+          />
+          @if (submitted && !formCode.trim()) {
+            <p class="hms-field-error">Code is required</p>
+          }
+        </div>
+        <div class="hms-field">
+          <label class="hms-field-label hms-field-label--required" for="d-name">Name</label>
+          <input
+            pInputText
+            id="d-name"
+            class="w-full"
+            [class.hms-invalid]="submitted && !formName.trim()"
+            [(ngModel)]="formName"
+            name="dName"
+          />
+          @if (submitted && !formName.trim()) {
+            <p class="hms-field-error">Name is required</p>
+          }
+        </div>
+        <div class="hms-field">
+          <label class="hms-field-label" for="d-head">Head doctor</label>
+          <p-select
+            inputId="d-head"
+            [(ngModel)]="formHeadDoctorId"
+            name="dHead"
+            [options]="headDoctorOptions"
+            optionLabel="label"
+            optionValue="value"
+            [filter]="true"
+            filterBy="label"
+            [showClear]="true"
+            placeholder="Optional"
+            styleClass="w-full"
+            appendTo="body"
+          />
+        </div>
+        <div class="hms-field">
+          <label class="hms-field-label" for="d-st">Status</label>
+          <p-select
+            inputId="d-st"
+            [(ngModel)]="formStatus"
+            name="dSt"
+            [options]="statusOptions"
+            optionLabel="label"
+            optionValue="value"
+            styleClass="w-full"
+            appendTo="body"
+          />
+        </div>
+        <div class="hms-field hms-span-full">
+          <label class="hms-field-label" for="d-desc">Description</label>
+          <textarea
+            pTextarea
+            id="d-desc"
+            [(ngModel)]="formDescription"
+            name="dDesc"
+            rows="2"
+            class="w-full"
+          ></textarea>
+        </div>
+        <div class="hms-field">
+          <label class="hms-field-label" for="d-tb">Total beds</label>
+          <p-inputNumber
+            inputId="d-tb"
+            [(ngModel)]="formTotalBeds"
+            name="dTb"
+            [min]="0"
+            [useGrouping]="false"
+            styleClass="w-full"
+          />
+        </div>
+        <div class="hms-field">
+          <label class="hms-field-label" for="d-ab">Available beds</label>
+          <p-inputNumber
+            inputId="d-ab"
+            [(ngModel)]="formAvailableBeds"
+            name="dAb"
+            [min]="0"
+            [useGrouping]="false"
+            styleClass="w-full"
+          />
+        </div>
+        <div class="hms-field">
+          <label class="hms-field-label" for="d-sc">Staff</label>
+          <p-inputNumber
+            inputId="d-sc"
+            [(ngModel)]="formStaffCount"
+            name="dSc"
+            [min]="0"
+            [useGrouping]="false"
+            styleClass="w-full"
+          />
+        </div>
       </div>
     </div>
     <div class="hms-dialog-footer">
-      <button pButton type="button" label="Cancel" severity="secondary" [outlined]="true" (click)="closeDialog()"></button>
+      @if (editingId != null) {
+        <button type="button" class="hms-dialog-footer-note hms-dialog-footer-note--danger" (click)="deleteFromDialog()">
+          Delete department
+        </button>
+      } @else {
+        <span class="hms-dialog-footer-note">{{ footerNote }}</span>
+      }
+      <button pButton type="button" label="Cancel" class="p-button-text" (click)="closeDialog()"></button>
       <button
         pButton
         type="button"
-        label="Save"
+        label="Save department"
         icon="pi pi-check"
-        severity="success"
+        class="hms-btn-primary"
         [loading]="saving"
         (click)="save()"
       ></button>

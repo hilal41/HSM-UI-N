@@ -50,11 +50,11 @@ import { DashboardDataService } from '../dashboard-data.service';
         flex-shrink: 0;
         width: 2.25rem;
         height: 2.25rem;
-        border-radius: 10px;
-        object-fit: contain;
+        border-radius: 50%;
+        object-fit: cover;
+        object-position: center;
         background: var(--hms-color-surface);
         border: 1px solid var(--hms-color-border);
-        padding: 0.15rem;
         box-sizing: border-box;
       }
 
@@ -161,15 +161,15 @@ import { DashboardDataService } from '../dashboard-data.service';
       }
 
       .dash-period-pill:hover {
-        color: var(--hms-color-primary-hover, #1d4ed8);
+        color: var(--hms-color-primary-hover, #1a2438);
         background: rgb(255 255 255 / 0.85);
       }
 
       .dash-period-pill--active {
-        color: var(--hms-color-primary-hover, #1d4ed8);
+        color: var(--hms-color-primary-hover, #1a2438);
         background: var(--hms-color-surface);
         border-color: var(--hms-color-primary-border);
-        box-shadow: 0 1px 2px rgb(37 99 235 / 0.08);
+        box-shadow: 0 1px 2px rgb(16 24 40 / 0.08);
       }
 
       .dash-period-pill--icon {

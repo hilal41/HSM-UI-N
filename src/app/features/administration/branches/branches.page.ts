@@ -18,6 +18,10 @@ import { MeApiService } from '../../../core/api/me-api.service';
 import type { Branch } from '../../../core/models/api-contracts';
 import { AuthSessionService } from '../../../core/services/auth-session.service';
 import { MenuPermissionService } from '../../../core/services/menu-permission.service';
+import {
+  HmsFilterChipsComponent,
+  type HmsFilterChip,
+} from '../../../shared/components/hms-filter-chips/hms-filter-chips.component';
 import { HmsCrudEmptyStateComponent } from '../../../shared/components/hms-crud-empty-state/hms-crud-empty-state.component';
 import { HmsTableLoadingBodyComponent } from '../../../shared/components/hms-table-loading-body/hms-table-loading-body.component';
 import { SurfacePanelComponent } from '../../../shared/components/surface-panel/surface-panel.component';
@@ -40,8 +44,10 @@ import { showCrudPaginator } from '../../../shared/utils/crud-page.state';
     TextareaModule,
     DatePickerModule,
     DividerModule,
+    HmsFilterChipsComponent,
   ],
   templateUrl: './branches.page.html',
+  styleUrl: './branches.page.scss',
 })
 export class BranchesPage implements OnInit {
   private readonly api = inject(BranchesApiService);
@@ -69,8 +75,54 @@ export class BranchesPage implements OnInit {
   hospitalOptions: { label: string; value: number }[] = [];
   filterHospitalId: number | null = null;
 
+  /** Toolbar search + status chip filter (client-side over the loaded list). */
+  search = '';
+  statusFilter = 'all';
+
   get hasActiveFilter(): boolean {
-    return this.isPlatformUser() && this.filterHospitalId != null;
+    return (
+      (this.isPlatformUser() && this.filterHospitalId != null) ||
+      !!this.search.trim() ||
+      this.statusFilter !== 'all'
+    );
+  }
+
+  get statusChips(): HmsFilterChip<string>[] {
+    const count = (status: string) => this.rows.filter((r) => r.status === status).length;
+    const chips: HmsFilterChip<string>[] = [{ label: 'All', value: 'all', count: this.rows.length }];
+    for (const opt of this.statusOptions) {
+      const c = count(opt.value);
+      if (c > 0 || opt.value === 'Active') chips.push({ label: opt.label, value: opt.value, count: c });
+    }
+    return chips;
+  }
+
+  get filteredRows(): Branch[] {
+    const q = this.search.trim().toLowerCase();
+    return this.rows.filter((r) => {
+      if (this.statusFilter !== 'all' && r.status !== this.statusFilter) return false;
+      if (!q) return true;
+      return [r.code, r.name, r.address ?? '', this.hospitalName(r.hospitalId) ?? '']
+        .some((v) => v.toLowerCase().includes(q));
+    });
+  }
+
+  hospitalName(hospitalId: number): string | null {
+    return this.hospitalOptions.find((o) => o.value === hospitalId)?.label ?? null;
+  }
+
+  get filterHospitalLabel(): string {
+    if (this.filterHospitalId == null) return 'All';
+    return this.hospitalName(this.filterHospitalId) ?? 'All';
+  }
+
+  clearFilters(): void {
+    this.search = '';
+    this.statusFilter = 'all';
+    if (this.isPlatformUser() && this.filterHospitalId != null) {
+      this.filterHospitalId = null;
+      this.load();
+    }
   }
 
   formHospitalId: number | null = null;
@@ -81,7 +133,7 @@ export class BranchesPage implements OnInit {
   errorMessage: string | null = null;
 
   get showPaginator(): boolean {
-    return showCrudPaginator(this.rows.length, 10);
+    return showCrudPaginator(this.filteredRows.length, 10);
   }
 
   dialogOpen = false;
@@ -297,9 +349,11 @@ export class BranchesPage implements OnInit {
       return;
     }
     this.confirm.confirm({
-      message: `Deactivate branch "${row.name}"?`,
-      header: 'Confirm',
-      icon: 'pi pi-exclamation-triangle',
+      message: `Deactivate branch <b>${this.escapeHtml(row.name)}</b>?`,
+      header: 'Deactivate branch?',
+      icon: 'pi pi-trash',
+      acceptLabel: 'Deactivate branch',
+      rejectLabel: 'Cancel',
       acceptButtonStyleClass: 'p-button-danger',
       accept: () => {
         this.api.delete(row.id).subscribe({
@@ -313,6 +367,10 @@ export class BranchesPage implements OnInit {
         });
       },
     });
+  }
+
+  private escapeHtml(value: string): string {
+    return value.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
   }
 
   statusSeverity(status: string): 'success' | 'warn' | 'secondary' {

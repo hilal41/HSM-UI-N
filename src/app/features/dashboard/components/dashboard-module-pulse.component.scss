@@ -1,0 +1,37 @@
+@import '../dashboard-stat.shared.scss';
+
+.dash-module-pulse {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hms-card-gap);
+  --dash-stat-cols: 1;
+}
+
+@media (min-width: 640px) {
+  .dash-module-pulse {
+    --dash-stat-cols: 2;
+  }
+}
+
+@media (min-width: 1100px) {
+  .dash-module-pulse {
+    --dash-stat-cols: 5;
+  }
+}
+
+.dash-module-pulse__head {
+  padding: 0 0.15rem;
+}
+
+.dash-module-pulse__title {
+  margin: 0;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--hms-color-text);
+}
+
+.dash-module-pulse__desc {
+  margin: 0.15rem 0 0;
+  font-size: 0.68rem;
+  color: var(--hms-color-text-muted);
+}

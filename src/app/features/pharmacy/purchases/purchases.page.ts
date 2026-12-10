@@ -1,33 +1,69 @@
-import { DecimalPipe } from '@angular/common';
-import { ChangeDetectorRef, Component, inject, OnDestroy, OnInit, signal } from '@angular/core';
+import { DatePipe, DecimalPipe } from '@angular/common';
+import { ChangeDetectorRef, Component, inject, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { InputTextModule } from 'primeng/inputtext';
+import { DialogModule } from 'primeng/dialog';
 import { SelectModule } from 'primeng/select';
+import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
 import { finalize } from 'rxjs';
 import { MedicinesApiService } from '../../../core/api/medicines-api.service';
 import { PharmacyApiService } from '../../../core/api/pharmacy-api.service';
 import type { Medicine, PhrmyGoodsReceipt, PhrmyPurchaseOrder, PhrmySupplier } from '../../../core/models/api-contracts';
+import { HmsCrudEmptyStateComponent } from '../../../shared/components/hms-crud-empty-state/hms-crud-empty-state.component';
+import {
+  HmsFilterChipsComponent,
+  type HmsFilterChip,
+} from '../../../shared/components/hms-filter-chips/hms-filter-chips.component';
+import { HmsTableLoadingBodyComponent } from '../../../shared/components/hms-table-loading-body/hms-table-loading-body.component';
 import { SurfacePanelComponent } from '../../../shared/components/surface-panel/surface-panel.component';
+import { AuthSessionService } from '../../../core/services/auth-session.service';
+import { branchTodayYmd } from '../../../shared/utils/branch-calendar-date.util';
+import { HmsDatePipe } from '../../../shared/pipes/hms-date.pipe';
 
 interface GrnDraftLine {
   medicineId: number;
   medicineName: string;
   batchNumber: string;
   expiryDate: string;
+  /** Quantity as typed: packs when `inPacks`, otherwise base units. */
+  qty: number;
+  /** Cost of one pack when `inPacks`, otherwise of one base unit. */
+  unitCost: number;
+  /** The storekeeper typed packs (boxes), the way the delivery note reads. */
+  inPacks: boolean;
+  /** Base units in one purchase pack, for the "= 200 tablets" hint. */
+  packSize: number;
+  purchaseUnit?: string | null;
+}
+
+/** A line of a purchase order being drafted. */
+interface PoDraftLine {
+  medicineId: number;
+  medicineName: string;
   qty: number;
   unitCost: number;
+  inPacks: boolean;
+  packSize: number;
+  purchaseUnit?: string | null;
 }
 
 @Component({
   selector: 'app-pharmacy-purchases-page',
   imports: [
+    HmsDatePipe,
+    DatePipe,
     DecimalPipe,
     FormsModule,
     SurfacePanelComponent,
+    HmsCrudEmptyStateComponent,
+    HmsFilterChipsComponent,
+    HmsTableLoadingBodyComponent,
+    DialogModule,
+    TableModule,
     ButtonModule,
     InputTextModule,
     InputNumberModule,
@@ -37,17 +73,12 @@ interface GrnDraftLine {
   templateUrl: './purchases.page.html',
   styleUrl: './purchases.page.scss',
 })
-export class PharmacyPurchasesPage implements OnInit, OnDestroy {
+export class PharmacyPurchasesPage implements OnInit {
   private readonly api = inject(PharmacyApiService);
+  private readonly session = inject(AuthSessionService);
   private readonly medicinesApi = inject(MedicinesApiService);
   private readonly messages = inject(MessageService);
   private readonly cdr = inject(ChangeDetectorRef);
-
-  private static readonly MedHints = [
-    'Search medicine here…',
-    'Type medicine name…',
-    'Find by code…',
-  ];
 
   suppliers: PhrmySupplier[] = [];
   medicines: Medicine[] = [];
@@ -60,7 +91,7 @@ export class PharmacyPurchasesPage implements OnInit, OnDestroy {
 
   saving = false;
   supplierId: number | null = null;
-  receiptDate = new Date().toISOString().slice(0, 10);
+  receiptDate = branchTodayYmd(this.session.branchTimeZone());
   invoiceNo = '';
   lineMedicineId: number | null = null;
   lineBatch = '';
@@ -68,9 +99,23 @@ export class PharmacyPurchasesPage implements OnInit, OnDestroy {
   lineQty = 1;
   lineCost = 0;
   lines: GrnDraftLine[] = [];
-  readonly medPlaceholder = signal('');
-  private hintTimer: ReturnType<typeof setTimeout> | null = null;
-  private hintPaused = false;
+  postTried = false;
+  /** Default entry mode for new lines: most deliveries arrive in packs. */
+  enterInPacks = true;
+  /** The purchase order this delivery is against, when it was started from one. */
+  againstOrder: PhrmyPurchaseOrder | null = null;
+
+  // ── Purchase order being drafted ───────────────────────────────────────────
+  orderDialogOpen = false;
+  orderSaving = false;
+  orderSupplierId: number | null = null;
+  orderDate = branchTodayYmd(this.session.branchTimeZone());
+  orderNotes = '';
+  orderLineMedicineId: number | null = null;
+  orderLineQty = 1;
+  orderLineCost = 0;
+  orderLines: PoDraftLine[] = [];
+  orderTried = false;
 
   ngOnInit(): void {
     this.api.getSuppliers({ page: 1, pageSize: 200, activeOnly: true }).subscribe({
@@ -86,79 +131,61 @@ export class PharmacyPurchasesPage implements OnInit, OnDestroy {
       },
     });
     this.loadHistory();
-    this.startMedHintAnimation();
   }
 
-  ngOnDestroy(): void {
-    this.clearHintTimer();
+  get supplierName(): string {
+    return this.suppliers.find((x) => x.id === this.supplierId)?.name ?? '';
   }
 
-  private startMedHintAnimation(): void {
-    this.clearHintTimer();
-    this.hintPaused = false;
-    this.medPlaceholder.set('');
-    this.hintTimer = setTimeout(() => this.runHintCycle(0), 2000);
+  get historyChips(): HmsFilterChip<'receipts' | 'orders'>[] {
+    return [
+      { label: 'Receipts', value: 'receipts' },
+      { label: 'Purchase orders', value: 'orders' },
+    ];
   }
 
-  private runHintCycle(index: number): void {
-    if (this.hintPaused) return;
-    const phrases = PharmacyPurchasesPage.MedHints;
-    const text = phrases[index % phrases.length];
-    this.typeHint(text, 0, () => {
-      this.hintTimer = setTimeout(() => {
-        this.deleteHint(text.length, () => {
-          this.hintTimer = setTimeout(() => this.runHintCycle(index + 1), 400);
-        });
-      }, 1800);
-    });
+  receiptTotal(row: PhrmyGoodsReceipt): number {
+    return (row.lines ?? []).reduce((sum, l) => sum + l.qty * (l.unitCost || 0), 0);
   }
 
-  private typeHint(text: string, i: number, done: () => void): void {
-    if (this.hintPaused) return;
-    this.medPlaceholder.set(text.slice(0, i));
-    if (i >= text.length) {
-      done();
-      return;
-    }
-    this.hintTimer = setTimeout(() => this.typeHint(text, i + 1, done), 42);
+  orderTotal(row: PhrmyPurchaseOrder): number {
+    return (row.lines ?? []).reduce((sum, l) => sum + l.orderedQty * (l.unitCost || 0), 0);
   }
 
-  private deleteHint(len: number, done: () => void): void {
-    if (this.hintPaused) return;
-    if (len <= 0) {
-      this.medPlaceholder.set('');
-      done();
-      return;
-    }
-    this.medPlaceholder.set(this.medPlaceholder().slice(0, -1));
-    this.hintTimer = setTimeout(() => this.deleteHint(len - 1, done), 28);
+  /** Base units in one purchase pack for a medicine. Never zero. */
+  packSizeFor(medicineId: number | null): number {
+    const med = this.medicines.find((m) => m.id === medicineId);
+    const size = med?.purchasePackSize;
+    return size && size > 0 ? size : 1;
   }
 
-  private clearHintTimer(): void {
-    if (this.hintTimer != null) {
-      clearTimeout(this.hintTimer);
-      this.hintTimer = null;
-    }
+  purchaseUnitFor(medicineId: number | null): string | null {
+    return this.medicines.find((m) => m.id === medicineId)?.purchaseUnit ?? null;
   }
 
-  private syncMedHintPause(): void {
-    const shouldPause = this.lineMedicineId != null;
-    if (shouldPause === this.hintPaused) return;
-    this.hintPaused = shouldPause;
-    if (shouldPause) {
-      this.clearHintTimer();
-      this.medPlaceholder.set('Search medicine…');
-    } else {
-      this.startMedHintAnimation();
-    }
+  /** Base units a line adds to stock — what the server will store. */
+  baseQty(line: GrnDraftLine | PoDraftLine): number {
+    return line.inPacks ? line.qty * line.packSize : line.qty;
+  }
+
+  lineValue(line: GrnDraftLine | PoDraftLine): number {
+    return line.qty * (line.unitCost || 0);
   }
 
   get linesTotal(): number {
-    return this.lines.reduce((s, l) => s + l.qty * (l.unitCost || 0), 0);
+    return this.lines.reduce((s, l) => s + this.lineValue(l), 0);
   }
 
   get linesQty(): number {
-    return this.lines.reduce((s, l) => s + l.qty, 0);
+    return this.lines.reduce((s, l) => s + this.baseQty(l), 0);
+  }
+
+  get orderLinesTotal(): number {
+    return this.orderLines.reduce((s, l) => s + this.lineValue(l), 0);
+  }
+
+  get canSaveOrder(): boolean {
+    return !!this.orderSupplierId && this.orderLines.length > 0 && !this.orderSaving;
   }
 
   get canSave(): boolean {
@@ -166,6 +193,7 @@ export class PharmacyPurchasesPage implements OnInit, OnDestroy {
   }
 
   setHistoryTab(tab: 'receipts' | 'orders'): void {
+    if (tab !== 'receipts' && tab !== 'orders') return;
     this.historyTab = tab;
     this.selectedReceipt = null;
     this.loadHistory();
@@ -210,7 +238,6 @@ export class PharmacyPurchasesPage implements OnInit, OnDestroy {
   }
 
   onMedicinePicked(): void {
-    this.syncMedHintPause();
     const med = this.medicines.find((m) => m.id === this.lineMedicineId);
     if (med?.purchasePrice != null && this.lineCost === 0) {
       this.lineCost = med.purchasePrice;
@@ -243,6 +270,9 @@ export class PharmacyPurchasesPage implements OnInit, OnDestroy {
         expiryDate: this.lineExpiry,
         qty: this.lineQty,
         unitCost: this.lineCost,
+        inPacks: this.enterInPacks && this.packSizeFor(med.id) > 1,
+        packSize: this.packSizeFor(med.id),
+        purchaseUnit: med.purchaseUnit ?? null,
       });
     }
 
@@ -251,7 +281,6 @@ export class PharmacyPurchasesPage implements OnInit, OnDestroy {
     this.lineExpiry = '';
     this.lineQty = 1;
     this.lineCost = 0;
-    this.syncMedHintPause();
   }
 
   bumpQty(index: number, delta: number): void {
@@ -266,28 +295,38 @@ export class PharmacyPurchasesPage implements OnInit, OnDestroy {
 
   clearDraft(): void {
     this.lines = [];
+    this.againstOrder = null;
     this.invoiceNo = '';
     this.lineMedicineId = null;
     this.lineBatch = '';
     this.lineExpiry = '';
     this.lineQty = 1;
     this.lineCost = 0;
-    this.syncMedHintPause();
+    this.postTried = false;
   }
 
   saveReceipt(): void {
-    if (!this.canSave || !this.supplierId) return;
+    this.postTried = true;
+    if (!this.supplierId) {
+      this.messages.add({ severity: 'warn', summary: 'Missing supplier', detail: 'Choose who delivered the goods.' });
+      return;
+    }
+    if (!this.canSave) return;
     this.saving = true;
     this.api
       .createGoodsReceipt({
         supplierId: this.supplierId,
         receiptDate: this.receiptDate,
         invoiceNo: this.invoiceNo || null,
+        purchaseOrderId: this.againstOrder?.id ?? null,
         lines: this.lines.map((l) => ({
           medicineId: l.medicineId,
           batchNumber: l.batchNumber,
           expiryDate: l.expiryDate,
-          qty: l.qty,
+          // Packs and per-pack cost go up as they were typed; the server converts once with the
+          // medicine's pack size, so the delivery note and the stock ledger cannot disagree.
+          qty: l.inPacks ? undefined : l.qty,
+          packQty: l.inPacks ? l.qty : null,
           unitCost: l.unitCost,
         })),
       })
@@ -302,7 +341,6 @@ export class PharmacyPurchasesPage implements OnInit, OnDestroy {
           this.clearDraft();
           this.historyTab = 'receipts';
           this.loadHistory();
-          this.selectedReceipt = created;
           this.cdr.markForCheck();
         },
         error: (err) =>
@@ -334,16 +372,192 @@ export class PharmacyPurchasesPage implements OnInit, OnDestroy {
     switch (status) {
       case 'Draft':
         return 'warn';
-      case 'Submitted':
-      case 'Approved':
+      case 'Ordered':
         return 'info';
+      case 'Partial':
+        return 'warn';
       case 'Received':
-      case 'Closed':
         return 'success';
       case 'Cancelled':
         return 'danger';
       default:
         return 'secondary';
     }
+  }
+
+  /** What is still outstanding on an order line, in base units. */
+  outstandingQty(line: { orderedQty: number; receivedQty?: number }): number {
+    return Math.max(0, line.orderedQty - (line.receivedQty ?? 0));
+  }
+
+  // -- Drafting a purchase order ---------------------------------------------
+
+  openOrderDialog(): void {
+    this.orderSupplierId = this.supplierId ?? null;
+    this.orderDate = branchTodayYmd(this.session.branchTimeZone());
+    this.orderNotes = '';
+    this.orderLines = [];
+    this.orderLineMedicineId = null;
+    this.orderLineQty = 1;
+    this.orderLineCost = 0;
+    this.orderTried = false;
+    this.orderDialogOpen = true;
+  }
+
+  onOrderMedicinePicked(): void {
+    const med = this.medicines.find((m) => m.id === this.orderLineMedicineId);
+    if (!med) return;
+    const packSize = this.packSizeFor(med.id);
+    const inPacks = this.enterInPacks && packSize > 1;
+    // Suggest what the shop last paid, per pack when ordering by the pack.
+    if (med.purchasePrice != null && this.orderLineCost === 0) {
+      this.orderLineCost = inPacks ? med.purchasePrice * packSize : med.purchasePrice;
+    }
+  }
+
+  addOrderLine(): void {
+    const med = this.medicines.find((m) => m.id === this.orderLineMedicineId);
+    if (!med || this.orderLineQty <= 0) {
+      this.messages.add({
+        severity: 'warn',
+        summary: 'Missing details',
+        detail: 'Choose a medicine and a quantity.',
+      });
+      return;
+    }
+    const packSize = this.packSizeFor(med.id);
+    const existing = this.orderLines.findIndex((l) => l.medicineId === med.id);
+    if (existing >= 0) {
+      this.orderLines[existing].qty += this.orderLineQty;
+      this.orderLines[existing].unitCost = this.orderLineCost;
+    } else {
+      this.orderLines.push({
+        medicineId: med.id,
+        medicineName: med.medicineName,
+        qty: this.orderLineQty,
+        unitCost: this.orderLineCost,
+        inPacks: this.enterInPacks && packSize > 1,
+        packSize,
+        purchaseUnit: med.purchaseUnit ?? null,
+      });
+    }
+    this.orderLineMedicineId = null;
+    this.orderLineQty = 1;
+    this.orderLineCost = 0;
+  }
+
+  removeOrderLine(index: number): void {
+    this.orderLines.splice(index, 1);
+  }
+
+  saveOrder(submit: boolean): void {
+    this.orderTried = true;
+    if (!this.canSaveOrder || !this.orderSupplierId) return;
+    this.orderSaving = true;
+    this.api
+      .createPurchaseOrder({
+        supplierId: this.orderSupplierId,
+        orderDate: this.orderDate,
+        notes: this.orderNotes.trim() || null,
+        lines: this.orderLines.map((l) => ({
+          medicineId: l.medicineId,
+          orderedQty: l.inPacks ? undefined : l.qty,
+          packQty: l.inPacks ? l.qty : null,
+          unitCost: l.unitCost,
+        })),
+      })
+      .subscribe({
+        next: (created) => {
+          const done = () => {
+            this.orderSaving = false;
+            this.orderDialogOpen = false;
+            this.historyTab = 'orders';
+            this.loadHistory();
+            this.cdr.markForCheck();
+          };
+          if (submit) {
+            // Draft then Ordered in one go: the shop wants it sent to the distributor now.
+            this.api.submitPurchaseOrder(created.id).subscribe({
+              next: () => {
+                this.messages.add({
+                  severity: 'success',
+                  summary: 'Order placed',
+                  detail: `${created.orderNo} sent to ${created.supplierName}.`,
+                });
+                done();
+              },
+              error: () => {
+                this.messages.add({
+                  severity: 'warn',
+                  summary: 'Saved as draft',
+                  detail: `${created.orderNo} was saved but could not be submitted.`,
+                });
+                done();
+              },
+            });
+          } else {
+            this.messages.add({ severity: 'success', summary: 'Draft saved', detail: `${created.orderNo} saved.` });
+            done();
+          }
+        },
+        error: (err) => {
+          this.orderSaving = false;
+          this.messages.add({
+            severity: 'error',
+            summary: 'Order failed',
+            detail: err?.error?.message ?? 'Could not create the purchase order.',
+          });
+        },
+      });
+  }
+
+  cancelOrder(id: number, event: Event): void {
+    event.stopPropagation();
+    this.api.cancelPurchaseOrder(id).subscribe({
+      next: () => {
+        this.messages.add({ severity: 'success', summary: 'Order cancelled', detail: 'The order was cancelled.' });
+        this.loadHistory();
+      },
+      error: (err) =>
+        this.messages.add({
+          severity: 'error',
+          summary: 'Cancel failed',
+          detail: err?.error?.message ?? 'Could not cancel the order.',
+        }),
+    });
+  }
+
+  /**
+   * Starts a goods receipt from an order: every line's outstanding quantity is loaded into the
+   * draft, so a part delivery is one edit away and the order ends up Partial rather than closed.
+   */
+  receiveAgainstOrder(order: PhrmyPurchaseOrder, event: Event): void {
+    event.stopPropagation();
+    this.againstOrder = order;
+    this.supplierId = order.supplierId;
+    this.invoiceNo = '';
+    this.lines = (order.lines ?? [])
+      .filter((l) => this.outstandingQty(l) > 0)
+      .map((l) => {
+        const packSize = l.packSize && l.packSize > 0 ? l.packSize : this.packSizeFor(l.medicineId);
+        const outstanding = this.outstandingQty(l);
+        const inPacks = packSize > 1 && outstanding % packSize === 0;
+        return {
+          medicineId: l.medicineId,
+          medicineName: l.medicineName,
+          batchNumber: '',
+          expiryDate: '',
+          qty: inPacks ? outstanding / packSize : outstanding,
+          unitCost: inPacks ? l.unitCost * packSize : l.unitCost,
+          inPacks,
+          packSize,
+          purchaseUnit: l.purchaseUnit ?? this.purchaseUnitFor(l.medicineId),
+        };
+      });
+    this.messages.add({
+      severity: 'info',
+      summary: `Receiving ${order.orderNo}`,
+      detail: 'Fill in the batch number and expiry from each pack, then post the receipt.',
+    });
   }
 }

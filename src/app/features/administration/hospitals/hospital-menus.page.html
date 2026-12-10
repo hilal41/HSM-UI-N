@@ -1,220 +1,236 @@
-<div class="hmenus">
-  @if (loadError) {
-    <div class="hmenus-error">
-      <p-message severity="error" [text]="loadError" styleClass="w-full" />
+<app-surface-panel
+  class="hms-crud-surface"
+  [title]="'Hospital menus — ' + (hospital?.name || 'Hospital')"
+  subtitle="Choose which modules and pages this hospital can access"
+>
+  <div surfacePanelActions class="hms-crud-actions">
+    @if (hospital) {
+      <a
+        pButton
+        class="hms-toolbar-chip"
+        icon="pi pi-pencil"
+        label="Edit hospital"
+        [routerLink]="['/app/admin/hospitals/edit', hospital.id]"
+      ></a>
+      @if (packageMenuItems.length > 0) {
+        <p-menu #pkgMenu [model]="packageMenuItems" [popup]="true" appendTo="body" />
+        <button
+          pButton
+          type="button"
+          label="Apply package ▾"
+          icon="pi pi-box"
+          class="hms-toolbar-chip"
+          [loading]="applyingPackageId != null"
+          [disabled]="applyingPackageId != null || saving"
+          (click)="pkgMenu.toggle($event)"
+        ></button>
+      }
       <button
         pButton
         type="button"
-        label="Back to hospitals"
-        icon="pi pi-arrow-left"
-        severity="secondary"
-        [outlined]="true"
-        (click)="cancel()"
+        label="Save menus"
+        icon="pi pi-check"
+        class="hms-toolbar-solid"
+        [loading]="saving"
+        [disabled]="saving || selectedCount() === 0"
+        (click)="save()"
       ></button>
-    </div>
-  } @else if (loading) {
-    <app-hms-block-skeleton [lines]="16" ariaLabel="Loading hospital menu licensing" />
-  } @else if (hospital) {
-    <header class="hmenus-hero">
-      <div class="hmenus-hero__main">
-        <button
-          pButton
-          type="button"
-          icon="pi pi-arrow-left"
-          severity="secondary"
-          [text]="true"
-          class="hmenus-hero__back"
-          aria-label="Back to hospitals"
-          pTooltip="Back to hospitals"
-          (click)="cancel()"
-        ></button>
-        <div class="hmenus-hero__icon" aria-hidden="true">
-          <i class="pi pi-list-check"></i>
-        </div>
-        <div class="hmenus-hero__copy">
-          <p class="hmenus-hero__eyebrow">Menu licensing</p>
-          <h1 class="hmenus-hero__title">{{ hospital.name }}</h1>
-          <p class="hmenus-hero__sub">
-            Choose which application pages this hospital may use. Roles cannot exceed this set.
-          </p>
-          <div class="hmenus-hero__meta">
-            <span class="hmenus-chip hmenus-chip--code">{{ hospital.code }}</span>
-            <p-tag [value]="hospital.status" [severity]="statusSeverity(hospital.status)" />
-            <a
-              class="hmenus-link"
-              [routerLink]="['/app/admin/hospitals/edit', hospital.id]"
-            >
-              <i class="pi pi-pencil" aria-hidden="true"></i>
-              Edit hospital
-            </a>
-          </div>
-        </div>
-      </div>
+    }
+  </div>
 
-      <div class="hmenus-hero__stats" aria-label="Selection summary">
-        <div class="hmenus-meter" aria-hidden="true">
-          <svg viewBox="0 0 36 36" class="hmenus-meter__ring">
-            <path
-              class="hmenus-meter__track"
-              d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
+  <div class="hms-crud-panel-body">
+    @if (loadError) {
+      <app-hms-state-panel
+        kind="error"
+        title="Couldn't load hospital menus"
+        [message]="loadError"
+        primaryLabel="Back to hospitals"
+        primaryIcon="pi pi-arrow-left"
+        (primaryAction)="cancel()"
+      />
+    } @else if (loading) {
+      <app-hms-block-skeleton [lines]="16" ariaLabel="Loading hospital menu licensing" />
+    } @else if (hospital) {
+      <div class="hms-table-card">
+        <div class="hms-table-toolbar">
+          <span class="hms-search">
+            <i class="pi pi-search" aria-hidden="true"></i>
+            <input
+              pInputText
+              class="hms-toolbar-search"
+              [(ngModel)]="search"
+              (ngModelChange)="onSearchChange()"
+              placeholder="Menu…"
+              aria-label="Search menus"
             />
-            <path
-              class="hmenus-meter__fill"
-              [attr.stroke-dasharray]="selectedPercent() + ', 100'"
-              d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
-            />
-          </svg>
-          <div class="hmenus-meter__label">
-            <span class="hmenus-meter__value">{{ selectedPercent() }}%</span>
-            <span class="hmenus-meter__hint">licensed</span>
-          </div>
-        </div>
-        <div class="hmenus-stat">
-          <span class="hmenus-stat__value">{{ selectedCount() }}</span>
-          <span class="hmenus-stat__label">of {{ totalRoutable() }} pages</span>
-        </div>
-        <div class="hmenus-stat">
-          <span class="hmenus-stat__value">{{ licensedGroupCount() }}</span>
-          <span class="hmenus-stat__label">of {{ totalGroups() }} modules</span>
-        </div>
-      </div>
-    </header>
-
-    <div class="hmenus-layout">
-      <aside class="hmenus-aside">
-        <section class="hmenus-panel">
-          <header class="hmenus-panel__head">
-            <h2 class="hmenus-panel__title">Quick select</h2>
-            <p class="hmenus-panel__sub">Bulk actions for this hospital</p>
-          </header>
-          <div class="hmenus-aside__actions">
-            <button
-              pButton
-              type="button"
-              label="Select all pages"
-              icon="pi pi-check-square"
-              severity="secondary"
-              [outlined]="true"
-              class="hmenus-aside__btn"
-              (click)="selectAll()"
-            ></button>
-            <button
-              pButton
-              type="button"
-              label="Clear all"
-              icon="pi pi-times"
-              severity="secondary"
-              [outlined]="true"
-              class="hmenus-aside__btn"
-              (click)="clearAll()"
-            ></button>
-          </div>
-        </section>
-
-        @if (packages.length > 0) {
-          <section class="hmenus-panel">
-            <header class="hmenus-panel__head">
-              <h2 class="hmenus-panel__title">License packages</h2>
-              <p class="hmenus-panel__sub">Apply a curated menu bundle</p>
-            </header>
-            <ul class="hmenus-packages">
-              @for (pkg of packages; track pkg.id) {
-                <li class="hmenus-package">
-                  <div class="hmenus-package__copy">
-                    <span class="hmenus-package__name">{{ pkg.name }}</span>
-                    <span class="hmenus-package__meta">{{ pkg.menuIds.length }} pages</span>
-                    @if (pkg.description) {
-                      <span class="hmenus-package__desc">{{ pkg.description }}</span>
-                    }
-                  </div>
-                  <div class="hmenus-package__btns">
-                    <button
-                      pButton
-                      type="button"
-                      label="Preview"
-                      [text]="true"
-                      class="hmenus-package__preview"
-                      pTooltip="Load into selection without saving"
-                      (click)="usePackageLocally(pkg)"
-                    ></button>
-                    <button
-                      pButton
-                      type="button"
-                      label="Apply"
-                      icon="pi pi-box"
-                      class="hmenus-package__apply"
-                      [loading]="applyingPackageId === pkg.id"
-                      [disabled]="applyingPackageId != null"
-                      (click)="applyPackage(pkg)"
-                    ></button>
-                  </div>
-                </li>
-              }
-            </ul>
-          </section>
-        }
-
-        <section class="hmenus-panel hmenus-panel--note">
-          <i class="pi pi-info-circle hmenus-note__icon" aria-hidden="true"></i>
-          <p class="hmenus-note__text">
-            Saving updates the <strong>Administrator</strong> role automatically. Custom roles keep
-            their grants but cannot exceed this license — review them under
-            <strong>Administration → Roles</strong> if needed.
-          </p>
-        </section>
-      </aside>
-
-      <main class="hmenus-main">
-        <section class="hmenus-panel hmenus-panel--picker">
-          <header class="hmenus-panel__head hmenus-panel__head--row">
-            <div>
-              <h2 class="hmenus-panel__title">Available menus</h2>
-              <p class="hmenus-panel__sub">Toggle modules or individual pages</p>
-            </div>
-            <span class="hmenus-selection-pill">
-              <i class="pi pi-check-circle" aria-hidden="true"></i>
-              {{ selectedCount() }} selected
-            </span>
-          </header>
-
-          <app-hospital-menu-picker
-            layout="page"
-            [menuTree]="menuTree"
-            [selectedMenuIds]="selectedMenuIds()"
-            [applyDefaultSelection]="false"
-            (selectedMenuIdsChange)="onSelectionChange($event)"
+          </span>
+          <app-hms-filter-chips
+            [chips]="accessChips"
+            [value]="accessFilter"
+            (valueChange)="onAccessFilter($event)"
+            ariaLabel="Filter modules by access"
           />
-        </section>
-      </main>
-    </div>
+          <button
+            pButton
+            type="button"
+            label="Enable all"
+            icon="pi pi-check-square"
+            class="hms-btn-row"
+            (click)="selectAll()"
+          ></button>
+          <button
+            pButton
+            type="button"
+            label="Disable all"
+            icon="pi pi-times"
+            class="hms-btn-row"
+            [disabled]="selectedCount() === 0"
+            (click)="clearAll()"
+          ></button>
+          <span class="hms-toolbar-count">
+            {{ modules.length }} modules · {{ selectedCount() }} of {{ totalRoutable() }} pages enabled
+          </span>
+        </div>
 
-    <footer class="hmenus-footer">
-      <div class="hmenus-footer__summary">
-        <span class="hmenus-footer__count">{{ selectedCount() }} pages</span>
-        <span class="hmenus-footer__sep" aria-hidden="true">·</span>
-        <span class="hmenus-footer__hint">Ready to license for {{ hospital.name }}</span>
+        <p-table
+          [value]="filteredModules"
+          dataKey="id"
+          [expandedRowKeys]="expandedRows"
+          [showLoader]="false"
+          styleClass="p-datatable-sm hms-crud-table hmenus-table"
+          [tableStyle]="{ 'min-width': '100%' }"
+        >
+          <ng-template #header>
+            <tr>
+              <th class="hmenus-expand-col"></th>
+              <th>Module / page</th>
+              <th>Route</th>
+              <th class="hms-cell-num">Pages</th>
+              <th>Licensed</th>
+              <th>Access</th>
+            </tr>
+          </ng-template>
+
+          <ng-template #body let-group let-expanded="expanded">
+            <tr class="hmenus-parent-row">
+              <td class="hmenus-expand-col">
+                <button
+                  pButton
+                  type="button"
+                  [pRowToggler]="group"
+                  [icon]="expanded ? 'pi pi-chevron-down' : 'pi pi-chevron-right'"
+                  [text]="true"
+                  severity="secondary"
+                  [attr.aria-label]="expanded ? 'Collapse ' + group.label : 'Expand ' + group.label"
+                  [attr.aria-expanded]="expanded"
+                ></button>
+              </td>
+              <td>
+                <div class="hms-cell-primary">{{ group.label }}</div>
+                <div class="hms-cell-sub">{{ enabledPageCount(group) }} of {{ routablePages(group).length }} pages enabled</div>
+              </td>
+              <td class="hms-cell-mono">{{ group.route || group.code }}</td>
+              <td class="hms-cell-num">{{ routablePages(group).length }}</td>
+              <td>
+                @if (licensedPageCount(group) === routablePages(group).length) {
+                  <span class="hms-pill hms-pill--ok">Yes</span>
+                } @else if (licensedPageCount(group) > 0) {
+                  <span class="hms-pill hms-pill--warn">Partial · {{ licensedPageCount(group) }}</span>
+                } @else {
+                  <span class="hms-pill hms-pill--muted">No</span>
+                }
+              </td>
+              <td>
+                <label class="hmenus-access">
+                  <p-toggleswitch
+                    [ngModel]="isModuleFull(group)"
+                    (ngModelChange)="setModuleAccess(group, $event)"
+                    [ariaLabel]="'Access to ' + group.label"
+                  />
+                  @if (isModuleFull(group)) {
+                    <span class="hms-pill hms-pill--ok">Enabled</span>
+                  } @else if (isModuleEnabled(group)) {
+                    <span class="hms-pill hms-pill--warn">Partial</span>
+                  } @else {
+                    <span class="hms-pill hms-pill--muted">Disabled</span>
+                  }
+                </label>
+              </td>
+            </tr>
+          </ng-template>
+
+          <ng-template #expansion let-group>
+            @for (page of visiblePages(group); track page.id) {
+              <tr class="hmenus-child-row">
+                <td class="hmenus-expand-col"></td>
+                <td>
+                  <span class="hmenus-child-name">
+                    <span class="hmenus-child-arrow" aria-hidden="true">↳</span>
+                    {{ page.label }}
+                  </span>
+                </td>
+                <td class="hms-cell-mono">{{ page.route }}</td>
+                <td class="hms-cell-num hms-cell-muted">—</td>
+                <td>
+                  @if (savedMenuIds.has(page.id)) {
+                    <span class="hms-pill hms-pill--ok">Yes</span>
+                  } @else {
+                    <span class="hms-pill hms-pill--muted">No</span>
+                  }
+                </td>
+                <td>
+                  <label class="hmenus-access">
+                    <p-toggleswitch
+                      [ngModel]="selectedSet().has(page.id)"
+                      (ngModelChange)="setPageAccess(page, $event)"
+                      [ariaLabel]="'Access to ' + page.label"
+                    />
+                    @if (selectedSet().has(page.id)) {
+                      <span class="hms-pill hms-pill--ok">Enabled</span>
+                    } @else {
+                      <span class="hms-pill hms-pill--muted">Disabled</span>
+                    }
+                  </label>
+                </td>
+              </tr>
+            }
+          </ng-template>
+
+          <ng-template #emptymessage>
+            <tr>
+              <td colspan="6" class="hms-table-empty-cell hms-table-empty-cell--crud">
+                @if (hasActiveFilter) {
+                  <app-hms-crud-empty-state
+                    icon="pi pi-search"
+                    [title]="search.trim() ? 'No menus match “' + search.trim() + '”' : 'No modules match this filter'"
+                    description="Try a different search or clear filters."
+                    secondaryLabel="Clear filters"
+                    secondaryIcon="pi pi-filter-slash"
+                    (secondaryAction)="clearFilters()"
+                  />
+                } @else {
+                  <app-hms-crud-empty-state
+                    icon="pi pi-th-large"
+                    title="No modules in the registry"
+                    description="Add modules and pages under Admin › Modules before licensing them to hospitals."
+                  />
+                }
+              </td>
+            </tr>
+          </ng-template>
+        </p-table>
+
+        <div class="hmenus-foot">
+          <i class="pi pi-info-circle" aria-hidden="true"></i>
+          <span>
+            <b>Licensed</b> is what this hospital has today; <b>Access</b> is your draft.
+            @if (hasUnsavedChanges) {
+              <span class="hmenus-foot__unsaved">Unsaved changes — click Save menus.</span>
+            }
+            Saving updates the Administrator role automatically; custom roles cannot exceed this license.
+          </span>
+        </div>
       </div>
-      <div class="hmenus-footer__actions">
-        <button
-          pButton
-          type="button"
-          label="Cancel"
-          severity="secondary"
-          [outlined]="true"
-          [disabled]="saving"
-          (click)="cancel()"
-        ></button>
-        <button
-          pButton
-          type="button"
-          label="Save menus"
-          icon="pi pi-check"
-          class="hmenus-footer__save"
-          [loading]="saving"
-          [disabled]="saving || selectedCount() === 0"
-          (click)="save()"
-        ></button>
-      </div>
-    </footer>
-  }
-</div>
+    }
+  </div>
+</app-surface-panel>

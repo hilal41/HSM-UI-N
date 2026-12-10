@@ -1,0 +1,19 @@
+@if (loading || cards.length > 0) {
+  <section class="dash-module-pulse" [attr.aria-label]="heading()">
+    <header class="dash-module-pulse__head">
+      <h2 class="dash-module-pulse__title">{{ heading() }}</h2>
+      <p class="dash-module-pulse__desc">Licensed modules you can access</p>
+    </header>
+    <div class="dash-stat-grid">
+      @if (loading) {
+        @for (i of [0, 1, 2, 3]; track i) {
+          <app-dashboard-stat-card [loading]="true" [delay]="i * 40 + 'ms'" />
+        }
+      } @else {
+        @for (card of cards; track card.key; let i = $index) {
+          <app-dashboard-stat-card [card]="card" [delay]="i * 40 + 'ms'" />
+        }
+      }
+    </div>
+  </section>
+}

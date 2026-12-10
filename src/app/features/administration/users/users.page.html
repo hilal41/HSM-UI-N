@@ -10,254 +10,241 @@
         type="button"
         label="New user"
         icon="pi pi-plus"
-        severity="secondary"
         class="hms-toolbar-solid"
         (click)="openCreate()"
       ></button>
     }
   </div>
 
-  <div class="hms-crud-body-spacer" aria-hidden="true"></div>
   <div class="hms-crud-panel-body">
     @if (errorMessage) {
-      <p-message severity="error" [text]="errorMessage" styleClass="mb-4 w-full" />
+      <p-message severity="error" [text]="errorMessage" styleClass="mb-2 w-full" />
     }
-    <p-table
-      [showLoader]="false"
-      [value]="rows"
-      [lazy]="true"
-      [paginator]="showPaginator"
-      [alwaysShowPaginator]="false"
-      [rows]="tablePageSize"
-      [totalRecords]="totalCount"
-      [loading]="loading"
-      [rowsPerPageOptions]="[10, 20, 50]"
-      (onLazyLoad)="onLazyLoad($event)"
-      [tableStyle]="{ 'min-width': '100%' }"
-      styleClass="p-datatable-sm hms-crud-table"
-    >
-      <ng-template #header>
-        <tr>
-          <th>Name / Username</th>
-          <th>Email</th>
-          <th>Role</th>
-          <th>Branch access</th>
-          <th>Status</th>
-          <th class="text-end">Actions</th>
-        </tr>
-      </ng-template>
-      <ng-template #body let-row>
-        <tr>
-          <td>
-            <div class="font-medium text-slate-800">
-              {{ (row.firstName || row.lastName) ? ((row.firstName ?? '') + ' ' + (row.lastName ?? '')) : '—' }}
-            </div>
-            <div class="font-mono text-[0.7rem] text-slate-400">{{ row.userName }}</div>
-          </td>
-          <td class="text-sm">{{ row.email }}</td>
-          <td>
-            @if (row.roleName) {
-              <p-tag [value]="row.roleName" severity="secondary" />
-            } @else {
-              <span class="text-slate-400">—</span>
-            }
-          </td>
-          <td>
-            @if (row.branchAccessMode === 'AssignedOnly') {
-              <p-tag value="Assigned only" severity="warn" icon="pi pi-lock" />
-            } @else if (row.hospitalId) {
-              <p-tag value="All branches" severity="info" icon="pi pi-globe" />
-            } @else {
-              <span class="text-slate-400">—</span>
-            }
-          </td>
-          <td>
-            <p-tag [value]="row.isActive ? 'Active' : 'Inactive'" [severity]="row.isActive ? 'success' : 'secondary'" />
-          </td>
-          <td class="text-end">
-            <div class="flex flex-wrap justify-end gap-1">
-              <button pButton type="button" icon="pi pi-eye" [text]="true" severity="secondary"
-                (click)="openUserDetail(row)" title="View detail" aria-label="View detail"></button>
+
+    <div class="hms-table-card">
+      <div class="hms-table-toolbar">
+        <span class="hms-search">
+          <i class="pi pi-search" aria-hidden="true"></i>
+          <input
+            pInputText
+            class="hms-toolbar-search"
+            [(ngModel)]="search"
+            placeholder="Name, email, role…"
+            aria-label="Search users on this page"
+          />
+        </span>
+        <app-hms-filter-chips
+          [chips]="statusChips"
+          [value]="statusFilter"
+          (valueChange)="onStatusFilter($event)"
+          ariaLabel="Filter users by status"
+        />
+        <span class="hms-toolbar-count">{{ countText }}</span>
+      </div>
+
+      <p-table
+        #dt
+        [showLoader]="false"
+        [value]="visibleRows"
+        [lazy]="true"
+        [paginator]="showPaginator"
+        [alwaysShowPaginator]="false"
+        [rows]="tablePageSize"
+        [totalRecords]="totalCount"
+        [loading]="loading"
+        [rowsPerPageOptions]="[10, 20, 50]"
+        (onLazyLoad)="onLazyLoad($event)"
+        [tableStyle]="{ 'min-width': '100%' }"
+        styleClass="p-datatable-sm hms-crud-table"
+      >
+        <ng-template #header>
+          <tr>
+            <th>User</th>
+            <th>Role</th>
+            <th>Branch</th>
+            <th>Last sign-in</th>
+            <th>Status</th>
+            <th class="hms-cell-actions">Actions</th>
+          </tr>
+        </ng-template>
+        <ng-template #body let-row>
+          <tr>
+            <td>
+              <div class="hms-cell-primary">{{ displayName(row) }}</div>
+              <div class="hms-cell-sub">{{ row.email }}</div>
+            </td>
+            <td>
+              @if (row.roleName) {
+                <span class="hms-pill hms-pill--info">{{ row.roleName }}</span>
+              } @else {
+                <span class="hms-cell-muted">—</span>
+              }
+            </td>
+            <td>
+              @if (row.branchAccessMode === 'AssignedOnly') {
+                <span class="hms-pill hms-pill--warn">Assigned only</span>
+              } @else if (row.hospitalId) {
+                All branches
+              } @else {
+                <span class="hms-cell-muted">—</span>
+              }
+            </td>
+            <td>
+              @if (row.lastLoginAt) {
+                {{ row.lastLoginAt | hmsDate: 'datetime' }}
+              } @else {
+                <span class="hms-cell-muted">Never</span>
+              }
+            </td>
+            <td>
+              <p-tag [value]="row.isActive ? 'Active' : 'Inactive'" [severity]="row.isActive ? 'success' : 'secondary'" />
+            </td>
+            <td class="hms-cell-actions">
               @if (menuPerms.can('admin.users', 'edit')) {
-                <button pButton type="button" icon="pi pi-pencil" [text]="true" severity="secondary"
-                  (click)="openEdit(row)" title="Edit profile" aria-label="Edit profile"></button>
-                <button pButton type="button" icon="pi pi-shield" [text]="true" severity="secondary"
-                  (click)="openRoleDialog(row)" title="Change role" aria-label="Change role"></button>
-                <button pButton type="button" icon="pi pi-building" [text]="true" severity="secondary"
-                  (click)="openDeptDialog(row)" title="Departments" aria-label="Departments"></button>
-                <button pButton type="button" icon="pi pi-sitemap" [text]="true"
-                  [severity]="row.branchAccessMode === 'AssignedOnly' ? 'warn' : 'secondary'"
-                  (click)="openBranchDialog(row)" title="Branch access" aria-label="Branch access"></button>
+                <button
+                  pButton
+                  type="button"
+                  icon="pi pi-pencil"
+                  [text]="true"
+                  severity="secondary"
+                  (click)="openEdit(row)"
+                  pTooltip="Edit user"
+                  tooltipPosition="top"
+                  aria-label="Edit user"
+                ></button>
               }
               @if (menuPerms.can('admin.users', 'delete')) {
-                <button pButton type="button" icon="pi pi-trash" [text]="true" severity="danger"
-                  (click)="confirmDelete(row)" title="Delete user" aria-label="Delete user"></button>
+                <button
+                  pButton
+                  type="button"
+                  icon="pi pi-trash"
+                  [text]="true"
+                  severity="secondary"
+                  [disabled]="!canDeleteUser(row)"
+                  (click)="confirmDelete(row)"
+                  [pTooltip]="deleteButtonTitle(row)"
+                  tooltipPosition="top"
+                  [attr.aria-label]="deleteButtonTitle(row)"
+                ></button>
               }
-            </div>
-          </td>
-        </tr>
-      </ng-template>
-      <ng-template #emptymessage>
-        <tr>
-          <td colspan="6" class="hms-table-empty-cell hms-table-empty-cell--crud">
-            <app-hms-crud-empty-state
-              icon="pi pi-user-plus"
-              title="No users yet"
-              description="Create staff accounts and assign roles, branches, and permissions."
-              [actionable]="true"
-              actionLabel="Click to add a user"
-              (action)="openCreate()"
-            />
-          </td>
-        </tr>
-      </ng-template>
-      <ng-template pTemplate="loadingbody" let-columns>
-        <app-hms-table-loading-body [cols]="columns?.length || 6" />
-      </ng-template>
-    </p-table>
+              <button
+                pButton
+                type="button"
+                icon="pi pi-ellipsis-v"
+                [text]="true"
+                severity="secondary"
+                (click)="openRowMenu($event, row)"
+                pTooltip="More actions"
+                tooltipPosition="top"
+                aria-label="More actions"
+                aria-haspopup="true"
+              ></button>
+            </td>
+          </tr>
+        </ng-template>
+        <ng-template #emptymessage>
+          <tr>
+            <td colspan="6" class="hms-table-empty-cell hms-table-empty-cell--crud">
+              @if (hasActiveFilter) {
+                <app-hms-crud-empty-state
+                  icon="pi pi-search"
+                  [title]="search.trim() ? 'No users match “' + search.trim() + '”' : 'No users match this filter'"
+                  description="Try a different search or clear filters."
+                  secondaryLabel="Clear filters"
+                  secondaryIcon="pi pi-filter-slash"
+                  (secondaryAction)="clearFilters()"
+                />
+              } @else if (menuPerms.can('admin.users', 'create')) {
+                <app-hms-crud-empty-state
+                  icon="pi pi-user-plus"
+                  title="No users yet"
+                  description="Create staff accounts and assign roles, branches, and permissions."
+                  primaryLabel="New user"
+                  primaryIcon="pi pi-plus"
+                  (primaryAction)="openCreate()"
+                />
+              } @else {
+                <app-hms-crud-empty-state
+                  icon="pi pi-user-plus"
+                  title="No users yet"
+                  description="Staff accounts will appear here once they are created."
+                />
+              }
+            </td>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="loadingbody" let-columns>
+          <app-hms-table-loading-body [cols]="columns?.length || 6" />
+        </ng-template>
+      </p-table>
+    </div>
   </div>
 </app-surface-panel>
 
-<!-- ── Create / Edit user dialog ─────────────────────────── -->
+<p-menu #rowMenu [model]="rowMenuItems" [popup]="true" appendTo="body" />
+
+<!-- Create / Edit user dialog (L) -->
 <p-dialog
-  [header]="editingId == null ? 'New user' : 'Edit user'"
   [(visible)]="dialogOpen"
   [modal]="true"
-  [style]="{ width: 'min(95vw, 38rem)' }"
-  [contentStyle]="{ overflow: 'hidden', padding: '0' }"
-  styleClass="hms-crud-dialog"
+  styleClass="hms-crud-dialog hms-dialog-l"
   (onHide)="closeDialog()"
 >
+  <ng-template #header>
+    <div class="min-w-0">
+      <span class="p-dialog-title">{{ editingId == null ? 'New user' : 'Edit user' }}</span>
+      <div class="hms-dialog-subtitle">
+        {{ editingId == null ? 'Create a staff account and choose its role and branches' : formUserName }}
+      </div>
+    </div>
+  </ng-template>
+
   <div class="hms-dialog-body">
     <div class="hms-dialog-scroll">
-      <div class="flex flex-col gap-5">
-
-        <!-- Section: Identity -->
-        <div>
-          <p class="mb-2 text-[0.7rem] font-semibold uppercase tracking-wider text-slate-400">Personal info</p>
-          <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div class="flex flex-col gap-1">
-              <label class="hms-field-label" for="u-fn">First name</label>
-              <input pInputText id="u-fn" class="w-full" [(ngModel)]="formFirstName" name="uFn" />
+      <div class="users-editor">
+        <div class="users-photo">
+          @if (formProfilePictureBase64) {
+            <img [src]="formProfilePictureBase64" alt="Profile preview" class="users-photo__img" />
+          } @else {
+            <div class="users-photo__empty">
+              <i class="pi pi-user" aria-hidden="true"></i>
+              <span>Photo<br />JPG / PNG</span>
             </div>
-            <div class="flex flex-col gap-1">
-              <label class="hms-field-label" for="u-ln">Last name</label>
-              <input pInputText id="u-ln" class="w-full" [(ngModel)]="formLastName" name="uLn" />
-            </div>
-            <div class="flex flex-col gap-1">
-              <label class="hms-field-label" for="u-ph">Phone</label>
-              <input pInputText id="u-ph" class="w-full" [(ngModel)]="formPhone" name="uPh" />
-            </div>
-            <div class="flex flex-col gap-1 sm:col-span-2">
-              <label class="hms-field-label" for="u-ad">Address</label>
-              <textarea pTextarea id="u-ad" [(ngModel)]="formAddress" name="uAd" rows="2" class="w-full"></textarea>
-            </div>
-            <div class="flex flex-col gap-1">
-              <label class="hms-field-label" for="u-jt">Job title</label>
-              <input pInputText id="u-jt" class="w-full" [(ngModel)]="formJobTitle" name="uJt" />
-            </div>
-            <div class="flex flex-col gap-1">
-              <label class="hms-field-label" for="u-emp">Employee number</label>
-              <input pInputText id="u-emp" class="w-full" [(ngModel)]="formEmployeeNumber" name="uEmp" />
-            </div>
-            <div class="flex flex-col gap-1">
-              <label class="hms-field-label" for="u-lang">Language</label>
-              <p-select
-                inputId="u-lang"
-                [(ngModel)]="formLanguage"
-                name="uLang"
-                [options]="languageOptions"
-                optionLabel="label"
-                optionValue="value"
-                placeholder="Select language"
-                styleClass="w-full"
-                appendTo="body"
-              />
-            </div>
-            <div class="flex flex-col gap-1 sm:col-span-2">
-              <label class="hms-field-label" for="u-pic">Profile picture</label>
-              <div class="flex flex-wrap items-center gap-3">
-                @if (formProfilePictureBase64) {
-                  <img
-                    [src]="formProfilePictureBase64"
-                    alt="Profile preview"
-                    class="h-14 w-14 rounded-full object-cover ring-1 ring-slate-200"
-                  />
-                } @else {
-                  <div class="flex h-14 w-14 items-center justify-center rounded-full bg-slate-100 text-slate-400 ring-1 ring-slate-200">
-                    <i class="pi pi-user" aria-hidden="true"></i>
-                  </div>
-                }
-                <div class="flex flex-wrap gap-2">
-                  <input
-                    #uPicUpload
-                    type="file"
-                    accept="image/*"
-                    class="sr-only"
-                    (change)="onProfilePictureSelected($event)"
-                  />
-                  <button
-                    pButton
-                    type="button"
-                    label="Upload"
-                    icon="pi pi-upload"
-                    severity="secondary"
-                    [outlined]="true"
-                    (click)="uPicUpload.click()"
-                  ></button>
-                  @if (formProfilePictureBase64) {
-                    <button
-                      pButton
-                      type="button"
-                      label="Clear"
-                      severity="secondary"
-                      [text]="true"
-                      (click)="clearProfilePicture()"
-                    ></button>
-                  }
-                </div>
-              </div>
-            </div>
-            @if (editingId != null) {
-              <div class="flex flex-col gap-1">
-                <label class="hms-field-label" for="u-last-login">Last login</label>
-                <input
-                  pInputText
-                  id="u-last-login"
-                  class="w-full"
-                  [value]="formLastLoginAt ? (formLastLoginAt | date: 'medium') : '—'"
-                  readonly
-                />
-              </div>
-              <div class="flex flex-col gap-1">
-                <label class="hms-field-label" for="u-last-pw">Last password change</label>
-                <input
-                  pInputText
-                  id="u-last-pw"
-                  class="w-full"
-                  [value]="formLastPasswordChangeAt ? (formLastPasswordChangeAt | date: 'medium') : '—'"
-                  readonly
-                />
-              </div>
+          }
+          <input
+            #uPicUpload
+            type="file"
+            accept="image/*"
+            class="sr-only"
+            (change)="onProfilePictureSelected($event)"
+          />
+          <div class="users-photo__btns">
+            <button
+              pButton
+              type="button"
+              label="Upload"
+              icon="pi pi-upload"
+              class="hms-btn-row"
+              (click)="uPicUpload.click()"
+            ></button>
+            @if (formProfilePictureBase64) {
+              <button pButton type="button" label="Clear" class="hms-btn-row" (click)="clearProfilePicture()"></button>
             }
           </div>
         </div>
 
-        <p-divider styleClass="my-0" />
-
-        <!-- Section: Account -->
-        <div>
-          <p class="mb-2 text-[0.7rem] font-semibold uppercase tracking-wider text-slate-400">Account</p>
-          <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div class="flex flex-col gap-1">
+        <div class="users-fields">
+          <p class="users-section">Account</p>
+          <div class="hms-field-grid-3">
+            <div class="hms-field">
               <label class="hms-field-label hms-field-label--required" for="u-un">Username</label>
               <input pInputText id="u-un" class="w-full" [(ngModel)]="formUserName" name="uUn" />
             </div>
-            <div class="flex flex-col gap-1">
+            <div class="hms-field hms-span-2">
               <label class="hms-field-label hms-field-label--required" for="u-em">Email</label>
               <input pInputText id="u-em" type="email" class="w-full" [(ngModel)]="formEmail" name="uEm" />
             </div>
-            <div class="flex flex-col gap-1 sm:col-span-2">
+            <div class="hms-field hms-span-2">
               <label class="hms-field-label" [class.hms-field-label--required]="editingId == null" for="u-pw">
                 Password
               </label>
@@ -272,24 +259,83 @@
                 [placeholder]="editingId == null ? 'Min 8 characters, at least 1 uppercase' : 'Leave blank to keep current password'"
               />
             </div>
-            <div class="flex items-center gap-3 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 sm:col-span-2">
-              <p-toggleswitch inputId="u-ac" [(ngModel)]="formIsActive" name="uAc" />
-              <div>
-                <label for="u-ac" class="cursor-pointer text-sm font-medium text-slate-700">Active account</label>
-                <p class="text-[0.7rem] text-slate-400">Inactive users cannot log in to any branch.</p>
-              </div>
+            <div class="hms-field">
+              <span class="hms-field-label">Status</span>
+              <label class="users-toggle" for="u-ac">
+                <p-toggleswitch inputId="u-ac" [(ngModel)]="formIsActive" name="uAc" />
+                <span>{{ formIsActive ? 'Active' : 'Inactive' }}</span>
+              </label>
             </div>
           </div>
-        </div>
 
-        <p-divider styleClass="my-0" />
+          <p class="users-section">Personal info</p>
+          <div class="hms-field-grid-3">
+            <div class="hms-field">
+              <label class="hms-field-label" for="u-fn">First name</label>
+              <input pInputText id="u-fn" class="w-full" [(ngModel)]="formFirstName" name="uFn" />
+            </div>
+            <div class="hms-field">
+              <label class="hms-field-label" for="u-ln">Last name</label>
+              <input pInputText id="u-ln" class="w-full" [(ngModel)]="formLastName" name="uLn" />
+            </div>
+            <div class="hms-field">
+              <label class="hms-field-label" for="u-ph">Phone</label>
+              <input pInputText id="u-ph" class="w-full" [(ngModel)]="formPhone" name="uPh" />
+            </div>
+            <div class="hms-field">
+              <label class="hms-field-label" for="u-jt">Job title</label>
+              <input pInputText id="u-jt" class="w-full" [(ngModel)]="formJobTitle" name="uJt" />
+            </div>
+            <div class="hms-field">
+              <label class="hms-field-label" for="u-emp">Employee number</label>
+              <input pInputText id="u-emp" class="w-full hms-input-code" [(ngModel)]="formEmployeeNumber" name="uEmp" />
+            </div>
+            <div class="hms-field">
+              <label class="hms-field-label" for="u-lang">Language</label>
+              <p-select
+                inputId="u-lang"
+                [(ngModel)]="formLanguage"
+                name="uLang"
+                [options]="languageOptions"
+                optionLabel="label"
+                optionValue="value"
+                placeholder="Select language"
+                styleClass="w-full"
+                appendTo="body"
+              />
+            </div>
+            <div class="hms-field hms-span-full">
+              <label class="hms-field-label" for="u-ad">Address</label>
+              <textarea pTextarea id="u-ad" [(ngModel)]="formAddress" name="uAd" rows="2" class="w-full"></textarea>
+            </div>
+            @if (editingId != null) {
+              <div class="hms-field">
+                <label class="hms-field-label" for="u-last-login">Last sign-in</label>
+                <input
+                  pInputText
+                  id="u-last-login"
+                  class="w-full"
+                  [value]="formLastLoginAt ? (formLastLoginAt | hmsDate: 'datetime') : '—'"
+                  readonly
+                />
+              </div>
+              <div class="hms-field">
+                <label class="hms-field-label" for="u-last-pw">Last password change</label>
+                <input
+                  pInputText
+                  id="u-last-pw"
+                  class="w-full"
+                  [value]="formLastPasswordChangeAt ? (formLastPasswordChangeAt | hmsDate: 'datetime') : '—'"
+                  readonly
+                />
+              </div>
+            }
+          </div>
 
-        <!-- Section: Role & Branch Access -->
-        <div>
-          <p class="mb-2 text-[0.7rem] font-semibold uppercase tracking-wider text-slate-400">Role &amp; access</p>
-          <div class="flex flex-col gap-3">
-            <div class="flex flex-col gap-1">
-              <label class="hms-field-label" for="u-rl">Role <span class="text-[0.65rem] font-normal text-slate-400">— controls which pages &amp; actions this user can perform</span></label>
+          <p class="users-section">Role &amp; access</p>
+          <div class="hms-field-grid-3">
+            <div class="hms-field hms-span-full">
+              <label class="hms-field-label" for="u-rl">Role</label>
               <p-select
                 inputId="u-rl"
                 [(ngModel)]="formRoleId"
@@ -302,423 +348,331 @@
                 styleClass="w-full"
                 appendTo="body"
               />
+              <p class="hms-field-hint">Controls which pages and actions this user can perform.</p>
             </div>
 
             @if (branchOptions.length) {
-              <div class="flex flex-col gap-2 rounded-lg border border-slate-200 bg-slate-50 p-3">
-                <p class="text-[0.7rem] font-semibold uppercase tracking-wider text-slate-500">Branch access</p>
-
-                <!-- Access mode cards -->
-                <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                  <label
-                    class="flex cursor-pointer items-start gap-2.5 rounded-lg border-2 p-3 transition-colors"
-                    [class.border-blue-500]="formBranchAccessMode === 'AllBranches'"
-                    [class.bg-blue-50]="formBranchAccessMode === 'AllBranches'"
-                    [class.border-slate-200]="formBranchAccessMode !== 'AllBranches'"
-                    [class.bg-white]="formBranchAccessMode !== 'AllBranches'"
-                  >
-                    <input type="radio" name="branchMode" value="AllBranches" [(ngModel)]="formBranchAccessMode" class="mt-0.5 accent-blue-600" />
-                    <div>
-                      <p class="text-xs font-semibold text-slate-700">All branches</p>
-                      <p class="text-[0.68rem] text-slate-500">Can access every active branch in the hospital</p>
-                    </div>
+              <div class="hms-field hms-span-full">
+                <span class="hms-field-label">Branch access</span>
+                <div class="users-mode">
+                  <label class="users-mode__opt" [class.users-mode__opt--on]="formBranchAccessMode === 'AllBranches'">
+                    <input type="radio" name="branchMode" value="AllBranches" [(ngModel)]="formBranchAccessMode" />
+                    <span>
+                      <b>All branches</b>
+                      <small>Can access every active branch in the hospital</small>
+                    </span>
                   </label>
-                  <label
-                    class="flex cursor-pointer items-start gap-2.5 rounded-lg border-2 p-3 transition-colors"
-                    [class.border-orange-400]="formBranchAccessMode === 'AssignedOnly'"
-                    [class.bg-orange-50]="formBranchAccessMode === 'AssignedOnly'"
-                    [class.border-slate-200]="formBranchAccessMode !== 'AssignedOnly'"
-                    [class.bg-white]="formBranchAccessMode !== 'AssignedOnly'"
-                  >
-                    <input type="radio" name="branchMode" value="AssignedOnly" [(ngModel)]="formBranchAccessMode" class="mt-0.5 accent-orange-500" />
-                    <div>
-                      <p class="text-xs font-semibold text-slate-700">Assigned only</p>
-                      <p class="text-[0.68rem] text-slate-500">Restricted to the branches you select below</p>
-                    </div>
+                  <label class="users-mode__opt" [class.users-mode__opt--on]="formBranchAccessMode === 'AssignedOnly'">
+                    <input type="radio" name="branchMode" value="AssignedOnly" [(ngModel)]="formBranchAccessMode" />
+                    <span>
+                      <b>Assigned only</b>
+                      <small>Restricted to the branches you select</small>
+                    </span>
                   </label>
                 </div>
+              </div>
 
-                @if (editingId == null) {
-                  <div class="flex flex-col gap-1">
-                    <label class="hms-field-label" for="u-create-branches">
-                      Assign branches
-                      @if (formBranchAccessMode === 'AssignedOnly') {
-                        <span class="text-orange-500"> *</span>
-                      }
-                    </label>
-                    <p-multiselect
-                      inputId="u-create-branches"
-                      [(ngModel)]="formCreateBranchIds"
-                      name="uCreateBranches"
-                      [options]="branchOptions"
+              @if (editingId == null) {
+                <div class="hms-field hms-span-2">
+                  <label
+                    class="hms-field-label"
+                    [class.hms-field-label--required]="formBranchAccessMode === 'AssignedOnly'"
+                    for="u-create-branches"
+                  >Assign branches</label>
+                  <p-multiselect
+                    inputId="u-create-branches"
+                    [(ngModel)]="formCreateBranchIds"
+                    name="uCreateBranches"
+                    [options]="branchOptions"
+                    optionLabel="label"
+                    optionValue="value"
+                    display="chip"
+                    [placeholder]="formBranchAccessMode === 'AssignedOnly' ? 'Select branches (required)' : 'Optional — leave empty for all branches'"
+                    styleClass="w-full"
+                    appendTo="body"
+                  />
+                </div>
+                @if (formCreateBranchIds.length > 1) {
+                  <div class="hms-field">
+                    <label class="hms-field-label" for="u-create-default-branch">Default branch</label>
+                    <p-select
+                      inputId="u-create-default-branch"
+                      [(ngModel)]="formCreateDefaultBranchId"
+                      name="uCreateDefaultBranch"
+                      [options]="filteredCreateDefaultBranchOptions"
                       optionLabel="label"
                       optionValue="value"
-                      display="chip"
-                      [placeholder]="formBranchAccessMode === 'AssignedOnly' ? 'Select branches (required)' : 'Optional — leave empty for all branches'"
+                      placeholder="Select default"
                       styleClass="w-full"
                       appendTo="body"
                     />
                   </div>
-                  @if (formCreateBranchIds.length > 1) {
-                    <div class="flex flex-col gap-1">
-                      <label class="hms-field-label" for="u-create-default-branch">Default branch <span class="text-[0.65rem] font-normal text-slate-400">— opened automatically at login</span></label>
-                      <p-select
-                        inputId="u-create-default-branch"
-                        [(ngModel)]="formCreateDefaultBranchId"
-                        name="uCreateDefaultBranch"
-                        [options]="filteredCreateDefaultBranchOptions"
-                        optionLabel="label"
-                        optionValue="value"
-                        placeholder="Select default"
-                        styleClass="w-full"
-                        appendTo="body"
-                      />
-                    </div>
-                  }
-                } @else {
-                  <p class="text-[0.68rem] text-slate-400">
-                    <i class="pi pi-info-circle mr-1"></i>
-                    To change branch assignments after creating, use the
-                    <b>Branch access</b> button (<i class="pi pi-sitemap"></i>) on the user row.
-                  </p>
                 }
-              </div>
+              } @else {
+                <p class="hms-field-hint hms-span-full">
+                  To change branch assignments, use <b>Branch access</b> from the row’s ⋮ menu.
+                </p>
+              }
             }
           </div>
         </div>
-
       </div>
     </div>
-    <div class="hms-dialog-footer">
-      <button pButton type="button" label="Cancel" severity="secondary" [outlined]="true" (click)="closeDialog()"></button>
-      <button pButton type="button" label="Save user" icon="pi pi-check" severity="success" [loading]="saving" (click)="saveUser()"></button>
-    </div>
   </div>
+
+  <ng-template #footer>
+    <span class="hms-dialog-footer-note">* Required</span>
+    <button pButton type="button" label="Cancel" [text]="true" (click)="closeDialog()"></button>
+    <button
+      pButton
+      type="button"
+      [label]="editingId == null ? 'Create user' : 'Save user'"
+      icon="pi pi-check"
+      [loading]="saving"
+      (click)="saveUser()"
+    ></button>
+  </ng-template>
 </p-dialog>
 
-<!-- ── Assign role dialog ─────────────────────────────────── -->
-<p-dialog
-  header="Change role"
-  [(visible)]="roleDialogOpen"
-  [modal]="true"
-  [style]="{ width: 'min(95vw, 26rem)' }"
-  [contentStyle]="{ overflow: 'hidden', padding: '0' }"
-  styleClass="hms-crud-dialog"
->
+<!-- Assign role dialog (S) -->
+<p-dialog [(visible)]="roleDialogOpen" [modal]="true" styleClass="hms-crud-dialog hms-dialog-s">
+  <ng-template #header>
+    <div class="min-w-0">
+      <span class="p-dialog-title">Change role</span>
+      <div class="hms-dialog-subtitle">Controls which pages and actions this user can see</div>
+    </div>
+  </ng-template>
   <div class="hms-dialog-body">
     <div class="hms-dialog-scroll">
-      <div class="flex flex-col gap-3">
-        <p class="text-sm text-slate-500">The role controls which pages and actions this user can see. Choose carefully — it affects all their branches.</p>
-        <div class="flex flex-col gap-1">
-          <label class="hms-field-label hms-field-label--required" for="ar-rl">Role</label>
-          <p-select
-            inputId="ar-rl"
-            [(ngModel)]="assignRoleId"
-            name="arRl"
-            [options]="roleOptions"
-            optionLabel="label"
-            optionValue="value"
-            placeholder="Select role"
-            styleClass="w-full"
-            appendTo="body"
-          />
+      <div class="hms-field">
+        <label class="hms-field-label hms-field-label--required" for="ar-rl">Role</label>
+        <p-select
+          inputId="ar-rl"
+          [(ngModel)]="assignRoleId"
+          name="arRl"
+          [options]="roleOptions"
+          optionLabel="label"
+          optionValue="value"
+          placeholder="Select role"
+          styleClass="w-full"
+          appendTo="body"
+        />
+        <p class="hms-field-hint">The role applies across all of the user’s branches.</p>
+      </div>
+    </div>
+  </div>
+  <ng-template #footer>
+    <button pButton type="button" label="Cancel" [text]="true" (click)="roleDialogOpen = false"></button>
+    <button pButton type="button" label="Save role" icon="pi pi-check" [loading]="saving" (click)="saveRole()"></button>
+  </ng-template>
+</p-dialog>
+
+<!-- Departments dialog (S) -->
+<p-dialog [(visible)]="deptDialogOpen" [modal]="true" styleClass="hms-crud-dialog hms-dialog-s">
+  <ng-template #header>
+    <div class="min-w-0">
+      <span class="p-dialog-title">User departments</span>
+      <div class="hms-dialog-subtitle">Further scope what this user sees within their branches</div>
+    </div>
+  </ng-template>
+  <div class="hms-dialog-body">
+    <div class="hms-dialog-scroll">
+      <div class="hms-field">
+        <label class="hms-field-label" for="u-depts">Departments</label>
+        <p-multiselect
+          inputId="u-depts"
+          [(ngModel)]="selectedDeptIds"
+          name="uDepts"
+          [options]="departmentOptions"
+          optionLabel="label"
+          optionValue="value"
+          display="chip"
+          placeholder="Select departments"
+          styleClass="w-full"
+          appendTo="body"
+        />
+      </div>
+    </div>
+  </div>
+  <ng-template #footer>
+    <button pButton type="button" label="Cancel" [text]="true" (click)="deptDialogOpen = false"></button>
+    <button pButton type="button" label="Save departments" icon="pi pi-check" [loading]="saving" (click)="saveDepartments()"></button>
+  </ng-template>
+</p-dialog>
+
+<!-- Branch access dialog (M) -->
+<p-dialog [(visible)]="branchDialogOpen" [modal]="true" styleClass="hms-crud-dialog hms-dialog-m">
+  <ng-template #header>
+    <div class="min-w-0">
+      <span class="p-dialog-title">Branch access</span>
+      <div class="hms-dialog-subtitle">Choose where this user can work</div>
+    </div>
+  </ng-template>
+  <div class="hms-dialog-body">
+    <div class="hms-dialog-scroll">
+      <div class="hms-field-grid-2">
+        <div class="hms-field hms-span-full">
+          <span class="hms-field-label">Access mode</span>
+          <div class="users-mode">
+            <label class="users-mode__opt" [class.users-mode__opt--on]="dialogBranchAccessMode === 'AllBranches'">
+              <input type="radio" name="dlgBranchMode" value="AllBranches" [(ngModel)]="dialogBranchAccessMode" />
+              <span>
+                <b>All branches</b>
+                <small>Can access every active branch — no restrictions</small>
+              </span>
+            </label>
+            <label class="users-mode__opt" [class.users-mode__opt--on]="dialogBranchAccessMode === 'AssignedOnly'">
+              <input type="radio" name="dlgBranchMode" value="AssignedOnly" [(ngModel)]="dialogBranchAccessMode" />
+              <span>
+                <b>Assigned only</b>
+                <small>Restricted to the specific branches listed below</small>
+              </span>
+            </label>
+          </div>
         </div>
-      </div>
-    </div>
-    <div class="hms-dialog-footer">
-      <button pButton type="button" label="Cancel" severity="secondary" [outlined]="true" (click)="roleDialogOpen = false"></button>
-      <button pButton type="button" label="Save" icon="pi pi-check" severity="success" [loading]="saving" (click)="saveRole()"></button>
-    </div>
-  </div>
-</p-dialog>
 
-<!-- ── Departments dialog ─────────────────────────────────── -->
-<p-dialog
-  header="User departments"
-  [(visible)]="deptDialogOpen"
-  [modal]="true"
-  [style]="{ width: 'min(95vw, 28rem)' }"
-  [contentStyle]="{ overflow: 'hidden', padding: '0' }"
-  styleClass="hms-crud-dialog"
->
-  <div class="hms-dialog-body">
-    <div class="hms-dialog-scroll">
-      <div class="flex flex-col gap-3">
-        <p class="text-sm text-slate-500">Departments further scope what this user sees within their assigned branches.</p>
-        <div class="flex flex-col gap-1">
-          <label class="hms-field-label" for="u-depts">Departments</label>
+        <div class="hms-field hms-span-full">
+          <label
+            class="hms-field-label"
+            [class.hms-field-label--required]="dialogBranchAccessMode === 'AssignedOnly'"
+            for="u-branches"
+          >Branch assignments</label>
           <p-multiselect
-            inputId="u-depts"
-            [(ngModel)]="selectedDeptIds"
-            name="uDepts"
-            [options]="departmentOptions"
+            inputId="u-branches"
+            [(ngModel)]="selectedBranchIds"
+            name="uBranches"
+            [options]="branchOptions"
             optionLabel="label"
             optionValue="value"
             display="chip"
-            placeholder="Select departments"
+            [placeholder]="dialogBranchAccessMode === 'AssignedOnly' ? 'Select branches this user can access' : 'Optional — leave empty for all branches'"
             styleClass="w-full"
             appendTo="body"
           />
         </div>
-      </div>
-    </div>
-    <div class="hms-dialog-footer">
-      <button pButton type="button" label="Cancel" severity="secondary" [outlined]="true" (click)="deptDialogOpen = false"></button>
-      <button pButton type="button" label="Save" icon="pi pi-check" severity="success" [loading]="saving" (click)="saveDepartments()"></button>
-    </div>
-  </div>
-</p-dialog>
-
-<!-- ── Branch access dialog ───────────────────────────────── -->
-<p-dialog
-  header="Branch access"
-  [(visible)]="branchDialogOpen"
-  [modal]="true"
-  [style]="{ width: 'min(95vw, 32rem)' }"
-  [contentStyle]="{ overflow: 'hidden', padding: '0' }"
-  styleClass="hms-crud-dialog"
->
-  <div class="hms-dialog-body">
-    <div class="hms-dialog-scroll">
-      <div class="flex flex-col gap-4">
-
-        <!-- Access mode cards -->
-        <div>
-          <p class="mb-2 text-[0.7rem] font-semibold uppercase tracking-wider text-slate-400">Access mode</p>
-          <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            <label
-              class="flex cursor-pointer items-start gap-2.5 rounded-lg border-2 p-3 transition-colors"
-              [class.border-blue-500]="dialogBranchAccessMode === 'AllBranches'"
-              [class.bg-blue-50]="dialogBranchAccessMode === 'AllBranches'"
-              [class.border-slate-200]="dialogBranchAccessMode !== 'AllBranches'"
-              [class.bg-white]="dialogBranchAccessMode !== 'AllBranches'"
-            >
-              <input type="radio" name="dlgBranchMode" value="AllBranches" [(ngModel)]="dialogBranchAccessMode" class="mt-0.5 accent-blue-600" />
-              <div>
-                <p class="text-xs font-semibold text-slate-700">All branches</p>
-                <p class="text-[0.68rem] text-slate-500">Can access every active branch — no restrictions</p>
-              </div>
-            </label>
-            <label
-              class="flex cursor-pointer items-start gap-2.5 rounded-lg border-2 p-3 transition-colors"
-              [class.border-orange-400]="dialogBranchAccessMode === 'AssignedOnly'"
-              [class.bg-orange-50]="dialogBranchAccessMode === 'AssignedOnly'"
-              [class.border-slate-200]="dialogBranchAccessMode !== 'AssignedOnly'"
-              [class.bg-white]="dialogBranchAccessMode !== 'AssignedOnly'"
-            >
-              <input type="radio" name="dlgBranchMode" value="AssignedOnly" [(ngModel)]="dialogBranchAccessMode" class="mt-0.5 accent-orange-500" />
-              <div>
-                <p class="text-xs font-semibold text-slate-700">Assigned only</p>
-                <p class="text-[0.68rem] text-slate-500">Restricted to the specific branches listed below</p>
-              </div>
-            </label>
-          </div>
-        </div>
-
-        <p-divider styleClass="my-0" />
-
-        <!-- Branch assignments -->
-        <div>
-          <p class="mb-2 text-[0.7rem] font-semibold uppercase tracking-wider text-slate-400">
-            Branch assignments
-            @if (dialogBranchAccessMode === 'AllBranches') {
-              <span class="ml-1 font-normal normal-case text-slate-400">(optional when mode is All branches)</span>
-            } @else {
-              <span class="ml-1 font-normal normal-case text-orange-500">required for Assigned only mode</span>
-            }
-          </p>
-          <div class="flex flex-col gap-3">
-            <p-multiselect
-              [(ngModel)]="selectedBranchIds"
-              name="uBranches"
-              [options]="branchOptions"
+        @if (selectedBranchIds.length > 1) {
+          <div class="hms-field">
+            <label class="hms-field-label" for="u-default-branch">Default branch</label>
+            <p-select
+              inputId="u-default-branch"
+              [(ngModel)]="defaultBranchId"
+              name="uDefaultBranch"
+              [options]="filteredDefaultBranchOptions"
               optionLabel="label"
               optionValue="value"
-              display="chip"
-              [placeholder]="dialogBranchAccessMode === 'AssignedOnly' ? 'Select branches this user can access' : 'Optional — leave empty for all branches'"
+              placeholder="Select default"
               styleClass="w-full"
               appendTo="body"
             />
-            @if (selectedBranchIds.length > 1) {
-              <div class="flex flex-col gap-1">
-                <label class="hms-field-label" for="u-default-branch">Default branch <span class="text-[0.65rem] font-normal text-slate-400">— opened automatically at login when user has multiple branches</span></label>
-                <p-select
-                  inputId="u-default-branch"
-                  [(ngModel)]="defaultBranchId"
-                  name="uDefaultBranch"
-                  [options]="filteredDefaultBranchOptions"
-                  optionLabel="label"
-                  optionValue="value"
-                  placeholder="Select default"
-                  styleClass="w-full"
-                  appendTo="body"
-                />
-              </div>
-            }
-            @if (dialogBranchAccessMode === 'AssignedOnly' && selectedBranchIds.length === 0) {
-              <p-message
-                severity="warn"
-                text="No branches assigned. With 'Assigned only' mode, this user will have no access until you assign at least one branch."
-                styleClass="w-full"
-              />
-            }
+            <p class="hms-field-hint">Opened automatically at sign-in.</p>
           </div>
-        </div>
-
+        }
+        @if (dialogBranchAccessMode === 'AssignedOnly' && selectedBranchIds.length === 0) {
+          <div class="hms-callout-warn hms-span-full">
+            No branches assigned. With “Assigned only” mode this user will have no access until you assign at least one branch.
+          </div>
+        }
       </div>
     </div>
-    <div class="hms-dialog-footer">
-      <button pButton type="button" label="Cancel" severity="secondary" [outlined]="true" (click)="branchDialogOpen = false"></button>
-      <button pButton type="button" label="Save access" icon="pi pi-check" severity="success" [loading]="saving" (click)="saveBranches()"></button>
-    </div>
   </div>
+  <ng-template #footer>
+    <button pButton type="button" label="Cancel" [text]="true" (click)="branchDialogOpen = false"></button>
+    <button pButton type="button" label="Save access" icon="pi pi-check" [loading]="saving" (click)="saveBranches()"></button>
+  </ng-template>
 </p-dialog>
 
-<!-- ── User detail dialog ─────────────────────────────────── -->
+<!-- User detail dialog (M) -->
 <p-dialog
-  header="User detail"
   [(visible)]="detailDialogOpen"
   [modal]="true"
-  [style]="{ width: 'min(95vw, 38rem)' }"
-  [contentStyle]="{ overflow: 'hidden', padding: '0' }"
-  styleClass="hms-crud-dialog"
+  styleClass="hms-crud-dialog hms-dialog-m"
   (onHide)="closeUserDetail()"
 >
+  <ng-template #header>
+    <div class="min-w-0">
+      <span class="p-dialog-title">User detail</span>
+      @if (userDetail) {
+        <div class="hms-dialog-subtitle">{{ userDetail.userName }} · {{ userDetail.email }}</div>
+      }
+    </div>
+  </ng-template>
   <div class="hms-dialog-body">
     <div class="hms-dialog-scroll">
       @if (detailLoading) {
         <app-hms-block-skeleton [lines]="12" ariaLabel="Loading user detail" />
       } @else if (userDetail) {
-        <div class="flex flex-col gap-5 text-sm">
-
-          <!-- Identity -->
-          <div>
-            <p class="mb-2 text-[0.7rem] font-semibold uppercase tracking-wider text-slate-400">Personal info</p>
-            <div class="grid grid-cols-2 gap-3">
-              <div>
-                <span class="text-xs font-medium text-slate-500">First name</span>
-                <p class="text-slate-800">{{ userDetail.firstName ?? '—' }}</p>
-              </div>
-              <div>
-                <span class="text-xs font-medium text-slate-500">Last name</span>
-                <p class="text-slate-800">{{ userDetail.lastName ?? '—' }}</p>
-              </div>
-              <div>
-                <span class="text-xs font-medium text-slate-500">Phone</span>
-                <p class="text-slate-800">{{ userDetail.phone ?? '—' }}</p>
-              </div>
-              <div class="col-span-2">
-                <span class="text-xs font-medium text-slate-500">Address</span>
-                <p class="text-slate-600">{{ userDetail.address ?? '—' }}</p>
-              </div>
-            </div>
+        <div class="users-detail">
+          <div class="hms-kv-row"><span>Name</span><span>{{ displayName(userDetail) }}</span></div>
+          <div class="hms-kv-row"><span>Username</span><span class="hms-cell-mono">{{ userDetail.userName }}</span></div>
+          <div class="hms-kv-row"><span>Email</span><span>{{ userDetail.email }}</span></div>
+          <div class="hms-kv-row"><span>Phone</span><span>{{ userDetail.phone ?? '—' }}</span></div>
+          <div class="hms-kv-row"><span>Address</span><span>{{ userDetail.address ?? '—' }}</span></div>
+          <div class="hms-kv-row">
+            <span>Status</span>
+            <span><p-tag [value]="userDetail.isActive ? 'Active' : 'Inactive'" [severity]="userDetail.isActive ? 'success' : 'secondary'" /></span>
           </div>
-
-          <p-divider styleClass="my-0" />
-
-          <!-- Account -->
-          <div>
-            <p class="mb-2 text-[0.7rem] font-semibold uppercase tracking-wider text-slate-400">Account</p>
-            <div class="grid grid-cols-2 gap-3">
-              <div>
-                <span class="text-xs font-medium text-slate-500">Username</span>
-                <p class="font-mono text-slate-800">{{ userDetail.userName }}</p>
-              </div>
-              <div class="col-span-2">
-                <span class="text-xs font-medium text-slate-500">Email</span>
-                <p class="text-slate-800">{{ userDetail.email }}</p>
-              </div>
-              <div>
-                <span class="text-xs font-medium text-slate-500">Status</span>
-                <div class="mt-0.5">
-                  <p-tag [value]="userDetail.isActive ? 'Active' : 'Inactive'" [severity]="userDetail.isActive ? 'success' : 'secondary'" />
-                </div>
-              </div>
-              <div>
-                <span class="text-xs font-medium text-slate-500">Role</span>
-                <div class="mt-0.5">
-                  @if (userDetail.roleName) {
-                    <p-tag [value]="userDetail.roleName" severity="secondary" />
-                  } @else {
-                    <span class="text-slate-400">No role assigned</span>
-                  }
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <p-divider styleClass="my-0" />
-
-          <!-- Branch access -->
-          <div>
-            <p class="mb-2 text-[0.7rem] font-semibold uppercase tracking-wider text-slate-400">Branch access</p>
-            <div class="flex flex-col gap-3">
-              <div class="flex items-center gap-2">
-                <span class="text-xs font-medium text-slate-500">Access mode:</span>
-                @if (userDetail.branchAccessMode === 'AssignedOnly') {
-                  <p-tag value="Assigned only" severity="warn" icon="pi pi-lock" />
-                  <span class="text-[0.68rem] text-slate-400">— can only access explicitly assigned branches</span>
-                } @else {
-                  <p-tag value="All branches" severity="info" icon="pi pi-globe" />
-                  <span class="text-[0.68rem] text-slate-400">— can access every active branch</span>
-                }
-              </div>
-              @if (userDetail.branches?.length) {
-                <div>
-                  <span class="mb-1.5 block text-xs font-medium text-slate-500">Assigned branches</span>
-                  <div class="flex flex-wrap gap-2">
-                    @for (b of userDetail.branches; track b.id) {
-                      <div class="flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-0.5 text-xs text-slate-700">
-                        @if (b.isMain) { <i class="pi pi-star-fill text-[0.6rem] text-blue-400"></i> }
-                        @if (b.isDefault) { <i class="pi pi-home text-[0.6rem] text-green-500"></i> }
-                        {{ b.name }}
-                        @if (b.isDefault) { <span class="text-[0.6rem] text-green-500">(default)</span> }
-                      </div>
-                    }
-                  </div>
-                </div>
+          <div class="hms-kv-row">
+            <span>Role</span>
+            <span>
+              @if (userDetail.roleName) {
+                <span class="hms-pill hms-pill--info">{{ userDetail.roleName }}</span>
               } @else {
-                @if (userDetail.branchAccessMode === 'AssignedOnly') {
-                  <p-message severity="warn" text="No branches assigned — this user currently has no access." styleClass="w-full" />
-                } @else {
-                  <p class="text-[0.7rem] text-slate-400">No specific branches assigned — user can access all active branches.</p>
-                }
+                No role assigned
               }
-              @if (userDetail.departments?.length) {
-                <div>
-                  <span class="mb-1.5 block text-xs font-medium text-slate-500">Departments</span>
-                  <div class="flex flex-wrap gap-2">
-                    @for (d of userDetail.departments; track d.id) {
-                      <p-chip [label]="d.name" icon="pi pi-building" />
-                    }
-                  </div>
-                </div>
+            </span>
+          </div>
+          <div class="hms-kv-row">
+            <span>Branch access</span>
+            <span>
+              @if (userDetail.branchAccessMode === 'AssignedOnly') {
+                <span class="hms-pill hms-pill--warn">Assigned only</span>
+              } @else {
+                <span class="hms-pill hms-pill--muted">All branches</span>
+              }
+            </span>
+          </div>
+          <div class="hms-kv-row"><span>Created</span><span>{{ userDetail.createdAt | hmsDate: 'datetime' }}</span></div>
+          @if (userDetail.updatedAt) {
+            <div class="hms-kv-row"><span>Updated</span><span>{{ userDetail.updatedAt | hmsDate: 'datetime' }}</span></div>
+          }
+
+          <p class="users-section">Assigned branches</p>
+          @if (userDetail.branches.length) {
+            <div class="users-chips">
+              @for (b of userDetail.branches; track b.id) {
+                <span class="hms-pill" [class.hms-pill--ok]="b.isDefault" [class.hms-pill--muted]="!b.isDefault">
+                  {{ b.name }}{{ b.isMain ? ' · Main' : '' }}{{ b.isDefault ? ' · Default' : '' }}
+                </span>
               }
             </div>
-          </div>
+          } @else if (userDetail.branchAccessMode === 'AssignedOnly') {
+            <div class="hms-callout-warn">No branches assigned — this user currently has no access.</div>
+          } @else {
+            <p class="hms-field-hint">No specific branches assigned — user can access all active branches.</p>
+          }
 
-          @if (userDetail.allowedModules?.length) {
-            <p-divider styleClass="my-0" />
-            <div>
-              <p class="mb-2 text-[0.7rem] font-semibold uppercase tracking-wider text-slate-400">Allowed modules</p>
-              <div class="flex flex-wrap gap-2">
-                @for (m of userDetail.allowedModules; track m.id) {
-                  <p-tag severity="success" [value]="m.name" />
-                }
-              </div>
+          @if (userDetail.departments.length) {
+            <p class="users-section">Departments</p>
+            <div class="users-chips">
+              @for (d of userDetail.departments; track d.id) {
+                <p-chip [label]="d.name" icon="pi pi-building" />
+              }
             </div>
           }
 
-          <p class="text-[0.68rem] text-slate-400">
-            Created: {{ userDetail.createdAt | date: 'medium' }}
-            @if (userDetail.updatedAt) { · Updated: {{ userDetail.updatedAt | date: 'medium' }} }
-          </p>
-
+          @if (userDetail.allowedModules.length) {
+            <p class="users-section">Allowed modules</p>
+            <div class="users-chips">
+              @for (m of userDetail.allowedModules; track m.id) {
+                <span class="hms-pill hms-pill--ok">{{ m.name }}</span>
+              }
+            </div>
+          }
         </div>
       }
     </div>
   </div>
   <ng-template #footer>
-    <button pButton type="button" label="Close" severity="secondary" (click)="closeUserDetail()"></button>
+    <button pButton type="button" label="Close" [text]="true" (click)="closeUserDetail()"></button>
   </ng-template>
 </p-dialog>

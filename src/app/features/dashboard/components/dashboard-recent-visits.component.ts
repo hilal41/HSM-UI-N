@@ -1,14 +1,14 @@
-import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject, OnInit } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TagModule } from 'primeng/tag';
 import { SkeletonModule } from 'primeng/skeleton';
 import { DashboardDataService } from '../dashboard-data.service';
+import { HmsDatePipe } from '../../../shared/pipes/hms-date.pipe';
 
 @Component({
   selector: 'app-dashboard-recent-visits',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, RouterLink, TagModule, SkeletonModule],
+  imports: [HmsDatePipe, RouterLink, TagModule, SkeletonModule],
   styles: [
     `
       .dash-empty-state__action {
@@ -107,7 +107,7 @@ import { DashboardDataService } from '../dashboard-data.service';
               </div>
               <div class="dash-recent-row__end">
                 <time class="dash-recent-row__date" [dateTime]="visit.visitDate">
-                  {{ visit.visitDate | date: 'MMM d, HH:mm' }}
+                  {{ visit.visitDate | hmsDate: 'datetime' }}
                 </time>
                 <p-tag
                   [value]="visit.hasCheckup ? 'Checked' : 'Pending'"

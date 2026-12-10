@@ -1,9 +1,8 @@
-import { DecimalPipe, DatePipe } from '@angular/common';
+import { DecimalPipe } from '@angular/common';
 import { ChangeDetectorRef, Component, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
-import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { DatePickerModule } from 'primeng/datepicker';
 import { DialogModule } from 'primeng/dialog';
 import { InputTextModule } from 'primeng/inputtext';
@@ -28,10 +27,13 @@ import {
   toBranchYmd,
 } from '../../../shared/utils/branch-calendar-date.util';
 import { showCrudPaginator } from '../../../shared/utils/crud-page.state';
+import { HmsDatePipe } from '../../../shared/pipes/hms-date.pipe';
+import { HospitalFormatService } from '../../../core/services/hospital-format.service';
 
 @Component({
   selector: 'app-lab-worklist-page',
   imports: [
+    HmsDatePipe,
     FormsModule,
     SurfacePanelComponent,
     HmsCrudEmptyStateComponent,
@@ -45,15 +47,14 @@ import { showCrudPaginator } from '../../../shared/utils/crud-page.state';
     SelectModule,
     DatePickerModule,
     TabsModule,
-    ConfirmDialogModule,
     DecimalPipe,
-    DatePipe,
   ],
   templateUrl: './lab-worklist.page.html',
   styleUrl: './lab-worklist.page.scss',
 })
 export class LabWorklistPage {
   private readonly worklistApi = inject(LabWorklistApiService);
+  private readonly formats = inject(HospitalFormatService);
   private readonly ordersApi = inject(LabOrdersApiService);
   private readonly meApi = inject(MeApiService);
   private readonly session = inject(AuthSessionService);
@@ -129,6 +130,11 @@ export class LabWorklistPage {
   }[] = [];
   resultSaving = false;
   prioritySaving = false;
+
+  /** Verification / release review (M6). */
+  reviewOpen = false;
+  reviewLine: LabOrderLine | null = null;
+  reviewSaving = false;
 
   constructor() {
     const branchToday = branchCalendarToday(this.branchTimeZone);
@@ -297,9 +303,89 @@ export class LabWorklistPage {
       });
   }
 
+  /** Live out-of-range hint for simple numeric "low-high" reference ranges (server sets the saved flag). */
+  entryFlag(value: string | null | undefined, range: string | null | undefined): 'High' | 'Low' | null {
+    const v = (value ?? '').trim();
+    if (!v || !range) return null;
+    const num = Number(v);
+    if (!Number.isFinite(num)) return null;
+    const m = /^\s*(-?\d+(?:\.\d+)?)\s*[-–]\s*(-?\d+(?:\.\d+)?)\s*$/.exec(range);
+    if (!m) return null;
+    const lo = Number(m[1]);
+    const hi = Number(m[2]);
+    if (num > hi) return 'High';
+    if (num < lo) return 'Low';
+    return null;
+  }
+
+  get entryFlagCount(): number {
+    if (this.isPanelResult) {
+      return this.resultPanelValues.filter((p) => this.entryFlag(p.value, p.referenceRange)).length;
+    }
+    return this.entryFlag(this.resultValue, this.resultLine?.testReferenceRange) ? 1 : 0;
+  }
+
+  get reviewRows(): { name: string; value: string; unit: string; referenceRange: string; flag: string }[] {
+    const line = this.reviewLine;
+    const r = line?.result;
+    if (!line || !r) return [];
+    const params = r.parameters?.filter((p) => p.value) ?? [];
+    if (params.length > 0) {
+      return params.map((p) => ({
+        name: p.name,
+        value: p.value ?? '',
+        unit: p.unit ?? '',
+        referenceRange: p.referenceRange ?? '',
+        flag: p.abnormalFlag,
+      }));
+    }
+    return [
+      {
+        name: line.testName,
+        value: r.value ?? '',
+        unit: r.unit ?? line.testUnit ?? '',
+        referenceRange: r.referenceRange ?? line.testReferenceRange ?? '',
+        flag: r.abnormalFlag,
+      },
+    ];
+  }
+
+  get reviewFlagCount(): number {
+    return this.reviewRows.filter((r) => r.flag && r.flag !== 'Normal').length;
+  }
+
+  get reviewCriticalCount(): number {
+    return this.reviewRows.filter((r) => r.flag === 'Critical').length;
+  }
+
+  openReview(line: LabOrderLine): void {
+    this.reviewLine = line;
+    this.reviewSaving = false;
+    this.reviewOpen = true;
+  }
+
+  editFromReview(): void {
+    const line = this.reviewLine;
+    if (!line) return;
+    this.reviewOpen = false;
+    this.openResult(line);
+  }
+
+  confirmReview(): void {
+    const line = this.reviewLine;
+    if (!line || this.reviewSaving) return;
+    if (line.status === 'ResultEntered') this.verify(line);
+    else if (line.status === 'Verified') this.release(line);
+  }
+
   verify(line: LabOrderLine): void {
-    this.worklistApi.verifyResult(line.id).subscribe({
+    this.reviewSaving = true;
+    this.worklistApi
+      .verifyResult(line.id)
+      .pipe(finalize(() => (this.reviewSaving = false)))
+      .subscribe({
       next: () => {
+        this.reviewOpen = false;
         this.messages.add({ severity: 'success', summary: 'Verified', detail: 'Result verified. A second user must release it.' });
         this.refreshOrder();
       },
@@ -309,8 +395,13 @@ export class LabWorklistPage {
   }
 
   release(line: LabOrderLine): void {
-    this.worklistApi.releaseResult(line.id).subscribe({
+    this.reviewSaving = true;
+    this.worklistApi
+      .releaseResult(line.id)
+      .pipe(finalize(() => (this.reviewSaving = false)))
+      .subscribe({
       next: () => {
+        this.reviewOpen = false;
         this.messages.add({ severity: 'success', summary: 'Released', detail: 'Result released.' });
         this.refreshOrder();
       },
@@ -321,8 +412,12 @@ export class LabWorklistPage {
 
   cancelLine(line: LabOrderLine): void {
     this.confirm.confirm({
-      message: `Cancel test "${line.testName}"?`,
-      header: 'Cancel line',
+      message: `Cancel test <b>${line.testName.replace(/[&<>"']/g, '')}</b> on this order? It will no longer be processed.`,
+      header: 'Cancel test?',
+      icon: 'pi pi-times-circle',
+      acceptLabel: 'Cancel test',
+      rejectLabel: 'Keep test',
+      acceptButtonStyleClass: 'p-button-danger',
       accept: () => {
         this.worklistApi.updateLineStatus(line.id, { status: 'Cancelled' }).subscribe({
           next: () => {
@@ -366,7 +461,11 @@ export class LabWorklistPage {
 
   printResults(): void {
     if (!this.selectedOrder) return;
-    printLabResultReport(this.selectedOrder, this.hospitalName);
+    printLabResultReport(
+      this.selectedOrder,
+      this.hospitalName,
+      this.formats.formatDate(this.selectedOrder.createdAt, 'datetime'),
+    );
     const printableLines = this.selectedOrder.lines.filter((l) => l.status === 'Released' && l.result);
     for (const line of printableLines) {
       this.ordersApi.markLinePrinted(line.id).subscribe({
@@ -391,7 +490,7 @@ export class LabWorklistPage {
     const parts: string[] = [];
     if (r.releasedByUserName) parts.push(`Released by ${r.releasedByUserName}`);
     if (r.printedByUserName || r.printedAt) {
-      const when = r.printedAt ? ` at ${new Date(r.printedAt).toLocaleString()}` : '';
+      const when = r.printedAt ? ` at ${this.formats.formatDate(r.printedAt, 'datetime')}` : '';
       parts.push(`Printed${r.printedByUserName ? ` by ${r.printedByUserName}` : ''}${when}`);
     }
     return parts.length ? parts.join(' · ') : null;

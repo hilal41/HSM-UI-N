@@ -1,0 +1,133 @@
+/* Page-only styles for Doctors (shared board-2 classes live in styles.css). */
+.dr-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+}
+
+/* L dialog body: 150px signature column + 3-col field grid. */
+.dr-details {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+
+.dr-signature {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.dr-signature__frame {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 130px;
+  height: 110px;
+  overflow: hidden;
+  border: 1.5px dashed var(--hms-color-border-input, #cbd5e1);
+  border-radius: 12px;
+  background: var(--hms-color-surface, #fff);
+}
+
+.dr-signature__frame img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  padding: 6px;
+}
+
+.dr-signature__placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  color: var(--hms-color-text-subtle, #94a3b8);
+}
+
+.dr-signature__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+}
+
+.dr-schedule-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.dr-hint {
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--hms-color-text-subtle, #94a3b8);
+}
+
+.dr-days {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 8px;
+}
+
+.dr-days--invalid .dr-day {
+  border-color: var(--hms-color-danger, #b91c1c);
+}
+
+.dr-day {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--hms-color-border-soft, #eef2f6);
+  border-radius: 10px;
+  background: var(--hms-color-footer-bg, #fafbfc);
+}
+
+.dr-day--on {
+  background: var(--hms-color-surface, #fff);
+  border-color: var(--hms-color-border, #e2e8f0);
+}
+
+.dr-day__label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--hms-color-text, #0f172a);
+}
+
+.dr-day__times {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 6px;
+}
+
+.dr-tab-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-left: 6px;
+  border-radius: 999px;
+  background: var(--hms-color-danger, #b91c1c);
+}
+
+.dr-note-bad {
+  color: var(--hms-color-danger, #b91c1c);
+  font-weight: 500;
+}
+
+@media (max-width: 767.98px) {
+  .dr-details {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

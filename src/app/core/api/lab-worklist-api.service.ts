@@ -5,6 +5,7 @@ import { API_BASE_URL } from '../tokens/api-base-url.token';
 import type {
   LabCompletedReportRow,
   LabDailyVolumeRow,
+  LabDashboard,
   LabOrderLine,
   LabPendingSummary,
   LabWorklistItem,
@@ -74,5 +75,9 @@ export class LabWorklistApiService {
   getDailyVolume(from: string, to: string): Observable<LabDailyVolumeRow[]> {
     const params = new HttpParams().set('from', from).set('to', to);
     return this.http.get<LabDailyVolumeRow[]>(`${this.base}/laboratory/reports/daily-volume`, { params });
+  }
+
+  getDashboard(): Observable<LabDashboard> {
+    return this.http.get<LabDashboard>(`${this.base}/laboratory/dashboard`);
   }
 }

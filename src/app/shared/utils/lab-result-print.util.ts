@@ -1,6 +1,11 @@
 import type { LabOrderLine, LabOrderResponse } from '../../core/models/api-contracts';
 
-export function printLabResultReport(order: LabOrderResponse, hospitalName?: string | null): void {
+/** `dateText`: order date already formatted for the hospital (HospitalFormatService). */
+export function printLabResultReport(
+  order: LabOrderResponse,
+  hospitalName?: string | null,
+  dateText?: string | null,
+): void {
   const released = order.lines.filter((l) => l.status === 'Released' && hasLineResult(l));
   if (released.length === 0) return;
 
@@ -22,7 +27,7 @@ export function printLabResultReport(order: LabOrderResponse, hospitalName?: str
   <div class="meta">
     ${hospitalName ? `<div>${escapeHtml(hospitalName)}</div>` : ''}
     <div>Order: ${escapeHtml(order.orderNumber)} · ${escapeHtml(order.patientName)} (${escapeHtml(order.patientNumber ?? '')})</div>
-    <div>Date: ${new Date(order.createdAt).toLocaleString()}</div>
+    <div>Date: ${escapeHtml(dateText ?? new Date(order.createdAt).toLocaleString())}</div>
   </div>
   <table>
     <thead><tr><th>Test / Parameter</th><th>Accession</th><th>Result</th><th>Unit</th><th>Reference</th><th>Flag</th></tr></thead>

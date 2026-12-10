@@ -1,222 +1,153 @@
-<div class="plat-dash">
-  <header class="plat-hero">
-    <div class="plat-hero__copy">
-      <p class="plat-hero__eyebrow">Developer console</p>
-      <h1 class="plat-hero__title">Welcome back, {{ userName() }}</h1>
-      <p class="plat-hero__sub">
-        Manage hospitals, licenses, and platform health from one place — separate from hospital operations.
-      </p>
-    </div>
-    <div class="plat-hero__actions">
-      <button
-        pButton
-        type="button"
-        label="Refresh"
-        icon="pi pi-refresh"
-        severity="secondary"
-        [outlined]="true"
-        class="plat-hero__btn"
-        [disabled]="loading"
-        (click)="load()"
-      ></button>
-      <button
-        pButton
-        type="button"
-        label="New hospital"
-        icon="pi pi-plus"
-        class="plat-hero__btn plat-hero__btn--primary"
-        (click)="navigate('/app/admin/hospitals/new')"
-      ></button>
-    </div>
-    <div class="plat-hero__glow" aria-hidden="true"></div>
-  </header>
+<app-surface-panel
+  class="hms-crud-surface"
+  title="Platform home"
+  subtitle="All hospitals, licenses, and system health"
+>
+  <div surfacePanelActions class="hms-crud-actions">
+    <button
+      pButton
+      type="button"
+      label="Refresh"
+      icon="pi pi-refresh"
+      class="hms-toolbar-chip"
+      [disabled]="loading"
+      (click)="load()"
+    ></button>
+    <button
+      pButton
+      type="button"
+      label="New hospital"
+      icon="pi pi-plus"
+      class="hms-toolbar-solid"
+      (click)="navigate('/app/admin/hospitals/new')"
+    ></button>
+  </div>
 
-  @if (errorMessage) {
-    <p-message severity="error" [text]="errorMessage" styleClass="w-full" />
-  }
+  <div class="hms-crud-panel-body adm-stack">
+    @if (errorMessage && !loading) {
+      <app-hms-state-panel
+        kind="error"
+        title="Couldn't load the platform summary"
+        [message]="errorMessage"
+        primaryLabel="Retry"
+        primaryIcon="pi pi-refresh"
+        (primaryAction)="load()"
+      />
+    } @else {
+      <app-hms-stat-cards [stats]="stats" [loading]="loading" />
 
-  @if (loading) {
-    <app-hms-block-skeleton [lines]="12" ariaLabel="Loading platform dashboard" />
-  } @else if (summary) {
-    <section class="plat-stats" aria-label="Platform metrics">
-      <article class="plat-stat plat-stat--hero">
-        <div class="plat-stat__icon" aria-hidden="true"><i class="pi pi-building"></i></div>
-        <div class="plat-stat__body">
-          <p class="plat-stat__label">Active hospitals</p>
-          <p class="plat-stat__value">{{ summary.activeHospitals }}</p>
-          <p class="plat-stat__hint">{{ activeShare() }}% of {{ summary.totalHospitals }} total</p>
-        </div>
-        <div class="plat-stat__meter" aria-hidden="true">
-          <span class="plat-stat__meter-fill" [style.width.%]="activeShare()"></span>
-        </div>
-      </article>
-
-      <article class="plat-stat">
-        <div class="plat-stat__icon plat-stat__icon--warn" aria-hidden="true">
-          <i class="pi pi-pause"></i>
-        </div>
-        <div class="plat-stat__body">
-          <p class="plat-stat__label">Suspended</p>
-          <p class="plat-stat__value">{{ summary.suspendedHospitals }}</p>
-          <p class="plat-stat__hint">Temporary lockouts</p>
-        </div>
-      </article>
-
-      <article class="plat-stat">
-        <div class="plat-stat__icon plat-stat__icon--muted" aria-hidden="true">
-          <i class="pi pi-minus-circle"></i>
-        </div>
-        <div class="plat-stat__body">
-          <p class="plat-stat__label">Inactive</p>
-          <p class="plat-stat__value">{{ summary.inactiveHospitals }}</p>
-          <p class="plat-stat__hint">Retired tenants</p>
-        </div>
-      </article>
-
-      <article class="plat-stat">
-        <div class="plat-stat__icon" aria-hidden="true"><i class="pi pi-users"></i></div>
-        <div class="plat-stat__body">
-          <p class="plat-stat__label">Platform users</p>
-          <p class="plat-stat__value">{{ summary.platformUserCount }}</p>
-          <p class="plat-stat__hint">Developer accounts</p>
-        </div>
-      </article>
-
-      <article class="plat-stat">
-        <div class="plat-stat__icon" aria-hidden="true"><i class="pi pi-box"></i></div>
-        <div class="plat-stat__body">
-          <p class="plat-stat__label">License packages</p>
-          <p class="plat-stat__value">{{ summary.licensePackageCount }}</p>
-          <p class="plat-stat__hint">Menu bundles</p>
-        </div>
-      </article>
-
-      <article
-        class="plat-stat plat-stat--status"
-        [class.plat-stat--alert]="summary.maintenanceMode"
-      >
-        <div class="plat-stat__icon" aria-hidden="true">
-          <i class="pi" [class.pi-wrench]="summary.maintenanceMode" [class.pi-check-circle]="!summary.maintenanceMode"></i>
-        </div>
-        <div class="plat-stat__body">
-          <p class="plat-stat__label">Maintenance</p>
-          <div class="plat-stat__status-row">
-            <p-tag
-              [value]="summary.maintenanceMode ? 'On' : 'Off'"
-              [severity]="summary.maintenanceMode ? 'warn' : 'success'"
+      <div class="hms-table-card">
+        <div class="hms-table-toolbar">
+          <span class="hms-search">
+            <i class="pi pi-search" aria-hidden="true"></i>
+            <input
+              pInputText
+              class="hms-toolbar-search"
+              [(ngModel)]="search"
+              placeholder="Hospital…"
+              aria-label="Search hospitals"
             />
-            <span class="plat-stat__app">{{ summary.appName }}</span>
-          </div>
-          <p class="plat-stat__hint">
-            {{ summary.maintenanceMode ? 'Hospital sign-in is blocked' : 'Hospitals can sign in normally' }}
-          </p>
+          </span>
+          <app-hms-filter-chips
+            [chips]="chips"
+            [(value)]="statusFilter"
+            ariaLabel="Filter hospitals by status"
+          />
+          <span class="hms-toolbar-count">
+            {{ filteredHospitals.length }} recent hospital{{ filteredHospitals.length === 1 ? '' : 's' }}
+          </span>
         </div>
-      </article>
-    </section>
 
-    <section class="plat-panel" aria-label="Quick actions">
-      <div class="plat-panel__head">
-        <div>
-          <h2 class="plat-panel__title">Quick actions</h2>
-          <p class="plat-panel__sub">Jump into platform tools</p>
-        </div>
-      </div>
-      <div class="plat-actions">
-        @for (action of quickActions; track action.path) {
+        <p-table
+          [showLoader]="false"
+          [loading]="loading"
+          [value]="filteredHospitals"
+          dataKey="id"
+          styleClass="p-datatable-sm hms-crud-table"
+          [tableStyle]="{ 'min-width': '100%' }"
+        >
+          <ng-template #header>
+            <tr>
+              <th>Hospital</th>
+              <th>Code</th>
+              <th>Created</th>
+              <th>Status</th>
+              <th class="hms-cell-actions"></th>
+            </tr>
+          </ng-template>
+          <ng-template #body let-row>
+            <tr>
+              <td>
+                <div class="hms-cell-primary">{{ row.name }}</div>
+                <div class="hms-cell-sub">#{{ row.id }}</div>
+              </td>
+              <td class="hms-cell-mono">{{ row.code }}</td>
+              <td>{{ row.createdAt | hmsDate }}</td>
+              <td>
+                <p-tag [value]="row.status" [severity]="statusSeverity(row.status)" />
+              </td>
+              <td class="hms-cell-actions">
+                <button
+                  pButton
+                  type="button"
+                  icon="pi pi-list-check"
+                  [text]="true"
+                  severity="secondary"
+                  pTooltip="Hospital menus"
+                  tooltipPosition="top"
+                  aria-label="Hospital menus"
+                  (click)="openMenus(row)"
+                ></button>
+                <button
+                  pButton
+                  type="button"
+                  label="Open"
+                  class="hms-btn-row"
+                  (click)="openHospital(row)"
+                ></button>
+              </td>
+            </tr>
+          </ng-template>
+          <ng-template #emptymessage>
+            <tr>
+              <td colspan="5" class="hms-table-empty-cell hms-table-empty-cell--crud">
+                @if (hasActiveFilter) {
+                  <app-hms-crud-empty-state
+                    icon="pi pi-search"
+                    [title]="search.trim() ? 'No hospitals match “' + search.trim() + '”' : 'No hospitals match this filter'"
+                    description="Try a different search or clear filters."
+                    secondaryLabel="Clear filters"
+                    (secondaryAction)="clearFilters()"
+                  />
+                } @else {
+                  <app-hms-crud-empty-state
+                    icon="pi pi-building"
+                    title="No hospitals yet"
+                    description="Onboard your first tenant to start licensing modules and creating branches."
+                    primaryLabel="New hospital"
+                    primaryIcon="pi pi-plus"
+                    (primaryAction)="navigate('/app/admin/hospitals/new')"
+                  />
+                }
+              </td>
+            </tr>
+          </ng-template>
+          <ng-template pTemplate="loadingbody">
+            <app-hms-table-loading-body [rows]="5" [cols]="5" />
+          </ng-template>
+        </p-table>
+        <div class="adm-table-foot">
           <button
+            pButton
             type="button"
-            class="plat-action"
-            [class.plat-action--accent]="action.tone === 'accent'"
-            (click)="navigate(action.path)"
-          >
-            <span class="plat-action__icon" aria-hidden="true"><i [class]="action.icon"></i></span>
-            <span class="plat-action__text">
-              <span class="plat-action__label">{{ action.label }}</span>
-              <span class="plat-action__hint">{{ action.hint }}</span>
-            </span>
-            <i class="pi pi-arrow-right plat-action__arrow" aria-hidden="true"></i>
-          </button>
-        }
-      </div>
-    </section>
-
-    <section class="plat-panel plat-panel--table" aria-label="Recent hospitals">
-      <div class="plat-panel__head">
-        <div>
-          <h2 class="plat-panel__title">Recent hospitals</h2>
-          <p class="plat-panel__sub">Latest onboarded or updated tenants</p>
+            label="View all hospitals"
+            icon="pi pi-arrow-right"
+            iconPos="right"
+            [text]="true"
+            (click)="navigate('/app/admin/hospitals')"
+          ></button>
         </div>
-        <button
-          pButton
-          type="button"
-          label="View all"
-          icon="pi pi-building"
-          severity="secondary"
-          [outlined]="true"
-          class="plat-panel__cta"
-          (click)="navigate('/app/admin/hospitals')"
-        ></button>
       </div>
-
-      <p-table
-        [showLoader]="false"
-        [value]="summary.recentHospitals"
-        styleClass="p-datatable-sm plat-table"
-        [tableStyle]="{ 'min-width': '100%' }"
-      >
-        <ng-template #header>
-          <tr>
-            <th>Hospital</th>
-            <th>Status</th>
-            <th>Created</th>
-            <th class="text-end">Actions</th>
-          </tr>
-        </ng-template>
-        <ng-template #body let-row>
-          <tr>
-            <td>
-              <div class="plat-table__name">{{ row.name }}</div>
-              <div class="plat-table__meta">{{ row.code }} · #{{ row.id }}</div>
-            </td>
-            <td>
-              <p-tag [value]="row.status" [severity]="statusSeverity(row.status)" />
-            </td>
-            <td class="plat-table__date">{{ row.createdAt | date: 'mediumDate' }}</td>
-            <td class="text-end">
-              <a
-                pButton
-                [routerLink]="['/app/admin/hospitals/edit', row.id]"
-                icon="pi pi-pencil"
-                [text]="true"
-                severity="secondary"
-                aria-label="Edit hospital"
-              ></a>
-              <a
-                pButton
-                [routerLink]="['/app/admin/hospitals', row.id, 'menus']"
-                icon="pi pi-list"
-                [text]="true"
-                severity="secondary"
-                aria-label="License menus"
-              ></a>
-            </td>
-          </tr>
-        </ng-template>
-        <ng-template #emptymessage>
-          <tr>
-            <td colspan="4" class="plat-table__empty">
-              No hospitals yet.
-              <button
-                pButton
-                type="button"
-                label="Create the first hospital"
-                [text]="true"
-                (click)="navigate('/app/admin/hospitals/new')"
-              ></button>
-            </td>
-          </tr>
-        </ng-template>
-      </p-table>
-    </section>
-  }
-</div>
+    }
+  </div>
+</app-surface-panel>

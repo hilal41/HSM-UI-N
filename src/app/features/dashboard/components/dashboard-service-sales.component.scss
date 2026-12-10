@@ -3,6 +3,11 @@
   min-width: 0;
 }
 
+.dash-bed-capacity-row {
+  margin-bottom: var(--hms-card-gap);
+  min-width: 0;
+}
+
 .dash-section-head__actions {
   display: flex;
   flex-wrap: wrap;

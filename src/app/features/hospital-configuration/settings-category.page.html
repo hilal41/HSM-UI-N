@@ -1,12 +1,22 @@
 <app-surface-panel class="hms-crud-surface hsc-surface" [title]="title" [subtitle]="subtitle">
   <div surfacePanelActions class="hms-crud-actions">
+    @if (canEdit && isLocalizationCategory) {
+      <button
+        pButton
+        type="button"
+        label="Reset to defaults"
+        icon="pi pi-refresh"
+        class="hms-toolbar-chip"
+        [disabled]="loading || saving || !category"
+        (click)="resetToDefaults()"
+      ></button>
+    }
     @if (canEdit) {
       <button
         pButton
         type="button"
         label="Save changes"
         icon="pi pi-check"
-        severity="success"
         class="hms-toolbar-solid"
         [loading]="saving"
         [disabled]="loading || !category"
@@ -17,9 +27,23 @@
 
   <div class="hms-crud-panel-body hsc-body">
     @if (loading) {
-      <app-hms-block-skeleton [lines]="10" ariaLabel="Loading settings" />
+      <div class="hms-editor-layout">
+        <div class="hms-form-card">
+          <app-hms-block-skeleton [lines]="8" ariaLabel="Loading settings" />
+        </div>
+        <div class="hms-aside-card">
+          <app-hms-block-skeleton [lines]="4" ariaLabel="Loading preview" />
+        </div>
+      </div>
     } @else if (errorMessage) {
-      <p-message severity="warn" [text]="errorMessage" styleClass="w-full" />
+      <app-hms-state-panel
+        [kind]="isForbidden ? 'forbidden' : 'error'"
+        [title]="errorTitle"
+        [message]="errorMessage"
+        [primaryLabel]="isForbidden ? '' : 'Retry'"
+        primaryIcon="pi pi-refresh"
+        (primaryAction)="load()"
+      />
     } @else if (category) {
       @if (!canEdit) {
         <p-message
@@ -29,90 +53,190 @@
         />
       }
 
-      <section class="hsc-card" [attr.aria-label]="title">
-        <header class="hsc-card__head">
-          <span class="hsc-card__icon" aria-hidden="true">
-            <i [class]="'pi ' + categoryIcon"></i>
-          </span>
-          <div class="hsc-card__head-text">
-            <h3 class="hsc-card__title">{{ title }}</h3>
-            <p class="hsc-card__subtitle">
-              Changes apply to the whole hospital as soon as you save.
-            </p>
+      @if (isFeaturesCategory) {
+        <!-- H4 Feature settings: toggle table -->
+        <div class="hms-table-card hsc-table-card">
+          <div class="hms-table-toolbar">
+            <span class="hms-search">
+              <i class="pi pi-search" aria-hidden="true"></i>
+              <input
+                pInputText
+                class="hms-toolbar-search"
+                type="search"
+                placeholder="Setting…"
+                aria-label="Search settings"
+                [(ngModel)]="featureSearch"
+              />
+            </span>
+            <app-hms-filter-chips
+              [chips]="moduleChips"
+              [(value)]="moduleFilter"
+              ariaLabel="Filter by module"
+            />
+            <span class="hms-toolbar-count">
+              {{ filteredFeatureSettings.length }} settings · {{ enabledFeatureCount }} on
+            </span>
           </div>
-          <span class="hsc-count-badge">{{ category.settings.length }} settings</span>
-        </header>
-
-        <div class="hsc-grid">
-          @for (setting of category.settings; track setting.key) {
-            @if (isBoolean(setting)) {
-              <label class="hsc-toggle" [class.hsc-toggle--on]="boolValue(setting.key)">
-                <p-checkbox
-                  [binary]="true"
-                  [ngModel]="boolValue(setting.key)"
-                  (ngModelChange)="setBoolValue(setting.key, $event)"
-                  [disabled]="!canEdit || !setting.isEditable"
-                  [inputId]="'hsc-' + setting.key"
-                />
-                <span class="hsc-toggle__text">
-                  <span class="hms-field-label">{{ setting.label }}</span>
-                  @if (setting.description) {
-                    <span class="hsc-hint">{{ setting.description }}</span>
+          <p-table [value]="filteredFeatureSettings" dataKey="key" styleClass="hms-crud-table">
+            <ng-template #header>
+              <tr>
+                <th style="width: 28%">Setting</th>
+                <th>Description</th>
+                <th style="width: 130px">Module</th>
+                <th style="width: 120px">Enabled</th>
+              </tr>
+            </ng-template>
+            <ng-template #body let-setting>
+              <tr>
+                <td>
+                  <label class="hms-cell-primary hsc-setting-name" [for]="'hsc-' + setting.key">
+                    {{ setting.label }}
+                  </label>
+                </td>
+                <td class="hsc-desc">{{ setting.description || '—' }}</td>
+                <td>
+                  <span class="hms-pill" [class]="'hms-pill--' + moduleFor(setting).tone">
+                    {{ moduleFor(setting).label }}
+                  </span>
+                </td>
+                <td>
+                  <div class="hsc-toggle-cell">
+                    <p-toggleswitch
+                      [inputId]="'hsc-' + setting.key"
+                      [ngModel]="boolValue(setting.key)"
+                      (ngModelChange)="setBoolValue(setting.key, $event)"
+                      [disabled]="!canEdit || !setting.isEditable"
+                      [ariaLabel]="setting.label"
+                    />
+                    <span class="hsc-toggle-state" [class.hsc-toggle-state--on]="boolValue(setting.key)">
+                      {{ boolValue(setting.key) ? 'On' : 'Off' }}
+                    </span>
+                  </div>
+                </td>
+              </tr>
+            </ng-template>
+            <ng-template #emptymessage>
+              <tr>
+                <td colspan="4" class="hsc-empty">
+                  @if (featureSettings.length) {
+                    No settings match the current search or module filter.
+                  } @else {
+                    No workflow toggles are configured for this hospital.
                   }
-                </span>
-              </label>
-            } @else {
-              <div class="hsc-field">
-                <label
-                  class="hms-field-label"
-                  [class.hms-field-label--required]="setting.isRequired"
-                  [for]="'hsc-' + setting.key"
-                >
-                  {{ setting.label }}
-                </label>
-                @if (isSelect(setting)) {
-                  <p-select
-                    [inputId]="'hsc-' + setting.key"
-                    [(ngModel)]="draft[setting.key]"
-                    [options]="setting.options"
-                    optionLabel="label"
-                    optionValue="value"
-                    [showClear]="!setting.isRequired"
-                    [disabled]="!canEdit || !setting.isEditable"
-                    placeholder="Select…"
-                    styleClass="w-full"
-                    appendTo="body"
-                  />
-                } @else {
-                  <input
-                    pInputText
-                    [id]="'hsc-' + setting.key"
-                    class="w-full"
-                    [type]="isNumber(setting) ? 'number' : 'text'"
-                    [(ngModel)]="draft[setting.key]"
-                    [attr.maxlength]="setting.maxLength ?? null"
-                    [disabled]="!canEdit || !setting.isEditable"
-                    [placeholder]="setting.defaultValue ?? ''"
-                  />
+                </td>
+              </tr>
+            </ng-template>
+          </p-table>
+        </div>
+      }
+
+      @if (formSettings.length) {
+        <div class="hms-editor-layout" [class.hsc-layout--single]="isFeaturesCategory">
+          <section class="hms-form-card" [attr.aria-label]="formTitle">
+            <h2 class="hms-form-card-title">{{ isFeaturesCategory ? 'Other options' : formTitle }}</h2>
+            <div class="hms-field-grid-3">
+              @for (setting of formSettings; track setting.key) {
+                <div class="hms-field" [class.hms-span-2]="isWide(setting)">
+                  <label
+                    class="hms-field-label"
+                    [class.hms-field-label--required]="setting.isRequired"
+                    [for]="'hsc-' + setting.key"
+                  >
+                    {{ setting.label }}
+                  </label>
+                  @if (isBoolean(setting)) {
+                    <div class="hsc-toggle-cell hsc-toggle-cell--field">
+                      <p-toggleswitch
+                        [inputId]="'hsc-' + setting.key"
+                        [ngModel]="boolValue(setting.key)"
+                        (ngModelChange)="setBoolValue(setting.key, $event)"
+                        [disabled]="!canEdit || !setting.isEditable"
+                      />
+                      <span class="hsc-toggle-state" [class.hsc-toggle-state--on]="boolValue(setting.key)">
+                        {{ boolValue(setting.key) ? 'Yes' : 'No' }}
+                      </span>
+                    </div>
+                  } @else if (isSelect(setting)) {
+                    <p-select
+                      [inputId]="'hsc-' + setting.key"
+                      [(ngModel)]="draft[setting.key]"
+                      [options]="setting.options"
+                      optionLabel="label"
+                      optionValue="value"
+                      [showClear]="!setting.isRequired"
+                      [disabled]="!canEdit || !setting.isEditable"
+                      placeholder="Select…"
+                      styleClass="w-full"
+                      appendTo="body"
+                    />
+                  } @else {
+                    <input
+                      pInputText
+                      [id]="'hsc-' + setting.key"
+                      class="w-full"
+                      [class.hms-input-code]="isMrnCategory"
+                      [type]="isNumber(setting) ? 'number' : 'text'"
+                      [(ngModel)]="draft[setting.key]"
+                      [attr.maxlength]="setting.maxLength ?? null"
+                      [disabled]="!canEdit || !setting.isEditable"
+                      [placeholder]="setting.defaultValue ?? ''"
+                    />
+                  }
+                  @if (setting.description) {
+                    <span class="hms-field-hint">{{ setting.description }}</span>
+                  }
+                </div>
+              }
+            </div>
+          </section>
+
+          @if (!isFeaturesCategory) {
+            <aside class="hms-aside-card" aria-label="Preview">
+              <h2 class="hms-aside-card__title">Preview</h2>
+              @if (isMrnCategory && configuration) {
+                <div class="hsc-mrn-preview" aria-live="polite">{{ mrnPreview }}</div>
+                <div class="hms-kv-row">
+                  <span>Next MRN</span>
+                  <span class="hms-cell-mono">{{ mrnPreview }}</span>
+                </div>
+                <div class="hms-kv-row">
+                  <span>Next sequence no.</span>
+                  <span>{{ configuration.mrnNextNumber }}</span>
+                </div>
+                <div class="hms-kv-row">
+                  <span>Hospital code</span>
+                  <span class="hms-cell-mono">{{ configuration.hospitalCode }}</span>
+                </div>
+              } @else {
+                @for (row of localizationPreview; track row.label) {
+                  <div class="hms-kv-row">
+                    <span>{{ row.label }}</span>
+                    <span>{{ row.value }}</span>
+                  </div>
                 }
-                @if (setting.description) {
-                  <p class="hsc-hint">{{ setting.description }}</p>
+                @for (setting of asideSettings; track setting.key) {
+                  <div class="hms-kv-row">
+                    <span>{{ setting.label }}</span>
+                    <span>{{ optionLabel(setting) }}</span>
+                  </div>
                 }
-              </div>
-            }
+              }
+              <p class="hsc-aside-note">Changes apply to the whole hospital as soon as you save.</p>
+              @if (canEdit) {
+                <button
+                  pButton
+                  type="button"
+                  label="Save changes"
+                  icon="pi pi-check"
+                  class="hms-aside-cta w-full"
+                  [loading]="saving"
+                  (click)="save()"
+                ></button>
+              }
+            </aside>
           }
         </div>
-
-        @if (isMrnCategory && configuration) {
-          <div class="hsc-preview">
-            <span class="hsc-preview__label">
-              <i class="pi pi-eye" aria-hidden="true"></i>
-              Next MRN preview
-            </span>
-            <div class="hsc-mrn-preview" aria-live="polite">{{ mrnPreview }}</div>
-          </div>
-        }
-      </section>
+      }
     }
   </div>
 </app-surface-panel>

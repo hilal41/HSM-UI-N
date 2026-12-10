@@ -1,0 +1,41 @@
+// Board 2 design: platform console pages use the same navy system as hospital pages.
+// The shell's `.hms-platform-theme` (teal) is scoped back to navy for admin pages here
+// (page-scoped so `styles.css` stays untouched).
+@mixin platform-navy {
+  --hms-color-canvas: #f5f7fa;
+  --hms-color-primary: #101828;
+  --hms-color-primary-bright: #243044;
+  --hms-color-primary-hover: #243044;
+  --hms-color-primary-light: #f1f5f9;
+  --hms-color-primary-soft: rgb(16 24 40 / 0.06);
+  --hms-color-primary-border: rgb(16 24 40 / 0.22);
+  --hms-color-nav: #101828;
+  --hms-color-text: #0f172a;
+  --hms-color-text-muted: #64748b;
+  --hms-color-text-subtle: #94a3b8;
+  --hms-color-border: #e2e8f0;
+  --hms-color-border-input: #cbd5e1;
+  --hms-color-border-strong: #0f172a;
+
+  ::ng-deep app-surface-panel.hms-crud-surface .hms-crud-panel-body .p-datatable.hms-crud-table .p-datatable-thead > tr > th,
+  ::ng-deep .hms-table-card .p-datatable .p-datatable-thead > tr > th {
+    background: #f8fafc !important;
+  }
+}
+
+// Shared admin page bits.
+@mixin admin-page-host {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+  @include platform-navy;
+}
+
+@mixin admin-page-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}

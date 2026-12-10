@@ -1,0 +1,39 @@
+@use '../platform-navy' as *;
+
+:host {
+  @include admin-page-host;
+}
+
+.mods-order {
+  width: 80px;
+}
+
+.mods-name {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+}
+
+.mods-arrow {
+  color: #94a3b8;
+}
+
+.mods-child {
+  color: #475569;
+  font-weight: 500;
+}
+
+.mods-code {
+  display: block;
+}
+
+.mods-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #0f172a;
+  cursor: pointer;
+}

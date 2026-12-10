@@ -1,101 +1,145 @@
-<div class="cte-root">
-  @if (loadError) {
-    <p-message severity="error" [text]="loadError" styleClass="w-full shrink-0" />
-  }
-
-  @if (loading) {
-    <app-hms-block-skeleton [lines]="14" ariaLabel="Loading template" />
-  } @else if (!showEditorForm) {
-    <p class="m-0 text-sm text-slate-600">Open <strong>Checkup template studio</strong> from the menu.</p>
-  } @else {
-    @if (loadError) {
-      <p-message severity="warn" [text]="loadError" styleClass="w-full shrink-0" />
+<app-surface-panel class="hms-crud-surface cte-surface" [title]="pageTitle" [subtitle]="pageSubtitle">
+  <div surfacePanelActions class="hms-crud-actions">
+    <button pButton type="button" label="Cancel" class="hms-toolbar-chip" (click)="cancel()"></button>
+    @if (showEditorForm) {
+      <button
+        pButton
+        type="button"
+        label="Save template"
+        icon="pi pi-check"
+        class="hms-toolbar-solid"
+        [loading]="saving"
+        (click)="save()"
+      ></button>
     }
+  </div>
 
-    <div class="cte-page">
-      @if (editingBuiltIn) {
-        <div class="cte-banner cte-banner--amber">
-          <strong>Library:</strong> code is fixed. Edit name/layout here, or <strong>Save as custom</strong> in the list
-          for a new code.
-        </div>
+  <div class="hms-crud-body-spacer" aria-hidden="true"></div>
+  <div class="hms-crud-panel-body cte-root">
+    @if (loading) {
+      <app-hms-block-skeleton [lines]="14" ariaLabel="Loading template" />
+    } @else if (!showEditorForm) {
+      <app-hms-state-panel
+        kind="error"
+        title="Couldn't load this template"
+        [message]="loadError || 'The template could not be opened.'"
+        primaryLabel="Back to templates"
+        primaryIcon="pi pi-arrow-left"
+        (primaryAction)="cancel()"
+      />
+    } @else {
+      @if (loadError) {
+        <p-message severity="warn" [text]="loadError" styleClass="w-full shrink-0" />
       }
 
-      @if (showHospitalPickerOnCreate()) {
-        <div class="cte-hospital-row">
-          <label class="hms-field-label hms-field-label--required" for="cte-hosp">Hospital</label>
-          @if (hospitalsPickLoading) {
-            <p class="m-0 text-xs text-slate-500">Loading hospitals…</p>
+      <div class="hms-editor-layout">
+        <article class="hms-form-card" aria-labelledby="cte-details-title">
+          <h2 id="cte-details-title" class="hms-form-card-title">Template details</h2>
+          @if (editingBuiltIn) {
+            <p class="hms-callout-warn cte-callout">
+              <strong>Library template:</strong> the code is fixed. Edit the name and layout here, or use
+              <strong>Save as custom</strong> in the list to copy it with a new code.
+            </p>
           }
-          <p-select
-            inputId="cte-hosp"
-            name="cteHosp"
-            [options]="hospitalsForPick"
-            optionLabel="name"
-            optionValue="id"
-            [showClear]="hospitalsForPick.length > 1"
-            placeholder="Select hospital"
-            [(ngModel)]="targetHospitalId"
-            styleClass="w-full"
-            appendTo="body"
-            [disabled]="hospitalsPickLoading"
-          />
-          <p class="cte-hint-line m-0">Multi-hospital account — pick where this template is stored.</p>
-        </div>
-      }
-
-      <section class="cte-title-card hms-card" aria-labelledby="hms-cte-header-title">
-        <div class="cte-title-card__row">
-          <div class="cte-title-card__lead">
-            <h1 id="hms-cte-header-title" class="cte-title-card__title">{{ pageTitle }}</h1>
-            <p class="cte-title-card__sub">{{ pageSubtitle }}</p>
-          </div>
-          <div class="cte-title-card__fields">
-            <div class="cte-title-card__field">
-              <label class="cte-title-card__lbl hms-field-label hms-field-label--required" for="cte-code">Code</label>
+          <div class="hms-field-grid-3">
+            <div class="hms-field hms-span-2">
+              <label class="hms-field-label hms-field-label--required" for="cte-name">Template name</label>
+              <input
+                pInputText
+                id="cte-name"
+                class="w-full"
+                [(ngModel)]="formName"
+                name="cteName"
+                placeholder="e.g. Paediatric visit"
+              />
+            </div>
+            <div class="hms-field">
+              <label class="hms-field-label hms-field-label--required" for="cte-code">Code</label>
               <input
                 pInputText
                 id="cte-code"
-                class="cte-field cte-field--header cte-field--code"
+                class="w-full hms-input-code"
                 [(ngModel)]="formCode"
                 name="cteCode"
                 [readonly]="editingBuiltIn"
                 autocomplete="off"
+                placeholder="e.g. PAED_VISIT"
               />
+              @if (!editingBuiltIn) {
+                <p class="hms-field-hint">Codes cannot start with <span class="font-mono">LIB_</span>.</p>
+              }
             </div>
-            <div class="cte-title-card__field cte-title-card__field--name">
-              <label class="cte-title-card__lbl hms-field-label hms-field-label--required" for="cte-name">Display name</label>
-              <input
-                pInputText
-                id="cte-name"
-                class="cte-field cte-field--header"
-                [(ngModel)]="formName"
-                name="cteName"
-              />
-            </div>
+            @if (showHospitalPickerOnCreate()) {
+              <div class="hms-field hms-span-2">
+                <label class="hms-field-label hms-field-label--required" for="cte-hosp">Hospital</label>
+                <p-select
+                  inputId="cte-hosp"
+                  name="cteHosp"
+                  [options]="hospitalsForPick"
+                  optionLabel="name"
+                  optionValue="id"
+                  [showClear]="hospitalsForPick.length > 1"
+                  [placeholder]="hospitalsPickLoading ? 'Loading hospitals…' : 'Select hospital'"
+                  [(ngModel)]="targetHospitalId"
+                  styleClass="w-full"
+                  appendTo="body"
+                  [disabled]="hospitalsPickLoading"
+                />
+                <p class="hms-field-hint">Multi-hospital account — pick where this template is stored.</p>
+              </div>
+            }
           </div>
-        </div>
-      </section>
+        </article>
+
+        <aside class="hms-aside-card" aria-labelledby="cte-settings-title">
+          <h2 id="cte-settings-title" class="hms-aside-card__title">Template settings</h2>
+          <div class="hms-kv-row">
+            <span>Type</span>
+            <span>
+              @if (editingBuiltIn) {
+                <span class="hms-pill hms-pill--muted">Library</span>
+              } @else {
+                <span class="hms-pill hms-pill--info">Custom</span>
+              }
+            </span>
+          </div>
+          <div class="hms-kv-row">
+            <span>Sections</span>
+            <span>{{ formDoc.sections.length }}</span>
+          </div>
+          <div class="hms-kv-row">
+            <span>Fields</span>
+            <span>{{ fieldsLabel }}</span>
+          </div>
+          @if (lastEditedAt) {
+            <div class="hms-kv-row">
+              <span>Last edited</span>
+              <span>{{ lastEditedAt | hmsDate: 'datetime' }}</span>
+            </div>
+          }
+          @if (openedAsDuplicate) {
+            <div class="hms-kv-row">
+              <span>Source</span>
+              <span>Copied from library</span>
+            </div>
+          }
+          <button
+            pButton
+            type="button"
+            label="Save template"
+            icon="pi pi-check"
+            class="hms-btn-primary hms-aside-cta w-full"
+            [loading]="saving"
+            (click)="save()"
+          ></button>
+        </aside>
+      </div>
 
       <app-checkup-form-designer
         [doc]="formDoc"
         (docChange)="onFormDocChange($event)"
         [templateTitle]="formName"
       />
-
-      <div class="cte-footer">
-        <button pButton type="button" label="Cancel" severity="secondary" [outlined]="true" size="small" (click)="cancel()"></button>
-        <button
-          pButton
-          type="button"
-          class="cts-primary-btn"
-          label="Save"
-          icon="pi pi-check"
-          severity="success"
-          size="small"
-          [loading]="saving"
-          (click)="save()"
-        ></button>
-      </div>
-    </div>
-  }
-</div>
+    }
+  </div>
+</app-surface-panel>

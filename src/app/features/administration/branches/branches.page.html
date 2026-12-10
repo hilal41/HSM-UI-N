@@ -1,273 +1,319 @@
 <app-surface-panel
   class="hms-crud-surface"
   title="Branches"
-  subtitle="Hospital locations — departments, doctors, and visits are scoped per branch"
+  subtitle="Locations under each hospital — departments, doctors, and visits are scoped per branch"
 >
   <div surfacePanelActions class="hms-crud-actions">
+    @if (isPlatformUser()) {
+      <p-select
+        inputId="br-filter-hospital"
+        [options]="hospitalOptions"
+        optionLabel="label"
+        optionValue="value"
+        [(ngModel)]="filterHospitalId"
+        placeholder="Hospital: All"
+        [showClear]="true"
+        styleClass="br-hospital-filter"
+        appendTo="body"
+        ariaLabel="Filter by hospital"
+        (onChange)="load()"
+      >
+        <ng-template #selectedItem let-item>Hospital: {{ item?.label }}</ng-template>
+      </p-select>
+    }
     @if (canWriteBranches()) {
       <button
         pButton
         type="button"
-        label="New branch"
+        label="Add branch"
         icon="pi pi-plus"
-        severity="secondary"
         class="hms-toolbar-solid"
         (click)="openCreate()"
       ></button>
     }
   </div>
 
-  <div class="hms-crud-body-spacer" aria-hidden="true"></div>
   <div class="hms-crud-panel-body">
     @if (errorMessage) {
-      <p-message severity="error" [text]="errorMessage" styleClass="mb-4 w-full" />
+      <p-message severity="error" [text]="errorMessage" styleClass="mb-2 w-full" />
     }
-    @if (isPlatformUser()) {
-      <div class="mb-4 max-w-md">
-        <label class="hms-field-label mb-1 block" for="br-filter-hospital">Hospital</label>
-        <p-select
-          inputId="br-filter-hospital"
-          [options]="hospitalOptions"
-          optionLabel="label"
-          optionValue="value"
-          [(ngModel)]="filterHospitalId"
-          placeholder="All hospitals"
-          [showClear]="true"
-          styleClass="w-full"
-          appendTo="body"
-          (onChange)="load()"
-        />
+    <div class="hms-table-card">
+      <div class="hms-table-toolbar">
+        <span class="hms-search">
+          <i class="pi pi-search" aria-hidden="true"></i>
+          <input
+            pInputText
+            class="hms-toolbar-search"
+            type="search"
+            [placeholder]="isPlatformUser() ? 'Branch or hospital…' : 'Branch…'"
+            aria-label="Search branches"
+            [(ngModel)]="search"
+          />
+        </span>
+        <app-hms-filter-chips [chips]="statusChips" [(value)]="statusFilter" ariaLabel="Filter by status" />
+        <span class="hms-toolbar-count">
+          {{ filteredRows.length }} {{ filteredRows.length === 1 ? 'branch' : 'branches' }}
+        </span>
       </div>
-    }
-    <p-table
-      [showLoader]="false"
-      [value]="rows"
-      [loading]="loading"
-      styleClass="p-datatable-sm hms-crud-table"
-      [paginator]="showPaginator"
-      [alwaysShowPaginator]="false"
-      [rows]="10"
-    >
-      <ng-template #header>
-        <tr>
-          @if (isPlatformUser()) {
-            <th>Hospital ID</th>
-          }
-          <th>Code</th>
-          <th>Name</th>
-          <th>Status</th>
-          <th>Time zone</th>
-          <th>Currency</th>
-          <th>Main</th>
-          <th class="text-end">Actions</th>
-        </tr>
-      </ng-template>
-      <ng-template #body let-row>
-        <tr>
-          @if (isPlatformUser()) {
-            <td class="text-xs text-slate-500">{{ row.hospitalId }}</td>
-          }
-          <td class="font-mono text-xs">{{ row.code }}</td>
-          <td>
-            {{ row.name }}
-            @if (row.closureReason) {
-              <span class="ml-1 text-[0.68rem] text-orange-600" [title]="row.closureReason">⚠ {{ row.closureReason }}</span>
+      <p-table
+        [showLoader]="false"
+        [value]="filteredRows"
+        [loading]="loading"
+        styleClass="hms-crud-table"
+        [paginator]="showPaginator"
+        [alwaysShowPaginator]="false"
+        [rows]="10"
+      >
+        <ng-template #header>
+          <tr>
+            <th style="width: 110px">Code</th>
+            <th>Branch</th>
+            @if (isPlatformUser()) {
+              <th>Hospital</th>
             }
-          </td>
-          <td>
-            <p-tag
-              [value]="row.status"
-              [severity]="statusSeverity(row.status)"
-            />
-          </td>
-          <td class="text-xs text-slate-500">{{ row.timeZoneId }}</td>
-          <td class="text-xs font-mono text-slate-500">{{ row.currencyCode }}</td>
-          <td>
-            @if (row.isMain) {
-              <p-tag value="Main" severity="info" />
+            <th>Time zone</th>
+            <th style="width: 90px">Currency</th>
+            <th style="width: 150px">Status</th>
+            <th class="hms-cell-actions" style="width: 90px">Actions</th>
+          </tr>
+        </ng-template>
+        <ng-template #body let-row>
+          <tr>
+            <td class="hms-cell-mono">{{ row.code }}</td>
+            <td>
+              <div class="hms-cell-primary">
+                {{ row.name }}
+                @if (row.isMain) {
+                  <span class="hms-pill hms-pill--info br-main-pill">Main</span>
+                }
+              </div>
+              @if (row.closureReason) {
+                <div class="hms-cell-sub br-closure" [title]="row.closureReason">
+                  <i class="pi pi-exclamation-triangle" aria-hidden="true"></i> {{ row.closureReason }}
+                </div>
+              } @else if (row.address) {
+                <div class="hms-cell-sub">{{ row.address }}</div>
+              }
+            </td>
+            @if (isPlatformUser()) {
+              <td>{{ hospitalName(row.hospitalId) ?? '#' + row.hospitalId }}</td>
             }
-          </td>
-          <td class="text-end">
-            @if (canWriteBranches()) {
-              <button
-                pButton
-                type="button"
-                icon="pi pi-pencil"
-                [text]="true"
-                severity="secondary"
-                class="mr-1"
-                (click)="openEdit(row)"
-                aria-label="Edit"
-              ></button>
-              @if (!row.isMain) {
+            <td class="hms-cell-muted">{{ row.timeZoneId }}</td>
+            <td class="hms-cell-mono">{{ row.currencyCode }}</td>
+            <td>
+              <p-tag [value]="row.status" [severity]="statusSeverity(row.status)" />
+            </td>
+            <td class="hms-cell-actions">
+              @if (canWriteBranches()) {
                 <button
                   pButton
                   type="button"
-                  icon="pi pi-trash"
+                  icon="pi pi-pencil"
                   [text]="true"
-                  severity="danger"
-                  (click)="confirmDelete(row)"
-                  aria-label="Delete"
+                  severity="secondary"
+                  (click)="openEdit(row)"
+                  aria-label="Edit branch"
+                  title="Edit"
                 ></button>
+                @if (!row.isMain) {
+                  <button
+                    pButton
+                    type="button"
+                    icon="pi pi-trash"
+                    [text]="true"
+                    severity="secondary"
+                    (click)="confirmDelete(row)"
+                    aria-label="Deactivate branch"
+                    title="Deactivate"
+                  ></button>
+                }
               }
-            }
-          </td>
-        </tr>
-      </ng-template>
-      <ng-template #loadingbody>
-        <app-hms-table-loading-body [cols]="isPlatformUser() ? 8 : 7" />
-      </ng-template>
-      <ng-template #emptymessage>
-        <tr>
-          <td [attr.colspan]="isPlatformUser() ? 8 : 7" class="hms-table-empty-cell hms-table-empty-cell--crud">
-            <app-hms-crud-empty-state
-              icon="pi pi-map-marker"
-              [title]="hasActiveFilter ? 'No matching branches' : 'No branches yet'"
-              [description]="hasActiveFilter ? 'Try selecting a different hospital or clear the filter.' : 'Add branch locations for departments, visits, and inventory.'"
-              [actionable]="!hasActiveFilter && canWriteBranches()"
-              actionLabel="Click to add a branch"
-              (action)="openCreate()"
-            />
-          </td>
-        </tr>
-      </ng-template>
-    </p-table>
+            </td>
+          </tr>
+        </ng-template>
+        <ng-template #loadingbody>
+          <app-hms-table-loading-body [cols]="isPlatformUser() ? 7 : 6" />
+        </ng-template>
+        <ng-template #emptymessage>
+          <tr>
+            <td [attr.colspan]="isPlatformUser() ? 7 : 6" class="hms-table-empty-cell hms-table-empty-cell--crud">
+              @if (hasActiveFilter) {
+                <app-hms-crud-empty-state
+                  icon="pi pi-search"
+                  title="No matching branches"
+                  description="Try a different search, status, or hospital."
+                  primaryLabel="Clear filters"
+                  primaryIcon="pi pi-filter-slash"
+                  (primaryAction)="clearFilters()"
+                />
+              } @else {
+                <app-hms-crud-empty-state
+                  icon="pi pi-map-marker"
+                  title="No branches yet"
+                  description="Add branch locations for departments, visits, and inventory."
+                  [primaryLabel]="canWriteBranches() ? '+ Add branch' : ''"
+                  (primaryAction)="openCreate()"
+                />
+              }
+            </td>
+          </tr>
+        </ng-template>
+      </p-table>
+    </div>
   </div>
 </app-surface-panel>
 
 <p-dialog
   [(visible)]="dialogOpen"
   [modal]="true"
-  [header]="editing ? 'Edit branch' : 'New branch'"
-  [style]="{ width: '32rem' }"
+  styleClass="hms-dialog-m"
   [draggable]="false"
+  [dismissableMask]="false"
 >
-  <div class="flex flex-col gap-3">
-
-    @if (!editing && isPlatformUser()) {
-      <div class="flex flex-col gap-1">
-        <label class="hms-field-label hms-field-label--required" for="br-hospital">Hospital</label>
-        <p-select
-          inputId="br-hospital"
-          [options]="hospitalOptions"
-          optionLabel="label"
-          optionValue="value"
-          [(ngModel)]="formHospitalId"
-          placeholder="Select hospital"
-          styleClass="w-full"
-          appendTo="body"
-        />
-      </div>
-    }
-
-    @if (!editing) {
-      <div class="flex flex-col gap-1">
-        <label class="hms-field-label hms-field-label--required" for="br-code">Code</label>
-        <input pInputText id="br-code" class="w-full" [(ngModel)]="formCode" placeholder="e.g. OPD, LAB, MAIN" />
-      </div>
-    }
-
-    <div class="flex flex-col gap-1">
-      <label class="hms-field-label hms-field-label--required" for="br-name">Name</label>
-      <input pInputText id="br-name" class="w-full" [(ngModel)]="formName" />
-    </div>
-
-    <div class="flex flex-col gap-1">
-      <label class="hms-field-label" for="br-address">Address</label>
-      <input pInputText id="br-address" class="w-full" [(ngModel)]="formAddress" />
-    </div>
-
-    <div class="grid grid-cols-2 gap-3">
-      <div class="flex flex-col gap-1">
-        <label class="hms-field-label" for="br-phone">Phone</label>
-        <input pInputText id="br-phone" class="w-full" [(ngModel)]="formPhone" />
-      </div>
-      <div class="flex flex-col gap-1">
-        <label class="hms-field-label" for="br-email">Email</label>
-        <input pInputText id="br-email" class="w-full" [(ngModel)]="formEmail" />
+  <ng-template #header>
+    <div>
+      <span class="p-dialog-title">{{ editing ? 'Edit branch' : 'New branch' }}</span>
+      <div class="hms-dialog-subtitle">
+        @if (editing) {
+          {{ editing.name }} · <span class="hms-cell-mono">{{ editing.code }}</span>
+        } @else {
+          Add a location for departments, doctors, and visits
+        }
       </div>
     </div>
+  </ng-template>
 
-    <p-divider styleClass="my-1" />
+  <div class="hms-dialog-body">
+    <div class="hms-dialog-scroll">
+      <div class="hms-field-grid-2">
+        @if (!editing && isPlatformUser()) {
+          <div class="hms-field hms-span-full">
+            <label class="hms-field-label hms-field-label--required" for="br-hospital">Hospital</label>
+            <p-select
+              inputId="br-hospital"
+              [options]="hospitalOptions"
+              optionLabel="label"
+              optionValue="value"
+              [(ngModel)]="formHospitalId"
+              placeholder="Select hospital"
+              styleClass="w-full"
+              appendTo="body"
+            />
+          </div>
+        }
 
-    <div class="grid grid-cols-2 gap-3">
-      <div class="flex flex-col gap-1">
-        <label class="hms-field-label hms-field-label--required" for="br-tz">Time zone</label>
-        <p-select
-          inputId="br-tz"
-          [options]="commonTimeZones"
-          optionLabel="label"
-          optionValue="value"
-          [(ngModel)]="formTimeZoneId"
-          styleClass="w-full"
-          appendTo="body"
-          [filter]="true"
-          filterPlaceholder="Search time zones"
-        />
-      </div>
-      <div class="flex flex-col gap-1">
-        <label class="hms-field-label hms-field-label--required" for="br-currency">Currency</label>
-        <p-select
-          inputId="br-currency"
-          [options]="commonCurrencies"
-          optionLabel="label"
-          optionValue="value"
-          [(ngModel)]="formCurrencyCode"
-          styleClass="w-full"
-          appendTo="body"
-        />
-      </div>
-    </div>
+        @if (!editing) {
+          <div class="hms-field">
+            <label class="hms-field-label hms-field-label--required" for="br-code">Code</label>
+            <input pInputText id="br-code" class="w-full hms-input-code" [(ngModel)]="formCode" placeholder="e.g. OPD, LAB, MAIN" />
+          </div>
+        }
 
-    <div class="flex flex-col gap-1">
-      <label class="hms-field-label" for="br-country">Country code <span class="text-[0.65rem] text-slate-400">(ISO 3166 — e.g. PK, AE, US)</span></label>
-      <input pInputText id="br-country" class="w-full uppercase" [(ngModel)]="formCountryCode" maxlength="2" placeholder="PK" />
-    </div>
-
-    @if (editing) {
-      <p-divider styleClass="my-1" />
-      <div class="flex flex-col gap-1">
-        <label class="hms-field-label hms-field-label--required" for="br-status">Status</label>
-        <p-select
-          inputId="br-status"
-          [options]="statusOptions"
-          optionLabel="label"
-          optionValue="value"
-          [(ngModel)]="formStatus"
-          styleClass="w-full"
-        />
-      </div>
-
-      @if (isTemporarilyClosed) {
-        <div class="flex flex-col gap-1">
-          <label class="hms-field-label hms-field-label--required" for="br-closure-reason">Closure reason</label>
-          <textarea
-            pTextarea
-            id="br-closure-reason"
-            class="w-full"
-            rows="2"
-            [(ngModel)]="formClosureReason"
-            placeholder="e.g. Renovation works until end of month"
-          ></textarea>
+        <div class="hms-field" [class.hms-span-full]="!!editing">
+          <label class="hms-field-label hms-field-label--required" for="br-name">Name</label>
+          <input pInputText id="br-name" class="w-full" [(ngModel)]="formName" />
         </div>
-        <div class="flex flex-col gap-1">
-          <label class="hms-field-label" for="br-reopen">Expected reopen date</label>
-          <p-datepicker
-            inputId="br-reopen"
-            [(ngModel)]="formReopenDate"
-            [showIcon]="true"
-            dateFormat="dd/mm/yy"
-            [minDate]="$any(null)"
+
+        <div class="hms-field hms-span-full">
+          <label class="hms-field-label" for="br-address">Address</label>
+          <input pInputText id="br-address" class="w-full" [(ngModel)]="formAddress" />
+        </div>
+
+        <div class="hms-field">
+          <label class="hms-field-label" for="br-phone">Phone</label>
+          <input pInputText id="br-phone" class="w-full" [(ngModel)]="formPhone" />
+        </div>
+        <div class="hms-field">
+          <label class="hms-field-label" for="br-email">Email</label>
+          <input pInputText id="br-email" class="w-full" [(ngModel)]="formEmail" />
+        </div>
+
+        <div class="hms-field">
+          <label class="hms-field-label hms-field-label--required" for="br-tz">Time zone</label>
+          <p-select
+            inputId="br-tz"
+            [options]="commonTimeZones"
+            optionLabel="label"
+            optionValue="value"
+            [(ngModel)]="formTimeZoneId"
+            styleClass="w-full"
+            appendTo="body"
+            [filter]="true"
+            filterPlaceholder="Search time zones"
+          />
+        </div>
+        <div class="hms-field">
+          <label class="hms-field-label hms-field-label--required" for="br-currency">Currency</label>
+          <p-select
+            inputId="br-currency"
+            [options]="commonCurrencies"
+            optionLabel="label"
+            optionValue="value"
+            [(ngModel)]="formCurrencyCode"
             styleClass="w-full"
             appendTo="body"
           />
         </div>
-      }
-    }
 
+        <div class="hms-field">
+          <label class="hms-field-label" for="br-country">Country code</label>
+          <input pInputText id="br-country" class="w-full uppercase hms-input-code" [(ngModel)]="formCountryCode" maxlength="2" placeholder="PK" />
+          <span class="hms-field-hint">ISO 3166 — e.g. PK, AE, US</span>
+        </div>
+
+        @if (editing) {
+          <div class="hms-field">
+            <label class="hms-field-label hms-field-label--required" for="br-status">Status</label>
+            <p-select
+              inputId="br-status"
+              [options]="statusOptions"
+              optionLabel="label"
+              optionValue="value"
+              [(ngModel)]="formStatus"
+              styleClass="w-full"
+              appendTo="body"
+            />
+          </div>
+
+          @if (isTemporarilyClosed) {
+            <div class="hms-field hms-span-full">
+              <label class="hms-field-label hms-field-label--required" for="br-closure-reason">Closure reason</label>
+              <textarea
+                pTextarea
+                id="br-closure-reason"
+                class="w-full"
+                rows="2"
+                [(ngModel)]="formClosureReason"
+                placeholder="e.g. Renovation works until end of month"
+              ></textarea>
+            </div>
+            <div class="hms-field">
+              <label class="hms-field-label" for="br-reopen">Expected reopen date</label>
+              <p-datepicker
+                inputId="br-reopen"
+                [(ngModel)]="formReopenDate"
+                [showIcon]="true"
+                dateFormat="dd/mm/yy"
+                [minDate]="$any(null)"
+                styleClass="w-full"
+                appendTo="body"
+              />
+            </div>
+          }
+        }
+      </div>
+    </div>
   </div>
   <ng-template #footer>
-    <button pButton type="button" label="Cancel" severity="secondary" [outlined]="true" (click)="dialogOpen = false"></button>
-    <button pButton type="button" label="Save" icon="pi pi-check" [loading]="saving" (click)="save()"></button>
+    <span class="hms-dialog-footer-note">* Required</span>
+    <button pButton type="button" label="Cancel" class="p-button-text" (click)="dialogOpen = false"></button>
+    <button
+      pButton
+      type="button"
+      [label]="editing ? 'Save branch' : 'Add branch'"
+      icon="pi pi-check"
+      [loading]="saving"
+      (click)="save()"
+    ></button>
   </ng-template>
 </p-dialog>

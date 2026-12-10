@@ -1,196 +1,273 @@
 <app-surface-panel
   class="hms-crud-surface"
-  title="Menus"
-  [subtitle]="isPlatformUser() ? 'Manage navigation items used in role permissions' : 'Pages licensed for your hospital'"
+  title="Modules"
+  [subtitle]="isPlatformUser() ? 'Platform modules and their pages' : 'Modules and pages licensed for your hospital'"
 >
-  @if (isPlatformUser()) {
-    <div surfacePanelActions class="hms-crud-actions">
+  <div surfacePanelActions class="hms-crud-actions">
+    <button
+      pButton
+      type="button"
+      label="Refresh registry"
+      icon="pi pi-refresh"
+      class="hms-toolbar-chip"
+      [disabled]="loading"
+      (click)="load()"
+    ></button>
+    @if (isPlatformUser()) {
       <button
         pButton
         type="button"
         label="New menu"
         icon="pi pi-plus"
-        severity="secondary"
         class="hms-toolbar-solid"
         (click)="openCreate()"
       ></button>
-    </div>
-  }
+    }
+  </div>
 
-  <div class="hms-crud-body-spacer" aria-hidden="true"></div>
   <div class="hms-crud-panel-body">
-  @if (errorMessage) {
-    <p-message severity="error" [text]="errorMessage" styleClass="mb-4 w-full" />
-  }
-  <p-table
-    [showLoader]="false"
-    [value]="rows"
-    [loading]="loading"
-    [tableStyle]="{ 'min-width': '100%' }"
-    styleClass="p-datatable-sm hms-crud-table"
-    [paginator]="showPaginator"
-    [alwaysShowPaginator]="false"
-    [rows]="20"
-  >
-    <ng-template #header>
-      <tr>
-        <th>Order</th>
-        <th>Code</th>
-        <th>Label</th>
-        <th>Route</th>
-        <th>Visible</th>
-        <th>Active</th>
-        @if (isPlatformUser()) {
-          <th class="w-32 text-end">Actions</th>
-        }
-      </tr>
-    </ng-template>
-    <ng-template #body let-row>
-      <tr>
-        <td class="text-sm text-slate-600">{{ row.sortOrder }}</td>
-        <td class="font-mono text-xs">{{ row.code }}</td>
-        <td>{{ row.label }}</td>
-        <td class="font-mono text-xs text-slate-600">{{ row.route ?? '—' }}</td>
-        <td>
-          <p-tag [value]="row.isVisible ? 'Yes' : 'No'" [severity]="row.isVisible ? 'success' : 'secondary'" />
-        </td>
-        <td>
-          <p-tag [value]="row.isActive ? 'Yes' : 'No'" [severity]="row.isActive ? 'success' : 'secondary'" />
-        </td>
-        @if (isPlatformUser()) {
-          <td class="text-end">
-            <div class="flex justify-end gap-1">
-              <button
-                pButton
-                type="button"
-                icon="pi pi-pencil"
-                [text]="true"
-                severity="secondary"
-                (click)="openEdit(row)"
-                title="Edit menu"
-                aria-label="Edit menu"
-              ></button>
-              <button
-                pButton
-                type="button"
-                icon="pi pi-trash"
-                [text]="true"
-                severity="danger"
-                (click)="confirmDelete(row)"
-                title="Delete menu"
-                aria-label="Delete menu"
-              ></button>
-            </div>
-          </td>
-        }
-      </tr>
-    </ng-template>
-    <ng-template #emptymessage>
-      <tr>
-        <td [attr.colspan]="isPlatformUser() ? 7 : 6" class="hms-table-empty-cell hms-table-empty-cell--crud">
-          <app-hms-crud-empty-state
-            icon="pi pi-th-large"
-            title="No menus yet"
-            description="Configure navigation items used in role permissions and hospital licensing."
-            [actionable]="isPlatformUser()"
-            actionLabel="Click to add a menu"
-            (action)="openCreate()"
+    @if (errorMessage) {
+      <p-message severity="error" [text]="errorMessage" styleClass="mb-2 w-full" />
+    }
+
+    <div class="hms-table-card">
+      <div class="hms-table-toolbar">
+        <span class="hms-search">
+          <i class="pi pi-search" aria-hidden="true"></i>
+          <input
+            pInputText
+            class="hms-toolbar-search"
+            [(ngModel)]="search"
+            (ngModelChange)="applyFilters()"
+            placeholder="Module…"
+            aria-label="Search modules and pages"
           />
-        </td>
-      </tr>
-    </ng-template>
-    <ng-template pTemplate="loadingbody" let-columns>
-      <app-hms-table-loading-body [cols]="columns?.length || (isPlatformUser() ? 7 : 6)" />
-    </ng-template>
-  </p-table>
+        </span>
+        <app-hms-filter-chips [chips]="chips" [value]="filter" (valueChange)="onFilter($event)" ariaLabel="Filter menus" />
+        <span class="hms-toolbar-count">{{ moduleCount }} modules · {{ pageCount }} pages</span>
+      </div>
+
+      <p-table
+        [showLoader]="false"
+        [value]="filteredRows"
+        [loading]="loading"
+        [tableStyle]="{ 'min-width': '100%' }"
+        styleClass="p-datatable-sm hms-crud-table"
+        [paginator]="showPaginator"
+        [alwaysShowPaginator]="false"
+        [rows]="20"
+      >
+        <ng-template #header>
+          <tr>
+            <th class="hms-cell-num mods-order">Order</th>
+            <th>Module / page</th>
+            <th>Route</th>
+            <th class="hms-cell-num">Pages</th>
+            <th>Visible</th>
+            <th>Status</th>
+            @if (isPlatformUser()) {
+              <th class="hms-cell-actions">Actions</th>
+            }
+          </tr>
+        </ng-template>
+        <ng-template #body let-row>
+          <tr>
+            <td class="hms-cell-num mods-order">{{ row.sortOrder }}</td>
+            <td>
+              <div class="mods-name" [style.padding-left.px]="row.level * 18">
+                @if (row.level > 0) {
+                  <span class="mods-arrow" aria-hidden="true">↳</span>
+                }
+                <span>
+                  <span [class.hms-cell-primary]="row.level === 0" [class.mods-child]="row.level > 0">{{ row.label }}</span>
+                  <span class="hms-cell-sub hms-cell-mono mods-code">{{ row.code }}</span>
+                </span>
+              </div>
+            </td>
+            <td class="hms-cell-mono">{{ row.route || '—' }}</td>
+            <td class="hms-cell-num">
+              @if (row.level === 0) {
+                {{ row.pageCount }}
+              } @else {
+                <span class="hms-cell-muted">—</span>
+              }
+            </td>
+            <td>
+              <span class="hms-pill" [class.hms-pill--ok]="row.isVisible" [class.hms-pill--muted]="!row.isVisible">
+                {{ row.isVisible ? 'Visible' : 'Hidden' }}
+              </span>
+            </td>
+            <td>
+              <span class="hms-pill" [class.hms-pill--ok]="row.isActive" [class.hms-pill--muted]="!row.isActive">
+                {{ row.isActive ? 'Active' : 'Inactive' }}
+              </span>
+            </td>
+            @if (isPlatformUser()) {
+              <td class="hms-cell-actions">
+                <button
+                  pButton
+                  type="button"
+                  icon="pi pi-pencil"
+                  [text]="true"
+                  severity="secondary"
+                  (click)="openEdit(row)"
+                  pTooltip="Edit menu"
+                  tooltipPosition="top"
+                  aria-label="Edit menu"
+                ></button>
+                <button
+                  pButton
+                  type="button"
+                  icon="pi pi-trash"
+                  [text]="true"
+                  severity="secondary"
+                  (click)="confirmDelete(row)"
+                  pTooltip="Delete menu"
+                  tooltipPosition="top"
+                  aria-label="Delete menu"
+                ></button>
+              </td>
+            }
+          </tr>
+        </ng-template>
+        <ng-template #emptymessage>
+          <tr>
+            <td [attr.colspan]="isPlatformUser() ? 7 : 6" class="hms-table-empty-cell hms-table-empty-cell--crud">
+              @if (hasActiveFilter) {
+                <app-hms-crud-empty-state
+                  icon="pi pi-search"
+                  [title]="search.trim() ? 'No menus match “' + search.trim() + '”' : 'No menus match this filter'"
+                  description="Try a different search or clear filters."
+                  secondaryLabel="Clear filters"
+                  secondaryIcon="pi pi-filter-slash"
+                  (secondaryAction)="clearFilters()"
+                />
+              } @else if (isPlatformUser()) {
+                <app-hms-crud-empty-state
+                  icon="pi pi-th-large"
+                  title="No menus yet"
+                  description="Configure navigation items used in role permissions and hospital licensing."
+                  primaryLabel="New menu"
+                  primaryIcon="pi pi-plus"
+                  (primaryAction)="openCreate()"
+                />
+              } @else {
+                <app-hms-crud-empty-state
+                  icon="pi pi-th-large"
+                  title="No licensed modules"
+                  description="Your hospital has no licensed modules yet. Contact the platform team."
+                />
+              }
+            </td>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="loadingbody">
+          <app-hms-table-loading-body [cols]="isPlatformUser() ? 7 : 6" />
+        </ng-template>
+      </p-table>
+    </div>
   </div>
 </app-surface-panel>
 
 @if (isPlatformUser()) {
-<p-dialog
-  [header]="editingId == null ? 'New menu' : 'Edit menu'"
-  [(visible)]="dialogOpen"
-  [modal]="true"
-  [style]="{ width: 'min(95vw, 34rem)' }"
-  [closable]="true"
-  [contentStyle]="{ overflow: 'hidden', padding: '0' }"
-  styleClass="hms-crud-dialog"
-  (onHide)="closeDialog()"
->
-  <div class="hms-dialog-body">
-    <div class="hms-dialog-scroll grid grid-cols-1 gap-3 p-4 sm:grid-cols-2">
-      <div class="sm:col-span-2">
-        <label class="mb-1 block text-xs font-medium text-slate-500" for="menu-parent">Parent</label>
-        <p-select
-          inputId="menu-parent"
-          [options]="parentOptions"
-          optionLabel="label"
-          optionValue="value"
-          [(ngModel)]="formParentId"
-          placeholder="Select parent"
-          styleClass="w-full"
-        />
+  <p-dialog
+    [(visible)]="dialogOpen"
+    [modal]="true"
+    [closable]="true"
+    styleClass="hms-crud-dialog hms-dialog-m"
+    (onHide)="closeDialog()"
+  >
+    <ng-template #header>
+      <div class="min-w-0">
+        <span class="p-dialog-title">{{ editingId == null ? 'New menu' : 'Edit menu' }}</span>
+        <div class="hms-dialog-subtitle">Modules are top-level menus; pages have a route</div>
       </div>
+    </ng-template>
+    <div class="hms-dialog-body">
+      <div class="hms-dialog-scroll">
+        <div class="hms-field-grid-2">
+          <div class="hms-field hms-span-full">
+            <label class="hms-field-label" for="menu-parent">Parent</label>
+            <p-select
+              inputId="menu-parent"
+              [options]="parentOptions"
+              optionLabel="label"
+              optionValue="value"
+              [(ngModel)]="formParentId"
+              placeholder="Select parent"
+              styleClass="w-full"
+              appendTo="body"
+            />
+          </div>
 
-      <div>
-        <label class="mb-1 block text-xs font-medium text-slate-500" for="menu-code">Code</label>
-        <input pInputText id="menu-code" class="w-full font-mono text-sm" [(ngModel)]="formCode" maxlength="80" />
-      </div>
+          <div class="hms-field">
+            <label class="hms-field-label hms-field-label--required" for="menu-code">Code</label>
+            <input pInputText id="menu-code" class="w-full hms-input-code" [(ngModel)]="formCode" maxlength="80" />
+          </div>
 
-      <div>
-        <label class="mb-1 block text-xs font-medium text-slate-500" for="menu-label">Label</label>
-        <input pInputText id="menu-label" class="w-full" [(ngModel)]="formLabel" maxlength="120" />
-      </div>
+          <div class="hms-field">
+            <label class="hms-field-label hms-field-label--required" for="menu-label">Label</label>
+            <input pInputText id="menu-label" class="w-full" [(ngModel)]="formLabel" maxlength="120" />
+          </div>
 
-      <div class="sm:col-span-2">
-        <label class="mb-1 block text-xs font-medium text-slate-500" for="menu-route">Route</label>
-        <input
-          pInputText
-          id="menu-route"
-          class="w-full font-mono text-sm"
-          [(ngModel)]="formRoute"
-          maxlength="300"
-          placeholder="/app/..."
-        />
-      </div>
+          <div class="hms-field hms-span-full">
+            <label class="hms-field-label" for="menu-route">Route</label>
+            <input
+              pInputText
+              id="menu-route"
+              class="w-full hms-input-code"
+              [(ngModel)]="formRoute"
+              maxlength="300"
+              placeholder="/app/..."
+            />
+          </div>
 
-      <div>
-        <label class="mb-1 block text-xs font-medium text-slate-500" for="menu-icon">Icon</label>
-        <input pInputText id="menu-icon" class="w-full font-mono text-sm" [(ngModel)]="formIcon" maxlength="80" placeholder="pi pi-home" />
-      </div>
+          <div class="hms-field">
+            <label class="hms-field-label" for="menu-icon">Icon</label>
+            <input pInputText id="menu-icon" class="w-full hms-input-code" [(ngModel)]="formIcon" maxlength="80" placeholder="pi pi-home" />
+          </div>
 
-      <div>
-        <label class="mb-1 block text-xs font-medium text-slate-500" for="menu-sort">Sort order</label>
-        <p-inputNumber inputId="menu-sort" [(ngModel)]="formSortOrder" [min]="0" styleClass="w-full" />
-      </div>
+          <div class="hms-field">
+            <label class="hms-field-label" for="menu-sort">Sort order</label>
+            <p-inputNumber inputId="menu-sort" [(ngModel)]="formSortOrder" [min]="0" styleClass="w-full" />
+          </div>
 
-      <div class="sm:col-span-2">
-        <label class="mb-1 block text-xs font-medium text-slate-500" for="menu-permission">Permission key</label>
-        <input
-          pInputText
-          id="menu-permission"
-          class="w-full font-mono text-sm"
-          [(ngModel)]="formPermissionKey"
-          maxlength="120"
-          placeholder="Optional — defaults to code when route is set"
-        />
-      </div>
+          <div class="hms-field hms-span-full">
+            <label class="hms-field-label" for="menu-permission">Permission key</label>
+            <input
+              pInputText
+              id="menu-permission"
+              class="w-full hms-input-code"
+              [(ngModel)]="formPermissionKey"
+              maxlength="120"
+              placeholder="Optional — defaults to code when route is set"
+            />
+          </div>
 
-      <div class="flex items-center gap-2">
-        <p-checkbox inputId="menu-active" [(ngModel)]="formIsActive" [binary]="true" />
-        <label for="menu-active" class="text-sm text-slate-700">Active</label>
-      </div>
+          <label class="mods-toggle" for="menu-active">
+            <p-toggleswitch inputId="menu-active" [(ngModel)]="formIsActive" />
+            <span>Active</span>
+          </label>
 
-      <div class="flex items-center gap-2">
-        <p-checkbox inputId="menu-visible" [(ngModel)]="formIsVisible" [binary]="true" />
-        <label for="menu-visible" class="text-sm text-slate-700">Visible</label>
+          <label class="mods-toggle" for="menu-visible">
+            <p-toggleswitch inputId="menu-visible" [(ngModel)]="formIsVisible" />
+            <span>Visible in navigation</span>
+          </label>
+        </div>
       </div>
     </div>
-  </div>
 
-  <ng-template #footer>
-    <button pButton type="button" label="Cancel" severity="secondary" [outlined]="true" (click)="closeDialog()"></button>
-    <button pButton type="button" label="Save" icon="pi pi-check" severity="success" [loading]="saving" (click)="save()"></button>
-  </ng-template>
-</p-dialog>
+    <ng-template #footer>
+      <span class="hms-dialog-footer-note">* Required</span>
+      <button pButton type="button" label="Cancel" [text]="true" (click)="closeDialog()"></button>
+      <button
+        pButton
+        type="button"
+        [label]="editingId == null ? 'Create menu' : 'Save menu'"
+        icon="pi pi-check"
+        [loading]="saving"
+        (click)="save()"
+      ></button>
+    </ng-template>
+  </p-dialog>
 }

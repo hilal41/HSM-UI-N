@@ -1,0 +1,106 @@
+/* Chart panels used on home dashboard and module dashboards. */
+
+.dash-panel {
+  border-radius: var(--hms-radius-card);
+  border: var(--hms-card-border);
+  background: var(--hms-color-surface);
+  padding: var(--hms-card-padding);
+  box-shadow: var(--hms-shadow-card);
+}
+
+.dash-charts-section {
+  min-width: 0;
+}
+
+.dash-charts-grid__row {
+  display: grid;
+  gap: var(--hms-card-gap);
+  grid-template-columns: 1fr;
+  min-width: 0;
+}
+
+@media (min-width: 768px) {
+  .dash-charts-grid__row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.dash-chart-card {
+  min-width: 0;
+  overflow: hidden;
+  animation: dash-rise-in 0.55s ease both;
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.dash-chart-card:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 16px rgb(16 24 40 / 0.08);
+}
+
+.dash-chart-card__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--hms-page-gutter);
+  margin-bottom: 0.75rem;
+}
+
+.dash-chart-card__head h3 {
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--hms-color-text);
+}
+
+.dash-chart-card__desc {
+  margin: 0.15rem 0 0;
+  font-size: 0.65rem;
+  color: var(--hms-color-text-subtle);
+}
+
+.dash-chart-card__badge {
+  flex-shrink: 0;
+  font-size: 0.58rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--hms-color-primary-hover, #1a2438);
+  background: var(--hms-color-primary-soft, #f1f5f9);
+  border-radius: 999px;
+  padding: 0.22rem 0.5rem;
+}
+
+.dash-chart-card__canvas {
+  position: relative;
+  height: 12rem;
+  overflow: hidden;
+}
+
+.dash-chart-card__canvas--featured {
+  height: 14rem;
+}
+
+.dash-chart-card__canvas p-chart,
+.dash-chart-card__canvas .p-chart {
+  display: block !important;
+  width: 100% !important;
+  height: 100% !important;
+}
+
+.dash-chart-card--skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.dash-inline-error {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: var(--hms-card-padding);
+  color: var(--hms-color-danger);
+  font-size: 0.8rem;
+}

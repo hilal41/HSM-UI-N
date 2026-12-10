@@ -2,7 +2,7 @@
   <app-surface-panel
     class="hms-crud-surface no-print"
     title="Reports"
-    [subtitle]="rangeSubtitle()"
+    subtitle="Visits, revenue, lab, pharmacy, IPD and HR — one place"
   >
     <div surfacePanelActions class="hms-crud-actions reports-toolbar">
       @if (showBranchFilter()) {
@@ -12,100 +12,65 @@
           optionLabel="label"
           optionValue="value"
           placeholder="Branch"
-          styleClass="reports-branch-select"
+          styleClass="reports-branch-select reports-pill-select"
           appendTo="body"
           (ngModelChange)="onBranchFilterChange()"
         />
       }
+      <p-select
+        [ngModel]="activePeriod()"
+        (ngModelChange)="onPeriodSelect($event)"
+        [options]="periodOptions"
+        optionLabel="label"
+        optionValue="value"
+        styleClass="reports-pill-select"
+        appendTo="body"
+        ariaLabel="Report period"
+      />
+      @if (showRangeRow()) {
+        <p-datepicker
+          [(ngModel)]="fromDate"
+          dateFormat="yy-mm-dd"
+          [showIcon]="true"
+          iconDisplay="input"
+          appendTo="body"
+          styleClass="reports-date"
+        />
+        <p-datepicker
+          [(ngModel)]="toDate"
+          dateFormat="yy-mm-dd"
+          [showIcon]="true"
+          iconDisplay="input"
+          appendTo="body"
+          styleClass="reports-date"
+        />
+        <button pButton type="button" label="Apply" class="hms-toolbar-solid" (click)="applyRange()"></button>
+        <button
+          pButton
+          type="button"
+          icon="pi pi-times"
+          class="hms-toolbar-chip hms-toolbar-chip--icon"
+          aria-label="Hide date range"
+          (click)="closeRangeRow()"
+        ></button>
+      }
       <button
         pButton
         type="button"
-        label="Today"
+        label="Export CSV"
+        icon="pi pi-download"
         class="hms-toolbar-chip"
-        [class.hms-toolbar-chip--active]="activePeriod() === 'today'"
-        severity="secondary"
-        [outlined]="activePeriod() !== 'today'"
-        (click)="applyPeriod('today')"
+        [loading]="exporting()"
+        [disabled]="data.state() !== 'ready'"
+        (click)="exportCsv()"
       ></button>
-      <button
-        pButton
-        type="button"
-        label="This week"
-        class="hms-toolbar-chip"
-        [class.hms-toolbar-chip--active]="activePeriod() === 'week'"
-        severity="secondary"
-        [outlined]="activePeriod() !== 'week'"
-        (click)="applyPeriod('week')"
-      ></button>
-      <button
-        pButton
-        type="button"
-        label="This month"
-        class="hms-toolbar-chip"
-        [class.hms-toolbar-chip--active]="activePeriod() === 'month'"
-        severity="secondary"
-        [outlined]="activePeriod() !== 'month'"
-        (click)="applyPeriod('month')"
-      ></button>
-      <div class="reports-range-slot" [class.reports-range-slot--open]="showRangeRow()">
-        @if (!showRangeRow()) {
-          <button
-            pButton
-            type="button"
-            label="Custom range"
-            icon="pi pi-calendar"
-            class="hms-toolbar-chip"
-            [class.hms-toolbar-chip--active]="activePeriod() === 'range'"
-            severity="secondary"
-            [outlined]="activePeriod() !== 'range'"
-            (click)="openRangeRow()"
-          ></button>
-        } @else {
-          <p-datepicker
-            [(ngModel)]="fromDate"
-            dateFormat="yy-mm-dd"
-            [showIcon]="true"
-            iconDisplay="input"
-            appendTo="body"
-            styleClass="reports-date"
-          />
-          <p-datepicker
-            [(ngModel)]="toDate"
-            dateFormat="yy-mm-dd"
-            [showIcon]="true"
-            iconDisplay="input"
-            appendTo="body"
-            styleClass="reports-date"
-          />
-          <button
-            pButton
-            type="button"
-            label="Apply"
-            class="hms-toolbar-chip"
-            [class.hms-toolbar-chip--active]="activePeriod() === 'range'"
-            severity="secondary"
-            [outlined]="activePeriod() !== 'range'"
-            (click)="applyRange()"
-          ></button>
-          <button
-            pButton
-            type="button"
-            icon="pi pi-times"
-            class="hms-toolbar-chip hms-toolbar-chip--icon"
-            severity="secondary"
-            [outlined]="true"
-            aria-label="Hide date range"
-            (click)="closeRangeRow()"
-          ></button>
-        }
-      </div>
       <button
         pButton
         type="button"
         label="Print report"
         icon="pi pi-print"
-        class="hms-toolbar-solid"
-        [loading]="data.printLoading()"
+        class="hms-toolbar-chip"
+        [loading]="data.printLoading() && !exporting()"
         [disabled]="data.state() !== 'ready'"
         (click)="printReport()"
       ></button>
@@ -114,26 +79,91 @@
     <div class="hms-crud-body-spacer"></div>
 
     <div class="reports-body hms-crud-panel-body">
+      <app-hms-stat-cards [stats]="stats()" [loading]="data.state() === 'loading' && !data.financial()" />
+
+      <div class="hms-table-card reports-card">
+        <div class="hms-table-toolbar">
+          <span class="hms-search">
+            <i class="pi pi-search" aria-hidden="true"></i>
+            <input
+              pInputText
+              type="search"
+              class="hms-toolbar-search"
+              placeholder="Report name…"
+              aria-label="Search reports"
+              [ngModel]="catalogSearch()"
+              (ngModelChange)="catalogSearch.set($event)"
+            />
+          </span>
+          <app-hms-filter-chips
+            [chips]="catalogChips()"
+            [value]="catalogCategory()"
+            (valueChange)="catalogCategory.set($event)"
+            ariaLabel="Report category"
+          />
+          <span class="hms-toolbar-count">{{ catalogRows().length }} report{{ catalogRows().length === 1 ? '' : 's' }}</span>
+        </div>
+        <p-table [value]="catalogRows()" styleClass="p-datatable-sm hms-crud-table">
+          <ng-template pTemplate="header">
+            <tr>
+              <th>Report</th>
+              <th style="width: 130px">Module</th>
+              <th>Description</th>
+              <th style="width: 170px">Format</th>
+              <th class="hms-cell-actions" style="width: 100px"><span class="sr-only">Actions</span></th>
+            </tr>
+          </ng-template>
+          <ng-template pTemplate="body" let-r>
+            <tr>
+              <td class="hms-cell-primary">{{ r.name }}</td>
+              <td><span [class]="modulePillClass(r.category)">{{ r.module }}</span></td>
+              <td class="hms-cell-muted">{{ r.description }}</td>
+              <td class="hms-cell-muted">{{ r.format }}</td>
+              <td class="hms-cell-actions">
+                @if (r.route) {
+                  <a pButton [routerLink]="r.route" label="Open" class="hms-btn-row"></a>
+                } @else {
+                  <button pButton type="button" label="View" class="hms-btn-row" (click)="scrollToRegister()"></button>
+                }
+              </td>
+            </tr>
+          </ng-template>
+          <ng-template pTemplate="emptymessage">
+            <tr>
+              <td colspan="5" class="hms-table-empty-cell hms-table-empty-cell--crud">
+                <app-hms-crud-empty-state
+                  icon="pi pi-search"
+                  [title]="catalogSearch().trim() ? 'No reports match “' + catalogSearch().trim() + '”' : 'No reports in this category'"
+                  secondaryLabel="Clear filters"
+                  (secondaryAction)="clearCatalogFilters()"
+                />
+              </td>
+            </tr>
+          </ng-template>
+        </p-table>
+      </div>
+
       @if (data.state() === 'loading') {
-        <p class="reports-muted">Loading report…</p>
+        <div class="hms-table-card reports-card reports-loading" aria-busy="true">
+          <span class="hms-skeleton" style="width: 30%"></span>
+          <span class="hms-skeleton hms-skeleton--strong" style="width: 60%"></span>
+          <span class="hms-skeleton" style="width: 45%"></span>
+        </div>
       } @else if (data.error()) {
         <div class="reports-error" role="alert">
           <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
           <span>{{ data.error() }}</span>
+          <button pButton type="button" label="Retry" class="hms-btn-secondary" (click)="applyPeriod(activePeriod())"></button>
         </div>
       } @else if (data.state() === 'ready') {
-        <section class="reports-section reports-section--financial" aria-label="Financial summary">
-          <h2 class="reports-section__title">Clinical revenue (OPD / registration)</h2>
-          <div class="reports-stat-grid">
-            @for (card of data.financialCards(); track card.key) {
-              <app-dashboard-stat-card [card]="card" />
-            }
-          </div>
-        </section>
+        <app-dashboard-module-pulse heading="Module summaries" />
 
         @if (data.trend().length) {
-          <section class="reports-section" aria-label="Daily breakdown">
-            <h2 class="reports-section__title">Daily breakdown</h2>
+          <div class="hms-table-card reports-card" aria-label="Daily breakdown">
+            <div class="hms-table-toolbar">
+              <span class="reports-card__title">Daily breakdown</span>
+              <span class="hms-toolbar-count">{{ rangeLabel() }}</span>
+            </div>
             <div class="reports-table-wrap">
               <table class="reports-table">
                 <thead>
@@ -149,7 +179,7 @@
                 <tbody>
                   @for (row of data.trend(); track row.date) {
                     <tr>
-                      <td>{{ row.date | date: 'mediumDate' }}</td>
+                      <td class="hms-cell-primary">{{ row.date | hmsDate }}</td>
                       <td class="reports-table__num">{{ row.visitCount | number }}</td>
                       <td class="reports-table__num">{{ row.totalServiceAmount | number: '1.0-0' }}</td>
                       <td class="reports-table__num">{{ row.totalDiscount | number: '1.0-0' }}</td>
@@ -172,32 +202,26 @@
                 }
               </table>
             </div>
-          </section>
+          </div>
         }
 
-        <section class="reports-section reports-section--visits" aria-label="Visit register">
-          <h2 class="reports-section__title">
-            Visit register
-            <span class="reports-section__count">({{ data.totalCount() | number }} visits)</span>
-          </h2>
+        <div class="hms-table-card reports-card" id="reports-visit-register" aria-label="Visit register">
+          <div class="hms-table-toolbar">
+            <span class="reports-card__title">Visit register</span>
+            <span class="hms-toolbar-count">{{ data.totalCount() | number }} visits · {{ rangeLabel() }}</span>
+          </div>
           <div class="reports-table-wrap reports-table-wrap--visits">
-            <p-table
-              [value]="data.visits()"
-              styleClass="reports-p-table hms-crud-table"
-            >
+            <p-table [value]="data.visits()" styleClass="reports-p-table hms-crud-table p-datatable-sm">
               <ng-template pTemplate="header">
                 <tr>
                   <th>Visit date</th>
                   <th>Patient</th>
-                  <th>Phone</th>
-                  <th>Age</th>
-                  <th>Gender</th>
                   <th>Doctor</th>
                   <th>Services</th>
-                  <th class="reports-table__num">Total</th>
-                  <th class="reports-table__num">Discount</th>
-                  <th class="reports-table__num">Net</th>
-                  <th class="reports-table__num">Received</th>
+                  <th class="hms-cell-num">Total</th>
+                  <th class="hms-cell-num">Discount</th>
+                  <th class="hms-cell-num">Net</th>
+                  <th class="hms-cell-num">Received</th>
                   <th>Checkup</th>
                   <th>Printed</th>
                   <th>Remarks</th>
@@ -205,11 +229,16 @@
               </ng-template>
               <ng-template pTemplate="body" let-row>
                 <tr>
-                  <td>{{ row.visitDate | date: 'short' }}</td>
-                  <td>{{ row.patientName }}</td>
-                  <td>{{ row.phone || '—' }}</td>
-                  <td class="tabular-nums">{{ row.ageYears }}</td>
-                  <td>{{ row.gender || '—' }}</td>
+                  <td>
+                    {{ row.visitDate | hmsDate }}
+                    <span class="hms-cell-sub">{{ row.visitDate | hmsDate: 'time' }}</span>
+                  </td>
+                  <td>
+                    <span class="hms-cell-primary">{{ row.patientName }}</span>
+                    <span class="hms-cell-sub">
+                      {{ row.phone || '—' }} · {{ row.ageYears }}{{ row.gender ? ' · ' + row.gender : '' }}
+                    </span>
+                  </td>
                   <td>
                     {{ row.doctorSummary || '—' }}
                     @if (row.extraDoctorCount > 0) {
@@ -217,18 +246,32 @@
                     }
                   </td>
                   <td class="reports-services-cell">{{ serviceLines(row) }}</td>
-                  <td class="reports-table__num tabular-nums">{{ row.totalAmount | number: '1.0-0' }}</td>
-                  <td class="reports-table__num tabular-nums">{{ row.discountAmount | number: '1.0-0' }}</td>
-                  <td class="reports-table__num tabular-nums">{{ row.netAmount | number: '1.0-0' }}</td>
-                  <td class="reports-table__num tabular-nums">{{ row.receivedAmount | number: '1.0-0' }}</td>
-                  <td>{{ row.hasCheckup ? 'Yes' : 'No' }}</td>
-                  <td>{{ row.isPrinted ? 'Yes' : 'No' }}</td>
+                  <td class="hms-cell-num">{{ row.totalAmount | number: '1.0-0' }}</td>
+                  <td class="hms-cell-num">{{ row.discountAmount | number: '1.0-0' }}</td>
+                  <td class="hms-cell-num">{{ row.netAmount | number: '1.0-0' }}</td>
+                  <td class="hms-cell-num">{{ row.receivedAmount | number: '1.0-0' }}</td>
+                  <td>
+                    <span [class]="row.hasCheckup ? 'hms-pill hms-pill--ok' : 'hms-pill hms-pill--muted'">{{
+                      row.hasCheckup ? 'Yes' : 'No'
+                    }}</span>
+                  </td>
+                  <td>
+                    <span [class]="row.isPrinted ? 'hms-pill hms-pill--ok' : 'hms-pill hms-pill--muted'">{{
+                      row.isPrinted ? 'Yes' : 'No'
+                    }}</span>
+                  </td>
                   <td class="reports-remarks-cell">{{ row.remarks || '—' }}</td>
                 </tr>
               </ng-template>
               <ng-template pTemplate="emptymessage">
                 <tr>
-                  <td colspan="14" class="reports-empty">No visits in this period.</td>
+                  <td colspan="11" class="hms-table-empty-cell hms-table-empty-cell--crud">
+                    <app-hms-crud-empty-state
+                      icon="pi pi-calendar"
+                      title="No visits in this period"
+                      description="Pick another period from the header to see visits and revenue."
+                    />
+                  </td>
                 </tr>
               </ng-template>
             </p-table>
@@ -244,7 +287,7 @@
               />
             </div>
           }
-        </section>
+        </div>
       }
     </div>
   </app-surface-panel>
@@ -254,7 +297,7 @@
     <div class="reports-print-sheet" aria-hidden="true">
       <header class="reports-print-header">
         <div>
-          <h1 class="reports-print-title">HMS {{ ctx.periodLabel }}</h1>
+          <h1 class="reports-print-title">{{ productName }} {{ ctx.periodLabel }}</h1>
           @if (ctx.hospitalName) {
             <p class="reports-print-hospital">{{ ctx.hospitalName }}</p>
           }
@@ -262,12 +305,12 @@
         <div class="reports-print-meta">
           <p>
             <strong>Period:</strong>
-            {{ data.range().fromDate | date: 'mediumDate' }}
+            {{ data.range().fromDate | hmsDate }}
             @if (data.range().fromDate !== data.range().toDate) {
-              — {{ data.range().toDate | date: 'mediumDate' }}
+              — {{ data.range().toDate | hmsDate }}
             }
           </p>
-          <p><strong>Generated:</strong> {{ ctx.generatedAt | date: 'medium' }}</p>
+          <p><strong>Generated:</strong> {{ ctx.generatedAt | hmsDate: 'datetime' }}</p>
         </div>
       </header>
 
@@ -315,7 +358,7 @@
               <tbody>
                 @for (row of data.trend(); track row.date) {
                   <tr>
-                    <td>{{ row.date | date: 'mediumDate' }}</td>
+                    <td>{{ row.date | hmsDate }}</td>
                     <td class="reports-table__num">{{ row.visitCount | number }}</td>
                     <td class="reports-table__num">{{ row.totalServiceAmount | number: '1.0-0' }}</td>
                     <td class="reports-table__num">{{ row.totalDiscount | number: '1.0-0' }}</td>
@@ -350,7 +393,7 @@
           <tbody>
             @for (row of data.printVisits(); track row.visitId) {
               <tr>
-                <td>{{ row.visitDate | date: 'shortDate' }}</td>
+                <td>{{ row.visitDate | hmsDate }}</td>
                 <td>{{ row.patientName }}</td>
                 <td>{{ row.phone || '—' }}</td>
                 <td>{{ row.ageYears }}</td>

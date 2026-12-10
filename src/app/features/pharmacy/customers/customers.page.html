@@ -1,0 +1,389 @@
+<app-surface-panel
+  class="hms-crud-surface"
+  title="Customers & khata"
+  subtitle="Regular customers, their credit limit, and what they still owe"
+>
+  <div surfacePanelActions class="hms-crud-actions">
+    <button pButton type="button" label="Add customer" icon="pi pi-plus" class="hms-toolbar-solid" (click)="openCreate()"></button>
+  </div>
+  <div class="hms-crud-body-spacer" aria-hidden="true"></div>
+  <div class="hms-crud-panel-body">
+    <app-hms-stat-cards [stats]="stats" [columns]="2" [loading]="loading && totalCount === 0" />
+
+    <div class="hms-table-card">
+      <div class="hms-table-toolbar">
+        <span class="hms-search">
+          <i class="pi pi-search" aria-hidden="true"></i>
+          <input
+            pInputText
+            class="hms-toolbar-search"
+            aria-label="Search customers"
+            [(ngModel)]="searchInput"
+            placeholder="Name, phone or code…"
+            (keyup.enter)="reload()"
+          />
+        </span>
+        <app-hms-filter-chips
+          [chips]="chips"
+          [value]="filter"
+          (valueChange)="onChip($event)"
+          ariaLabel="Customer filter"
+        />
+        <span class="hms-toolbar-count">{{ countText }}</span>
+      </div>
+      <p-table
+        [value]="rows"
+        [lazy]="true"
+        [paginator]="showPaginator"
+        [alwaysShowPaginator]="false"
+        [rows]="tablePageSize"
+        [(first)]="first"
+        [totalRecords]="totalCount"
+        [loading]="loading"
+        [showLoader]="false"
+        (onLazyLoad)="onLazyLoad($event)"
+        styleClass="p-datatable-sm hms-crud-table"
+      >
+        <ng-template #header>
+          <tr>
+            <th>Customer</th>
+            <th>Phone</th>
+            <th class="hms-cell-num">Credit limit</th>
+            <th class="hms-cell-num">Owes</th>
+            <th class="hms-cell-num">Credit left</th>
+            <th>Last sale</th>
+            <th class="hms-cell-actions"></th>
+          </tr>
+        </ng-template>
+        <ng-template #body let-row>
+          <tr>
+            <td>
+              <span class="hms-cell-primary">{{ row.name }}</span>
+              <span class="hms-cell-sub">
+                {{ row.code }}
+                @if (!row.isActive) {
+                  · inactive
+                }
+              </span>
+            </td>
+            <td>{{ row.phone || '—' }}</td>
+            <td class="hms-cell-num">
+              @if (row.creditLimit > 0) {
+                {{ row.creditLimit | hmsMoney }}
+              } @else {
+                <span class="cus-cash-only">Cash only</span>
+              }
+            </td>
+            <td class="hms-cell-num">
+              @if (row.balance > 0) {
+                <p-tag [severity]="balanceTone(row)" [value]="(row.balance | number: '1.2-2') || '0'" />
+              } @else {
+                <span class="cus-clear">Clear</span>
+              }
+            </td>
+            <td class="hms-cell-num">{{ row.creditLimit > 0 ? (row.creditAvailable | hmsMoney) : '—' }}</td>
+            <td>{{ row.lastSaleAt ? (row.lastSaleAt | hmsDate) : '—' }}</td>
+            <td class="hms-cell-actions">
+              @if (row.balance > 0) {
+                <button
+                  pButton
+                  type="button"
+                  label="Receive"
+                  class="hms-btn-row"
+                  (click)="openReceive(row)"
+                  [attr.aria-label]="'Receive money from ' + row.name"
+                ></button>
+              }
+              <button
+                pButton
+                type="button"
+                icon="pi pi-list"
+                [text]="true"
+                (click)="openStatement(row)"
+                [attr.aria-label]="'Khata statement for ' + row.name"
+              ></button>
+              <button
+                pButton
+                type="button"
+                icon="pi pi-pencil"
+                [text]="true"
+                (click)="openEdit(row)"
+                [attr.aria-label]="'Edit ' + row.name"
+              ></button>
+              <button
+                pButton
+                type="button"
+                icon="pi pi-trash"
+                [text]="true"
+                (click)="remove(row)"
+                [attr.aria-label]="'Remove ' + row.name"
+              ></button>
+            </td>
+          </tr>
+        </ng-template>
+        <ng-template #loadingbody>
+          <app-hms-table-loading-body [cols]="7" />
+        </ng-template>
+        <ng-template #emptymessage>
+          <tr>
+            <td colspan="7" class="hms-table-empty-cell hms-table-empty-cell--crud">
+              @if (hasActiveFilter) {
+                <app-hms-crud-empty-state
+                  icon="pi pi-search"
+                  title="No customers match"
+                  description="Try another name or phone number, or clear the filters."
+                  secondaryLabel="Clear filters"
+                  (secondaryAction)="clearFilters()"
+                />
+              } @else {
+                <app-hms-crud-empty-state
+                  icon="pi pi-users"
+                  title="No khata customers yet"
+                  description="Add the regulars who buy on credit. Walk-in sales do not need a customer record."
+                  primaryLabel="Add customer"
+                  (primaryAction)="openCreate()"
+                />
+              }
+            </td>
+          </tr>
+        </ng-template>
+      </p-table>
+    </div>
+  </div>
+</app-surface-panel>
+
+<!-- Add / edit a khata customer -->
+<p-dialog
+  [(visible)]="dialogOpen"
+  [modal]="true"
+  [contentStyle]="{ overflow: 'hidden', padding: '0' }"
+  styleClass="hms-crud-dialog hms-dialog-m"
+>
+  <ng-template #header>
+    <div>
+      <span class="p-dialog-title">{{ editing ? 'Edit customer' : 'Add customer' }}</span>
+      <div class="hms-dialog-subtitle">
+        {{ editing ? editing.code : 'A code is allocated automatically' }}
+      </div>
+    </div>
+  </ng-template>
+  <div class="hms-dialog-body">
+    <div class="hms-dialog-scroll">
+      <div class="hms-field-grid-2">
+        <div class="hms-field hms-span-full">
+          <label class="hms-field-label hms-field-label--required" for="cus-name">Name</label>
+          <input
+            pInputText
+            id="cus-name"
+            class="w-full"
+            [(ngModel)]="form.name"
+            name="name"
+            [class.hms-invalid]="tried && !form.name.trim()"
+          />
+          @if (tried && !form.name.trim()) {
+            <p class="hms-field-error">Name is required.</p>
+          }
+        </div>
+        <div class="hms-field">
+          <label class="hms-field-label" for="cus-phone">Phone</label>
+          <input pInputText id="cus-phone" class="w-full" [(ngModel)]="form.phone" name="phone" placeholder="03xx xxxxxxx" />
+        </div>
+        <div class="hms-field">
+          <label class="hms-field-label" for="cus-cnic">CNIC</label>
+          <input pInputText id="cus-cnic" class="w-full" [(ngModel)]="form.cnic" name="cnic" />
+        </div>
+        <div class="hms-field hms-span-full">
+          <label class="hms-field-label" for="cus-address">Address</label>
+          <input pInputText id="cus-address" class="w-full" [(ngModel)]="form.address" name="address" />
+        </div>
+        <div class="hms-field">
+          <label class="hms-field-label" for="cus-limit">Credit limit</label>
+          <p-inputNumber
+            inputId="cus-limit"
+            [(ngModel)]="form.creditLimit"
+            name="creditLimit"
+            mode="decimal"
+            [min]="0"
+            [minFractionDigits]="0"
+            styleClass="w-full"
+            inputStyleClass="hms-input-money w-full"
+          />
+          <p class="hms-field-hint">0 means this customer always pays in full.</p>
+        </div>
+        <div class="hms-field">
+          <label class="hms-field-label" for="cus-opening">Opening balance</label>
+          <p-inputNumber
+            inputId="cus-opening"
+            [(ngModel)]="form.openingBalance"
+            name="openingBalance"
+            mode="decimal"
+            [min]="0"
+            [minFractionDigits]="0"
+            styleClass="w-full"
+            inputStyleClass="hms-input-money w-full"
+            [disabled]="!!editing && (editing.lastSaleAt != null || editing.lastPaymentAt != null)"
+          />
+          <p class="hms-field-hint">What they already owed from the paper khata. Set once, before any sale.</p>
+        </div>
+        <div class="hms-field hms-span-full">
+          <label class="hms-field-label" for="cus-notes">Notes</label>
+          <input pInputText id="cus-notes" class="w-full" [(ngModel)]="form.notes" name="notes" />
+        </div>
+        <div class="hms-field hms-span-full hms-field-toggle">
+          <p-toggleswitch [(ngModel)]="form.isActive" name="isActive" inputId="cus-active" />
+          <label for="cus-active">Active</label>
+        </div>
+      </div>
+    </div>
+  </div>
+  <ng-template #footer>
+    <span class="hms-dialog-footer-note">* Required</span>
+    <button pButton type="button" label="Cancel" [text]="true" (click)="dialogOpen = false"></button>
+    <button pButton type="button" label="Save customer" icon="pi pi-check" [loading]="saving" (click)="save()"></button>
+  </ng-template>
+</p-dialog>
+
+<!-- Receive money against the khata -->
+<p-dialog
+  [(visible)]="payOpen"
+  [modal]="true"
+  [contentStyle]="{ overflow: 'hidden', padding: '0' }"
+  styleClass="hms-crud-dialog hms-dialog-s"
+>
+  <ng-template #header>
+    <div>
+      <span class="p-dialog-title">Receive payment</span>
+      <div class="hms-dialog-subtitle">
+        {{ payCustomer?.name }} · owes {{ payBalance | number: '1.2-2' }}
+      </div>
+    </div>
+  </ng-template>
+  <div class="hms-dialog-body">
+    <div class="hms-dialog-scroll">
+      <div class="cus-methods" role="group" aria-label="Payment method">
+        @for (m of methods; track m) {
+          <button
+            pButton
+            type="button"
+            [label]="m === 'BankTransfer' ? 'Bank' : m"
+            class="hms-toolbar-chip"
+            [class.hms-toolbar-chip--active]="payMethod === m"
+            [attr.aria-pressed]="payMethod === m"
+            (click)="payMethod = m"
+          ></button>
+        }
+      </div>
+      <div class="hms-field-grid-2">
+        <div class="hms-field hms-span-full">
+          <label class="hms-field-label hms-field-label--required" for="cus-pay-amt">Amount received</label>
+          <p-inputNumber
+            inputId="cus-pay-amt"
+            [(ngModel)]="payAmount"
+            name="payAmount"
+            mode="decimal"
+            [min]="0"
+            [minFractionDigits]="2"
+            styleClass="w-full"
+            inputStyleClass="hms-input-money w-full"
+            [class.hms-invalid]="payInvalid"
+          />
+          @if (payInvalid) {
+            <p class="hms-field-error">Enter an amount between 0 and {{ payBalance | number: '1.2-2' }}.</p>
+          }
+        </div>
+        @if (payMethod !== 'Cash') {
+          <div class="hms-field hms-span-full">
+            <label class="hms-field-label" for="cus-pay-ref">Reference</label>
+            <input pInputText id="cus-pay-ref" class="w-full" [(ngModel)]="payReference" name="payReference" />
+          </div>
+        }
+        <div class="hms-field hms-span-full">
+          <label class="hms-field-label" for="cus-pay-note">Note</label>
+          <input pInputText id="cus-pay-note" class="w-full" [(ngModel)]="payNote" name="payNote" placeholder="Optional" />
+        </div>
+      </div>
+      <div class="hms-kv-row cus-after">
+        <span>Balance after</span>
+        <span>{{ payBalance - (payAmount || 0) | number: '1.2-2' }}</span>
+      </div>
+    </div>
+  </div>
+  <ng-template #footer>
+    <button pButton type="button" label="Cancel" [text]="true" (click)="payOpen = false"></button>
+    <button
+      pButton
+      type="button"
+      label="Receive"
+      icon="pi pi-check"
+      [loading]="paying"
+      [disabled]="payInvalid"
+      (click)="receive()"
+    ></button>
+  </ng-template>
+</p-dialog>
+
+<!-- Khata statement -->
+<p-dialog
+  [(visible)]="statementOpen"
+  [modal]="true"
+  [contentStyle]="{ overflow: 'hidden', padding: '0' }"
+  styleClass="hms-crud-dialog hms-dialog-l"
+>
+  <ng-template #header>
+    <div>
+      <span class="p-dialog-title">Khata — {{ statementCustomer?.name }}</span>
+      <div class="hms-dialog-subtitle">
+        Owes {{ statementCustomer?.balance | number: '1.2-2' }} of a
+        {{ statementCustomer?.creditLimit | number: '1.0-0' }} limit
+      </div>
+    </div>
+  </ng-template>
+  <div class="hms-dialog-body">
+    <div class="hms-dialog-scroll">
+      <p-table [value]="statementRows" [loading]="statementLoading" [showLoader]="false" styleClass="p-datatable-sm hms-crud-table">
+        <ng-template #header>
+          <tr>
+            <th>Date</th>
+            <th>Entry</th>
+            <th>Document</th>
+            <th class="hms-cell-num">Charged</th>
+            <th class="hms-cell-num">Received</th>
+            <th class="hms-cell-num">Balance</th>
+          </tr>
+        </ng-template>
+        <ng-template #body let-row>
+          <tr>
+            <td>{{ row.entryType === 'OpeningBalance' ? '—' : (row.at | hmsDate) }}</td>
+            <td>
+              <span class="hms-cell-primary">{{ entryLabel(row.entryType) }}</span>
+              @if (row.notes) {
+                <span class="hms-cell-sub">{{ row.notes }}</span>
+              }
+            </td>
+            <td class="hms-cell-mono">{{ row.documentNo }}</td>
+            <td class="hms-cell-num">{{ row.debit ? (row.debit | number: '1.2-2') : '—' }}</td>
+            <td class="hms-cell-num">{{ row.credit ? (row.credit | number: '1.2-2') : '—' }}</td>
+            <td class="hms-cell-num">{{ row.runningBalance | number: '1.2-2' }}</td>
+          </tr>
+        </ng-template>
+        <ng-template #loadingbody>
+          <app-hms-table-loading-body [cols]="6" />
+        </ng-template>
+        <ng-template #emptymessage>
+          <tr>
+            <td colspan="6" class="hms-table-empty-cell hms-table-empty-cell--crud">
+              <app-hms-crud-empty-state
+                icon="pi pi-list"
+                title="Nothing on the khata"
+                description="This customer has no credit sales or receipts yet."
+              />
+            </td>
+          </tr>
+        </ng-template>
+      </p-table>
+    </div>
+  </div>
+  <ng-template #footer>
+    <button pButton type="button" label="Close" [text]="true" (click)="statementOpen = false"></button>
+  </ng-template>
+</p-dialog>

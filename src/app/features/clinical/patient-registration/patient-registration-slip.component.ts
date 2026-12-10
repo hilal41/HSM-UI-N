@@ -1,11 +1,12 @@
 import { NgClass, NgStyle } from '@angular/common';
-import { Component, Input, OnChanges, SimpleChanges } from '@angular/core';
+import { Component, inject, Input, OnChanges, SimpleChanges } from '@angular/core';
 import type { Hospital, Patient } from '../../../core/models/api-contracts';
 import {
   type RegistrationSlipTemplate,
   visibleSlipSectionOrder,
   type SlipSectionId,
 } from './registration-slip-template';
+import { HospitalFormatService } from '../../../core/services/hospital-format.service';
 
 export interface PatientRegistrationSlipLineVm {
   serviceTitle: string;
@@ -27,6 +28,7 @@ export type { SlipSectionId };
   styleUrl: './patient-registration-slip.component.scss',
 })
 export class PatientRegistrationSlipComponent implements OnChanges {
+  private readonly formats = inject(HospitalFormatService);
   @Input({ required: true }) patient: Patient | null = null;
   @Input({ required: true }) hospital: Hospital | null = null;
   @Input({ required: true }) template!: RegistrationSlipTemplate;
@@ -106,7 +108,7 @@ export class PatientRegistrationSlipComponent implements OnChanges {
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['patient'] || changes['lines'] || changes['visitRemarks']) {
-      this.slipGeneratedLabel = new Date().toLocaleString();
+      this.slipGeneratedLabel = this.formats.formatDate(new Date(), 'datetime') ?? '';
     }
   }
 

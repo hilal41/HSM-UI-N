@@ -1,303 +1,152 @@
-/* Slightly wider than default main inset; symmetric L/R */
+/*
+ * Slip designer layout (board 2): header card · editor layout = controls (form cards) + live preview aside.
+ * Shared by the Medicine slip designer via `@use`.
+ */
 :host {
-  display: block;
-  margin-inline: calc(var(--hms-main-pad) * -0.45);
-}
-
-@media (min-width: 768px) {
-  :host {
-    margin-inline: calc(var(--hms-main-pad) * -0.35);
-  }
-}
-
-/* Drop outer white “mega card”: panel chrome is transparent; only .rsd-card blocks stay white */
-:host ::ng-deep app-surface-panel.rsd-surface--bare .hms-surface-panel {
-  background: transparent !important;
-  border: none !important;
-  box-shadow: none !important;
-  border-radius: 0 !important;
-}
-
-:host ::ng-deep app-surface-panel.rsd-surface--bare .hms-surface-panel-inner {
-  background: transparent !important;
-  padding: 0 !important;
-  border: none !important;
-  box-shadow: none !important;
-  border-radius: 0 !important;
-}
-
-:host ::ng-deep app-surface-panel.rsd-surface--bare .hms-surface-panel-body {
-  background: transparent;
-  padding: 0 !important;
-}
-
-/* Title row as its own white card (full heading + subtitle + actions) */
-:host ::ng-deep app-surface-panel.rsd-surface--bare.hms-crud-surface .hms-surface-panel-inner > div:first-child {
-  /* Same rhythm as other CRUD pages: shelf spacer carries the gap — no extra margin here */
-  margin-bottom: 0 !important;
-  padding: var(--hms-main-pad) !important;
-  background: var(--hms-color-surface) !important;
-  border: 1px solid rgba(15, 23, 42, 0.08) !important;
-  border-bottom: 1px solid rgba(15, 23, 42, 0.08) !important;
-  border-radius: 0.65rem !important;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
-}
-
-:host ::ng-deep app-surface-panel.rsd-surface--bare.hms-crud-surface .hms-surface-panel-inner > div:first-child h1 {
-  white-space: normal !important;
-  overflow: visible !important;
-  text-overflow: clip !important;
-}
-
-:host ::ng-deep app-surface-panel.rsd-surface--bare.hms-crud-surface .hms-surface-panel-inner > div:first-child h1 + p {
-  margin-top: calc(var(--hms-main-pad) * 0.65) !important;
-  white-space: normal !important;
-  overflow: visible !important;
-  text-overflow: clip !important;
-  max-width: 100%;
-}
-
-/* Inner padding 0: spacer negative margins are wrong — keep shelf flush */
-:host ::ng-deep app-surface-panel.rsd-surface--bare .hms-crud-body-spacer {
-  margin-left: 0 !important;
-  margin-right: 0 !important;
-}
-
-/* App shell tint shows in gaps between white cards + between columns */
-.rsd-layout {
   display: flex;
   flex-direction: column;
-  align-items: stretch;
-  gap: var(--hms-main-pad);
-  padding-top: 0;
-  padding-bottom: var(--hms-main-pad);
-  padding-inline: 0;
+  flex: 1 1 auto;
+  min-height: 0;
   min-width: 0;
-  background: var(--hms-color-canvas);
-  border-radius: 0.65rem;
 }
 
-@media (min-width: 1024px) {
-  .rsd-layout {
-    flex-direction: row;
-    align-items: flex-start;
+/* Preview needs room for an A5 slip: widen the aside on desktop. */
+.rsd-editor {
+  grid-template-columns: minmax(0, 1fr) 400px;
+}
+
+@media (max-width: 959.98px) {
+  .rsd-editor {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
 .rsd-form {
-  display: flex;
-  flex: 1 1 auto;
-  flex-direction: column;
-  gap: var(--hms-main-pad);
   min-width: 0;
 }
 
-.rsd-preview {
-  flex-shrink: 0;
-  min-width: 0;
+.rsd-error {
+  margin: 0;
+  font-size: 13px;
+  color: #b91c1c;
 }
 
-@media (min-width: 1024px) {
-  .rsd-preview {
-    position: sticky;
-    top: 1rem;
-    width: min(100%, 24rem);
-  }
-}
+/* ─── Form card bits ────────────────────────────────────────────────────────── */
 
-.rsd-card {
-  background: var(--hms-color-surface);
-  border: 1px solid rgba(15, 23, 42, 0.08);
-  border-radius: 0.65rem;
-  padding: var(--hms-card-padding) calc(var(--hms-card-padding) * 1.15);
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
-}
-
-/* Extra air around title, hint, and preset tiles (matches page gutter rhythm) */
-.rsd-card--templates {
-  padding: calc(var(--hms-main-pad) * 1.85) calc(var(--hms-main-pad) * 1.5);
-}
-
-.rsd-card--templates .rsd-card__title {
-  margin-bottom: calc(var(--hms-main-pad) * 1.1);
-}
-
-.rsd-card--templates .rsd-hint {
-  margin-bottom: calc(var(--hms-main-pad) * 1.35);
-}
-
-.rsd-card__title {
-  margin: 0 0 var(--hms-main-pad);
-  font-size: 0.8125rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--hms-color-text-muted);
-}
-
-.rsd-grid2 {
-  display: grid;
-  gap: var(--hms-main-pad) calc(var(--hms-main-pad) * 1.25);
-  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
-}
-
-.rsd-field {
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-  min-width: 0;
-}
-
-.rsd-field label,
-.rsd-field--check label {
-  font-size: 0.7rem;
-  font-weight: 600;
-  color: var(--hms-color-text-muted);
-}
-
-.rsd-field--check {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.rsd-field--color {
-  flex-direction: row;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-}
-
-.rsd-color {
-  width: 2.75rem;
-  height: 2rem;
-  padding: 0;
-  border: 1px solid var(--hms-color-border);
-  border-radius: 0.35rem;
-  cursor: pointer;
-  background: var(--hms-color-surface);
-}
-
-.rsd-hint {
-  margin: 0 0 var(--hms-main-pad);
-  font-size: 0.75rem;
-  line-height: 1.4;
-  color: var(--hms-color-text-muted);
-}
-
-.rsd-hint--tight {
-  margin-top: 0.5rem;
-  margin-bottom: 0;
-}
-
-.rsd-field__help {
-  font-size: 0.65rem;
-  line-height: 1.35;
-  color: var(--hms-color-text-subtle);
-}
-
-.rsd-field--check-block {
-  align-self: end;
-  padding-top: 0.25rem;
-}
-
-.rsd-templates-head {
+.rsd-card-head {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 0.65rem;
-  margin-bottom: 0.75rem;
+  gap: 8px 12px;
+  margin-bottom: 10px;
+
+  .hms-form-card-title {
+    margin-bottom: 4px;
+  }
 }
 
-.rsd-layout-chip {
+.rsd-card-head__actions {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
-  padding: 0.25rem 0.65rem;
-  border-radius: 999px;
-  background: #f1f5f9;
-  color: #334155;
-  font-size: 0.72rem;
-  font-weight: 600;
-  white-space: nowrap;
+  gap: 6px;
 }
 
-.rsd-reset-template {
-  margin-bottom: 0.75rem;
-}
-
-.rsd-presets {
-  display: grid;
-  gap: var(--hms-main-pad);
-  grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr));
-}
-
-.rsd-card--templates .rsd-presets {
-  gap: calc(var(--hms-main-pad) * 1.15);
-}
-
-.rsd-preset {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.2rem;
-  padding: calc(var(--hms-main-pad) * 1.1) calc(var(--hms-main-pad) * 1.05);
-  text-align: left;
-  border: 1px solid var(--hms-color-border);
-  border-radius: 0.45rem;
-  background: #fafafa;
-  cursor: pointer;
-  font: inherit;
-  color: var(--hms-color-text);
-  transition:
-    border-color 0.12s ease,
-    background 0.12s ease,
-    box-shadow 0.12s ease;
-}
-
-.rsd-preset:hover {
-  border-color: var(--hms-color-border-input);
-  background: var(--hms-color-surface);
-}
-
-.rsd-preset--active {
-  border-color: var(--hms-color-primary);
-  background: #f0fdfa;
-  box-shadow: 0 0 0 1px rgba(15, 118, 110, 0.2);
-}
-
-.rsd-preset__name {
-  font-size: 0.8125rem;
+.rsd-group-title {
+  margin: 18px 0 10px;
+  padding-top: 14px;
+  border-top: 1px solid var(--hms-color-border-soft, #eef2f6);
+  font-size: 12.5px;
   font-weight: 700;
   color: var(--hms-color-text);
+
+  .hms-form-card-title + & {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: none;
+  }
 }
 
-.rsd-preset__blurb {
-  font-size: 0.68rem;
-  line-height: 1.35;
+.rsd-hint {
+  margin: 0 0 10px;
+  font-size: 12px;
+  line-height: 1.45;
   color: var(--hms-color-text-muted);
 }
+
+.rsd-grid-4 {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px 14px;
+}
+
+@media (max-width: 1199.98px) {
+  .rsd-grid-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.rsd-color-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 8px 0 4px;
+  border: 1px solid var(--hms-color-border-input, #cbd5e1);
+  border-radius: 8px;
+  background: var(--hms-color-surface);
+  font-size: 12px;
+}
+
+.rsd-color {
+  width: 2.25rem;
+  height: 1.75rem;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.rsd-check-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  font-size: 13px;
+  color: var(--hms-color-text);
+  cursor: pointer;
+}
+
+.rsd-checklist {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+}
+
+/* ─── Section order list ────────────────────────────────────────────────────── */
 
 .rsd-order {
   display: flex;
   flex-direction: column;
-  gap: 0.35rem;
+  gap: 6px;
 }
 
 .rsd-order__row {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  padding: 0.45rem 0.5rem;
-  border: 1px solid var(--hms-color-border);
-  border-radius: 0.4rem;
-  background: #fafafa;
+  gap: 10px;
+  padding: 7px 10px;
+  border: 1px solid var(--hms-color-border, #e2e8f0);
+  border-radius: 8px;
+  background: #f8fafc;
 }
 
 .rsd-order__handle {
-  color: var(--hms-color-text-muted);
+  color: var(--hms-color-text-subtle);
   cursor: grab;
-  padding: 0.1rem;
+  padding: 2px;
   user-select: none;
 }
 
@@ -308,48 +157,73 @@
 .rsd-order__label {
   flex: 1 1 auto;
   min-width: 0;
-  font-size: 0.8125rem;
+  font-size: 13px;
   font-weight: 500;
   color: var(--hms-color-text);
 }
 
-.rsd-checklist {
-  display: flex;
-  flex-direction: column;
-  gap: 0.45rem;
-}
-
-/* One white card: title + dashed print frame (no outer tinted wrapper) */
-.rsd-preview__card {
-  background: var(--hms-color-surface);
-  border: 1px solid rgba(15, 23, 42, 0.08);
-  border-radius: 0.65rem;
-  padding: calc(var(--hms-main-pad) * 1.15);
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
-}
-
-.rsd-preview__label {
-  font-size: 0.7rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--hms-color-text-muted);
-  margin-bottom: var(--hms-main-pad);
-}
-
-.rsd-preview__surface {
-  border: 1px dashed rgba(100, 116, 139, 0.45);
-  border-radius: 0.5rem;
-  padding: calc(var(--hms-main-pad) * 0.75);
-  background: var(--hms-color-primary-light);
-}
-
 .cdk-drag-preview {
   box-sizing: border-box;
-  border-radius: 0.4rem;
+  border-radius: 8px;
   box-shadow: 0 6px 18px rgba(15, 23, 42, 0.12);
 }
 
 .cdk-drag-placeholder {
   opacity: 0.35;
+}
+
+/* ─── Live preview aside ────────────────────────────────────────────────────── */
+
+.rsd-preview-card {
+  position: sticky;
+  top: 8px;
+}
+
+@media (max-width: 959.98px) {
+  .rsd-preview-card {
+    position: static;
+  }
+}
+
+/* White sheet on a canvas tray — mimics the printed A5 page (M7). */
+.rsd-paper {
+  padding: 10px;
+  border-radius: 10px;
+  background: var(--hms-color-canvas, #f5f7fa);
+  border: 1px solid var(--hms-color-border-soft, #eef2f6);
+  overflow: hidden;
+}
+
+.rsd-preview-meta {
+  margin-top: 10px;
+}
+
+/* ─── Test print: only the slip ─────────────────────────────────────────────── */
+
+@media print {
+  :host ::ng-deep .hms-surface-panel-inner {
+    display: none !important;
+  }
+
+  :host ::ng-deep .hms-surface-panel-body--after-header {
+    margin-top: 0 !important;
+  }
+
+  .rsd-editor {
+    display: block !important;
+  }
+
+  .rsd-preview-card {
+    position: static;
+    padding: 0 !important;
+    border: none !important;
+    box-shadow: none !important;
+    background: transparent !important;
+  }
+
+  .rsd-paper {
+    padding: 0;
+    border: none;
+    background: transparent;
+  }
 }

@@ -1,20 +1,20 @@
-import { DatePipe } from '@angular/common';
-import { ChangeDetectorRef, Component, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, inject, ViewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ConfirmationService, MessageService } from 'primeng/api';
+import { ConfirmationService, MenuItem, MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { ChipModule } from 'primeng/chip';
 import { DialogModule } from 'primeng/dialog';
-import { DividerModule } from 'primeng/divider';
+import { Menu, MenuModule } from 'primeng/menu';
 import { InputTextModule } from 'primeng/inputtext';
 import { MessageModule } from 'primeng/message';
 import { MultiSelectModule } from 'primeng/multiselect';
 import { SelectModule } from 'primeng/select';
-import { TableLazyLoadEvent, TableModule } from 'primeng/table';
+import { Table, TableLazyLoadEvent, TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
 import { PasswordModule } from 'primeng/password';
 import { TextareaModule } from 'primeng/textarea';
 import { ToggleSwitchModule } from 'primeng/toggleswitch';
+import { TooltipModule } from 'primeng/tooltip';
 import { finalize } from 'rxjs';
 import { BranchesApiService } from '../../../core/api/branches-api.service';
 import { ClinicalDepartmentsApiService } from '../../../core/api/clinical-departments-api.service';
@@ -28,17 +28,23 @@ import type {
   UserDetail,
 } from '../../../core/models/api-contracts';
 import { MenuPermissionService } from '../../../core/services/menu-permission.service';
+import { AuthSessionService } from '../../../core/services/auth-session.service';
 import { HmsCrudEmptyStateComponent } from '../../../shared/components/hms-crud-empty-state/hms-crud-empty-state.component';
 import { HmsTableLoadingBodyComponent } from '../../../shared/components/hms-table-loading-body/hms-table-loading-body.component';
 import { HmsBlockSkeletonComponent } from '../../../shared/components/hms-block-skeleton/hms-block-skeleton.component';
+import {
+  HmsFilterChip,
+  HmsFilterChipsComponent,
+} from '../../../shared/components/hms-filter-chips/hms-filter-chips.component';
 import { SurfacePanelComponent } from '../../../shared/components/surface-panel/surface-panel.component';
 import { LANGUAGE_OPTIONS } from '../../../shared/utils/hospital-profile.utils';
 import { showCrudPaginator } from '../../../shared/utils/crud-page.state';
+import { HmsDatePipe } from '../../../shared/pipes/hms-date.pipe';
 
 @Component({
   selector: 'app-users-page',
   imports: [
-    DatePipe,
+    HmsDatePipe,
     FormsModule,
     SurfacePanelComponent,
     HmsCrudEmptyStateComponent,
@@ -56,9 +62,12 @@ import { showCrudPaginator } from '../../../shared/utils/crud-page.state';
     ToggleSwitchModule,
     PasswordModule,
     ChipModule,
-    DividerModule,
+    MenuModule,
+    TooltipModule,
+    HmsFilterChipsComponent,
   ],
   templateUrl: './users.page.html',
+  styleUrl: './users.page.scss',
 })
 export class UsersPage {
   private readonly api = inject(UsersApiService);
@@ -68,6 +77,7 @@ export class UsersPage {
   private readonly confirm = inject(ConfirmationService);
   private readonly messages = inject(MessageService);
   private readonly cdr = inject(ChangeDetectorRef);
+  private readonly session = inject(AuthSessionService);
   readonly menuPerms = inject(MenuPermissionService);
 
   rows: User[] = [];
@@ -79,6 +89,118 @@ export class UsersPage {
 
   get showPaginator(): boolean {
     return showCrudPaginator(this.totalCount, this.tablePageSize);
+  }
+
+  @ViewChild('dt') private table?: Table;
+  @ViewChild('rowMenu') private rowMenu?: Menu;
+
+  tableFirst = 0;
+  search = '';
+  statusFilter: 'all' | 'active' | 'inactive' = 'all';
+  activeCount: number | null = null;
+  inactiveCount: number | null = null;
+  rowMenuItems: MenuItem[] = [];
+
+  get statusChips(): HmsFilterChip<'all' | 'active' | 'inactive'>[] {
+    const all =
+      this.activeCount != null && this.inactiveCount != null
+        ? this.activeCount + this.inactiveCount
+        : null;
+    return [
+      { label: 'All', value: 'all', count: all },
+      { label: 'Active', value: 'active', count: this.activeCount },
+      { label: 'Inactive', value: 'inactive', count: this.inactiveCount },
+    ];
+  }
+
+  private get isActiveQuery(): boolean | undefined {
+    if (this.statusFilter === 'active') return true;
+    if (this.statusFilter === 'inactive') return false;
+    return undefined;
+  }
+
+  onStatusFilter(value: 'all' | 'active' | 'inactive' | null | undefined): void {
+    this.statusFilter = value ?? 'all';
+    this.tableFirst = 0;
+    if (this.table) this.table.reset();
+    else this.reloadTable();
+  }
+
+  /** Status chip counts come from the API (pageSize 1 → totalCount). */
+  loadCounts(): void {
+    this.api.getPaged({ isActive: true, page: 1, pageSize: 1 }).subscribe({
+      next: (res) => {
+        this.activeCount = res.totalCount;
+        this.cdr.markForCheck();
+      },
+      error: () => (this.activeCount = null),
+    });
+    this.api.getPaged({ isActive: false, page: 1, pageSize: 1 }).subscribe({
+      next: (res) => {
+        this.inactiveCount = res.totalCount;
+        this.cdr.markForCheck();
+      },
+      error: () => (this.inactiveCount = null),
+    });
+  }
+
+  private visibleCache: { key: unknown[]; rows: User[] } | null = null;
+
+  /** Search narrows the loaded page (the Users API has no text search). */
+  get visibleRows(): User[] {
+    const key = [this.rows, this.search];
+    const c = this.visibleCache;
+    if (c && c.key.every((k, i) => k === key[i])) return c.rows;
+    const q = this.search.trim().toLowerCase();
+    const rows = !q
+      ? this.rows
+      : this.rows.filter((u) =>
+          [u.userName, u.email, u.firstName, u.lastName, u.roleName, u.employeeNumber, u.jobTitle]
+            .filter(Boolean)
+            .some((v) => String(v).toLowerCase().includes(q)),
+        );
+    this.visibleCache = { key, rows };
+    return rows;
+  }
+
+  get countText(): string {
+    if (this.search.trim()) {
+      const n = this.visibleRows.length;
+      return n + ' match' + (n === 1 ? '' : 'es') + ' on this page';
+    }
+    if (this.totalCount === 0) return '0 users';
+    const from = this.tableFirst + 1;
+    const to = Math.min(this.tableFirst + this.rows.length, this.totalCount);
+    return 'Showing ' + from + '–' + to + ' of ' + this.totalCount.toLocaleString();
+  }
+
+  get hasActiveFilter(): boolean {
+    return this.search.trim().length > 0 || this.statusFilter !== 'all';
+  }
+
+  clearFilters(): void {
+    this.search = '';
+    if (this.statusFilter !== 'all') this.onStatusFilter('all');
+  }
+
+  displayName(row: User): string {
+    const full = [row.firstName, row.lastName].filter((v) => !!v?.trim()).join(' ');
+    return full || row.userName;
+  }
+
+  openRowMenu(event: Event, row: User): void {
+    const canEdit = this.menuPerms.can('admin.users', 'edit');
+    this.rowMenuItems = [
+      { label: 'View detail', icon: 'pi pi-eye', command: () => this.openUserDetail(row) },
+      ...(canEdit
+        ? [
+            { label: 'Change role', icon: 'pi pi-shield', command: () => this.openRoleDialog(row) },
+            { label: 'Departments', icon: 'pi pi-building', command: () => this.openDeptDialog(row) },
+            { label: 'Branch access', icon: 'pi pi-sitemap', command: () => this.openBranchDialog(row) },
+          ]
+        : []),
+    ];
+    this.rowMenu?.toggle(event);
   }
 
   roleOptions: { label: string; value: number }[] = [];
@@ -187,11 +309,13 @@ export class UsersPage {
     const rows = event.rows ?? this.pageSize;
     this.tablePageSize = rows;
     const first = event.first ?? 0;
+    this.tableFirst = first;
     const page = Math.floor(first / rows) + 1;
     this.loading = true;
     this.errorMessage = null;
+    if (this.activeCount == null && this.inactiveCount == null) this.loadCounts();
     this.api
-      .getPaged({ page, pageSize: rows })
+      .getPaged({ page, pageSize: rows, isActive: this.isActiveQuery })
       .pipe(finalize(() => (this.loading = false)))
       .subscribe({
         next: (res) => {
@@ -208,8 +332,11 @@ export class UsersPage {
 
   reloadTable(): void {
     this.loading = true;
+    this.tableFirst = 0;
+    if (this.table) this.table.first = 0;
+    this.loadCounts();
     this.api
-      .getPaged({ page: 1, pageSize: this.pageSize })
+      .getPaged({ page: 1, pageSize: this.tablePageSize, isActive: this.isActiveQuery })
       .pipe(finalize(() => (this.loading = false)))
       .subscribe({
         next: (res) => {
@@ -414,23 +541,55 @@ export class UsersPage {
   }
 
   confirmDelete(row: User): void {
+    if (!this.canDeleteUser(row)) {
+      this.messages.add({
+        severity: 'warn',
+        summary: 'Cannot delete',
+        detail: this.deleteBlockedReason(row),
+      });
+      return;
+    }
     this.confirm.confirm({
-      message: `Delete user "${row.userName}"?`,
-      header: 'Confirm delete',
-      icon: 'pi pi-exclamation-triangle',
+      message: `Delete user <b>${this.escapeHtml(this.displayName(row))}</b> (${this.escapeHtml(row.userName)})? They will no longer be able to sign in.`,
+      header: 'Delete user?',
+      icon: 'pi pi-trash',
       acceptButtonStyleClass: 'p-button-danger',
+      acceptLabel: 'Delete user',
+      rejectLabel: 'Cancel',
       accept: () => {
         this.api.delete(row.id).subscribe({
           next: () => {
             this.messages.add({ severity: 'success', summary: 'Deleted', detail: 'User removed.' });
             this.reloadTable();
           },
-          error: () => {
-            this.messages.add({ severity: 'error', summary: 'Error', detail: 'Delete failed.' });
+          error: (err: { error?: { message?: string } }) => {
+            this.messages.add({
+              severity: 'error',
+              summary: 'Error',
+              detail: err?.error?.message ?? 'Delete failed.',
+            });
           },
         });
       },
     });
+  }
+
+  canDeleteUser(row: User): boolean {
+    if (row.id === this.session.user()?.id) return false;
+    if (row.roleName?.trim().toLowerCase() === 'administrator') return false;
+    return true;
+  }
+
+  deleteBlockedReason(row: User): string {
+    if (row.id === this.session.user()?.id) return 'You cannot delete your own account.';
+    if (row.roleName?.trim().toLowerCase() === 'administrator') {
+      return 'Administrator accounts cannot be deleted.';
+    }
+    return 'This user cannot be deleted.';
+  }
+
+  deleteButtonTitle(row: User): string {
+    return this.canDeleteUser(row) ? 'Delete user' : this.deleteBlockedReason(row);
   }
 
   openRoleDialog(row: User): void {
@@ -557,6 +716,14 @@ export class UsersPage {
           this.messages.add({ severity: 'error', summary: 'Error', detail: this.extractApiError(err, 'Update failed.') });
         },
       });
+  }
+
+  private escapeHtml(value: string): string {
+    return value
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
   }
 
   private extractApiError(err: { error?: unknown; status?: number }, fallback: string): string {

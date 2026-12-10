@@ -40,6 +40,12 @@ export const routes: Routes = [
         loadComponent: () => import('./features/reports/reports.page').then((m) => m.ReportsPage),
       },
       {
+        path: 'clinical',
+        canActivate: [branchRequiredGuard],
+        loadComponent: () =>
+          import('./features/clinical/dashboard/clinical-dashboard.page').then((m) => m.ClinicalDashboardPage),
+      },
+      {
         path: 'clinical/departments',
         canActivate: [branchRequiredGuard],
         loadComponent: () =>
@@ -134,28 +140,53 @@ export const routes: Routes = [
           import('./features/clinical/checkup-templates/checkup-templates.page').then((m) => m.CheckupTemplatesPage),
       },
       {
-        path: 'clinical/ipd/wards',
+        path: 'ipd',
         canActivate: [branchRequiredGuard],
         loadComponent: () =>
-          import('./features/clinical/ipd/wards/wards.page').then((m) => m.IpdWardsPage),
+          import('./features/ipd/dashboard/ipd-dashboard.page').then((m) => m.IpdDashboardPage),
       },
       {
-        path: 'clinical/ipd/beds',
+        path: 'ipd/wards',
         canActivate: [branchRequiredGuard],
-        loadComponent: () =>
-          import('./features/clinical/ipd/beds/beds.page').then((m) => m.IpdBedsPage),
+        loadComponent: () => import('./features/ipd/wards/wards.page').then((m) => m.IpdWardsPage),
       },
       {
-        path: 'clinical/ipd/admissions',
+        path: 'ipd/beds',
         canActivate: [branchRequiredGuard],
-        loadComponent: () =>
-          import('./features/clinical/ipd/admissions/admissions.page').then((m) => m.IpdAdmissionsPage),
+        loadComponent: () => import('./features/ipd/beds/beds.page').then((m) => m.IpdBedsPage),
       },
       {
-        path: 'clinical/ipd/active-inpatients',
+        path: 'ipd/admissions',
         canActivate: [branchRequiredGuard],
         loadComponent: () =>
-          import('./features/clinical/ipd/active-inpatients/active-inpatients.page').then((m) => m.ActiveInpatientsPage),
+          import('./features/ipd/admissions/admissions.page').then((m) => m.IpdAdmissionsPage),
+      },
+      {
+        path: 'ipd/active-inpatients',
+        canActivate: [branchRequiredGuard],
+        loadComponent: () =>
+          import('./features/ipd/active-inpatients/active-inpatients.page').then((m) => m.ActiveInpatientsPage),
+      },
+      {
+        path: 'ipd/reports',
+        canActivate: [branchRequiredGuard],
+        loadComponent: () =>
+          import('./features/ipd/reports/ipd-reports.page').then((m) => m.IpdReportsPage),
+      },
+      {
+        path: 'clinical/ipd',
+        redirectTo: 'ipd',
+        pathMatch: 'full',
+      },
+      {
+        path: 'clinical/ipd/:path',
+        redirectTo: 'ipd/:path',
+      },
+      {
+        path: 'laboratory',
+        canActivate: [branchRequiredGuard],
+        loadComponent: () =>
+          import('./features/laboratory/dashboard/lab-dashboard.page').then((m) => m.LabDashboardPage),
       },
       {
         path: 'laboratory/worklist',
@@ -199,6 +230,18 @@ export const routes: Routes = [
           import('./features/pharmacy/sales/sales.page').then((m) => m.PharmacySalesPage),
       },
       {
+        path: 'pharmacy/customers',
+        canActivate: [branchRequiredGuard],
+        loadComponent: () =>
+          import('./features/pharmacy/customers/customers.page').then((m) => m.PharmacyCustomersPage),
+      },
+      {
+        path: 'pharmacy/counter',
+        canActivate: [branchRequiredGuard],
+        loadComponent: () =>
+          import('./features/pharmacy/counter/counter.page').then((m) => m.PharmacyCounterPage),
+      },
+      {
         path: 'pharmacy/stock',
         canActivate: [branchRequiredGuard],
         loadComponent: () =>
@@ -227,6 +270,39 @@ export const routes: Routes = [
         canActivate: [branchRequiredGuard],
         loadComponent: () =>
           import('./features/pharmacy/reports/reports.page').then((m) => m.PharmacyReportsPage),
+      },
+      {
+        path: 'hr',
+        loadComponent: () =>
+          import('./features/hr/dashboard/hr-dashboard.page').then((m) => m.HrDashboardPage),
+      },
+      {
+        path: 'hr/departments',
+        canActivate: [branchRequiredGuard],
+        loadComponent: () =>
+          import('./features/hr/departments/departments.page').then((m) => m.HrDepartmentsPage),
+      },
+      {
+        path: 'hr/staff',
+        loadComponent: () => import('./features/hr/staff/staff.page').then((m) => m.HrStaffPage),
+      },
+      {
+        path: 'hr/attendance',
+        canActivate: [branchRequiredGuard],
+        loadComponent: () =>
+          import('./features/hr/attendance/attendance.page').then((m) => m.HrAttendancePage),
+      },
+      {
+        path: 'hr/expenses',
+        canActivate: [branchRequiredGuard],
+        loadComponent: () =>
+          import('./features/hr/expenses/expenses.page').then((m) => m.HrExpensesPage),
+      },
+      {
+        path: 'hr/reports',
+        canActivate: [branchRequiredGuard],
+        loadComponent: () =>
+          import('./features/hr/reports/hr-reports.page').then((m) => m.HrReportsPage),
       },
       {
         path: 'billing/invoices',

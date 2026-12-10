@@ -3,10 +3,10 @@
   title="Billing Reports"
   subtitle="Daily collection by cashier and day-end summary"
 >
-  <div surfacePanelActions class="hms-crud-actions">
+  <div surfacePanelActions class="hms-crud-actions no-print">
     <input
       type="date"
-      class="bill-date-input"
+      class="hms-toolbar-date-input"
       [(ngModel)]="businessDate"
       (change)="load()"
       aria-label="Business date"
@@ -15,102 +15,170 @@
       pButton
       type="button"
       icon="pi pi-refresh"
-      severity="secondary"
-      [outlined]="true"
       class="hms-toolbar-chip hms-toolbar-chip--icon"
       (click)="load()"
       [loading]="loading"
       aria-label="Refresh"
     ></button>
+    <button
+      pButton
+      type="button"
+      label="Export CSV"
+      icon="pi pi-download"
+      class="hms-toolbar-chip"
+      [disabled]="!summary"
+      (click)="exportCsv()"
+    ></button>
+    <button
+      pButton
+      type="button"
+      label="Print day-end"
+      icon="pi pi-print"
+      class="hms-toolbar-chip"
+      [disabled]="!summary"
+      (click)="printDayEnd()"
+    ></button>
   </div>
 
   <div class="hms-crud-body-spacer" aria-hidden="true"></div>
 
-  <div class="hms-crud-panel-body bill-reports-root">
-    @if (summary) {
-      <div class="bill-reports">
-        <div class="bill-kpi-grid">
-          @for (card of kpiCards; track card.key) {
-            <app-dashboard-stat-card [card]="card" />
-          }
-        </div>
+  <div class="hms-crud-panel-body bill-rep-body">
+    <p class="bill-rep-print-title">Day-end summary · {{ businessDate | date: 'fullDate' }}</p>
+    <app-hms-stat-cards [stats]="stats" [loading]="loading && !summary" />
 
-        <section class="bill-panel">
-          <div class="bill-panel__head">
-            <span class="bill-panel__icon" aria-hidden="true"><i class="pi pi-building"></i></span>
-            <h2 class="bill-panel__title">Head Session</h2>
-          </div>
-          <div class="bill-panel__body">
-            @if (summary.headSession) {
-              <div class="bill-head-row">
-                <code>{{ summary.headSession.sessionNo }}</code>
-                <span class="bill-head-row__muted">{{ summary.headSession.cashierUserName }}</span>
-                <p-tag
-                  [value]="summary.headSession.status"
-                  [severity]="summary.headSession.status === 'Open' ? 'success' : 'secondary'"
-                />
-              </div>
+    <div class="hms-table-card bill-rep-card">
+      <div class="hms-table-toolbar">
+        <span class="hms-search no-print">
+          <i class="pi pi-search" aria-hidden="true"></i>
+          <input
+            pInputText
+            type="search"
+            class="hms-toolbar-search"
+            [placeholder]="view === 'cashier' ? 'Cashier or session…' : 'Method…'"
+            aria-label="Search report"
+            [(ngModel)]="search"
+          />
+        </span>
+        <app-hms-filter-chips [chips]="viewChips" [(value)]="view" ariaLabel="Report view" />
+        @if (summary) {
+          <span class="bill-rep-head">
+            Branch day
+            @if (summary.headSession; as h) {
+              <span class="hms-cell-mono">{{ h.sessionNo }}</span>
+              <p-tag [value]="h.status" [severity]="h.status === 'Open' ? 'success' : 'secondary'" />
             } @else {
-              <div class="bill-empty">
-                <span class="bill-empty__icon" aria-hidden="true"><i class="pi pi-inbox"></i></span>
-                <p>No head session for this date</p>
-              </div>
+              <p-tag value="Not opened" severity="warn" />
             }
-          </div>
-        </section>
+          </span>
+        }
+        <span class="hms-toolbar-count">{{ countText }}</span>
+      </div>
 
-        <section class="bill-panel">
-          <div class="bill-panel__head">
-            <span class="bill-panel__icon" aria-hidden="true"><i class="pi pi-users"></i></span>
-            <h2 class="bill-panel__title">Collections By Cashier</h2>
-          </div>
-          <div class="bill-panel__body">
-            <p-table
-              [value]="summary.collections"
-              styleClass="p-datatable-sm hms-crud-table"
-              [showLoader]="false"
-            >
-              <ng-template pTemplate="header">
-                <tr>
-                  <th>Cashier</th>
-                  <th>Session</th>
-                  <th class="text-right">Cash</th>
-                  <th class="text-right">Card</th>
-                  <th class="text-right">Bank</th>
-                  <th class="text-right">Other</th>
-                  <th class="text-right">Total</th>
-                </tr>
-              </ng-template>
-              <ng-template pTemplate="body" let-r>
-                <tr>
-                  <td>{{ r.cashierUserName }}</td>
-                  <td class="font-mono text-sm">{{ r.sessionNo }}</td>
-                  <td class="text-right">{{ r.cashCollected | currency: 'PKR':'symbol-narrow':'1.2-2' }}</td>
-                  <td class="text-right">{{ r.cardCollected | currency: 'PKR':'symbol-narrow':'1.2-2' }}</td>
-                  <td class="text-right">{{ r.bankCollected | currency: 'PKR':'symbol-narrow':'1.2-2' }}</td>
-                  <td class="text-right">{{ r.otherCollected | currency: 'PKR':'symbol-narrow':'1.2-2' }}</td>
-                  <td class="text-right font-semibold">{{ r.totalCollected | currency: 'PKR':'symbol-narrow':'1.2-2' }}</td>
-                </tr>
-              </ng-template>
-              <ng-template pTemplate="emptymessage">
-                <tr>
-                  <td colspan="7">
-                    <div class="bill-empty">
-                      <span class="bill-empty__icon" aria-hidden="true"><i class="pi pi-chart-bar"></i></span>
-                      <p>No payments for this date</p>
-                    </div>
-                  </td>
-                </tr>
-              </ng-template>
-            </p-table>
-          </div>
-        </section>
-      </div>
-    } @else if (!loading) {
-      <div class="bill-empty">
-        <span class="bill-empty__icon" aria-hidden="true"><i class="pi pi-calendar"></i></span>
-        <p>Select a date to load the report</p>
-      </div>
-    }
+      @if (view === 'cashier') {
+        <p-table [value]="cashierRows" [loading]="loading" [showLoader]="false" styleClass="p-datatable-sm hms-crud-table">
+          <ng-template pTemplate="header">
+            <tr>
+              <th>Cashier</th>
+              <th style="width: 140px">Session</th>
+              <th class="hms-cell-num">Cash</th>
+              <th class="hms-cell-num">Card</th>
+              <th class="hms-cell-num">Bank</th>
+              <th class="hms-cell-num">Other</th>
+              <th class="hms-cell-num">Total</th>
+              <th style="width: 100px">Drawer</th>
+            </tr>
+          </ng-template>
+          <ng-template pTemplate="body" let-r>
+            <tr>
+              <td>
+                <span class="hms-cell-primary">{{ r.cashierUserName }}</span>
+                <span class="hms-cell-sub">{{ sessionTypeLabel(r.sessionType) }}</span>
+              </td>
+              <td class="hms-cell-mono">{{ isNoDrawer(r) ? '—' : r.sessionNo }}</td>
+              <td class="hms-cell-num">{{ r.cashCollected | hmsMoney }}</td>
+              <td class="hms-cell-num">{{ r.cardCollected | hmsMoney }}</td>
+              <td class="hms-cell-num">{{ r.bankCollected | hmsMoney }}</td>
+              <td class="hms-cell-num">{{ r.otherCollected | hmsMoney }}</td>
+              <td class="hms-cell-num">{{ r.totalCollected | hmsMoney }}</td>
+              <td>
+                @if (isNoDrawer(r)) {
+                  <p-tag value="No drawer" severity="warn" pTooltip="Recorded outside any cash drawer (e.g. collected at registration). Not part of a drawer count." tooltipPosition="left" />
+                } @else {
+                  <p-tag [value]="r.status" [severity]="r.status === 'Open' ? 'success' : 'secondary'" />
+                }
+              </td>
+            </tr>
+          </ng-template>
+          <ng-template pTemplate="footer">
+            @if (summary && cashierRows.length > 1 && !search.trim()) {
+              <tr class="bill-rep-total">
+                <td colspan="2">Total</td>
+                <td class="hms-cell-num">{{ summary.totalCash | hmsMoney }}</td>
+                <td class="hms-cell-num" colspan="3">
+                  Non-cash {{ summary.totalNonCash | hmsMoney }}
+                </td>
+                <td class="hms-cell-num">{{ summary.totalCollected | hmsMoney }}</td>
+                <td></td>
+              </tr>
+            }
+          </ng-template>
+          <ng-template pTemplate="loadingbody">
+            <app-hms-table-loading-body [cols]="8" />
+          </ng-template>
+          <ng-template pTemplate="emptymessage">
+            <tr>
+              <td colspan="8" class="hms-table-empty-cell hms-table-empty-cell--crud">
+                @if (search.trim()) {
+                  <app-hms-crud-empty-state
+                    icon="pi pi-search"
+                    [title]="'No cashiers match “' + search.trim() + '”'"
+                    secondaryLabel="Clear search"
+                    (secondaryAction)="search = ''"
+                  />
+                } @else {
+                  <app-hms-crud-empty-state
+                    icon="pi pi-chart-bar"
+                    title="No payments for this date"
+                    description="Collections appear here once cashiers record payments on invoices."
+                  />
+                }
+              </td>
+            </tr>
+          </ng-template>
+        </p-table>
+      } @else {
+        <p-table [value]="methodRows" [loading]="loading" [showLoader]="false" styleClass="p-datatable-sm hms-crud-table">
+          <ng-template pTemplate="header">
+            <tr>
+              <th>Method</th>
+              <th class="hms-cell-num" style="width: 160px">Amount</th>
+              <th style="width: 45%">Share of collected</th>
+            </tr>
+          </ng-template>
+          <ng-template pTemplate="body" let-r>
+            <tr>
+              <td class="hms-cell-primary">{{ r.method }}</td>
+              <td class="hms-cell-num">{{ r.amount | hmsMoney }}</td>
+              <td>
+                <div class="bill-rep-share">
+                  <span class="bill-rep-share__bar" aria-hidden="true"><span [style.width.%]="r.share * 100"></span></span>
+                  <span class="hms-pill hms-pill--info">{{ r.share * 100 | number: '1.0-0' }}%</span>
+                </div>
+              </td>
+            </tr>
+          </ng-template>
+          <ng-template pTemplate="loadingbody">
+            <app-hms-table-loading-body [cols]="3" />
+          </ng-template>
+          <ng-template pTemplate="emptymessage">
+            <tr>
+              <td colspan="3" class="hms-table-empty-cell hms-table-empty-cell--crud">
+                <app-hms-crud-empty-state icon="pi pi-chart-bar" title="No payments for this date" />
+              </td>
+            </tr>
+          </ng-template>
+        </p-table>
+      }
+    </div>
   </div>
 </app-surface-panel>

@@ -1,18 +1,34 @@
 import { ChangeDetectorRef, Component, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
+import type { MenuItem } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { DatePickerModule } from 'primeng/datepicker';
 import { InputTextModule } from 'primeng/inputtext';
+import { MenuModule } from 'primeng/menu';
 import { MessageModule } from 'primeng/message';
-import { SelectModule } from 'primeng/select';
 import { TableModule } from 'primeng/table';
 import { finalize } from 'rxjs';
 import { PatientVisitsApiService } from '../../../core/api/patient-visits-api.service';
 import type { PatientVisitRegisterLogItemResponse } from '../../../core/models/api-contracts';
+import {
+  HmsFilterChipsComponent,
+  type HmsFilterChip,
+} from '../../../shared/components/hms-filter-chips/hms-filter-chips.component';
+import {
+  HmsStatCardsComponent,
+  type HmsStatCard,
+} from '../../../shared/components/hms-stat-cards/hms-stat-cards.component';
 import { HmsCrudEmptyStateComponent } from '../../../shared/components/hms-crud-empty-state/hms-crud-empty-state.component';
 import { HmsTableLoadingBodyComponent } from '../../../shared/components/hms-table-loading-body/hms-table-loading-body.component';
 import { SurfacePanelComponent } from '../../../shared/components/surface-panel/surface-panel.component';
+import { AuthSessionService } from '../../../core/services/auth-session.service';
+import {
+  branchCalendarToday,
+  parseApiInstant,
+  resolveBranchTimeZone,
+  toBranchYmd,
+} from '../../../shared/utils/branch-calendar-date.util';
 import { showCrudPaginator } from '../../../shared/utils/crud-page.state';
 
 type CheckupStatusFilter = 'unchecked' | 'checked' | 'both';
@@ -29,11 +45,13 @@ interface CheckupStatusOption {
     SurfacePanelComponent,
     HmsCrudEmptyStateComponent,
     HmsTableLoadingBodyComponent,
+    HmsFilterChipsComponent,
+    HmsStatCardsComponent,
     TableModule,
     MessageModule,
     ButtonModule,
     InputTextModule,
-    SelectModule,
+    MenuModule,
     DatePickerModule,
   ],
   templateUrl: './doctor-checkup.page.html',
@@ -43,6 +61,7 @@ export class DoctorCheckupPage {
   private readonly visitsApi = inject(PatientVisitsApiService);
   private readonly router = inject(Router);
   private readonly cdr = inject(ChangeDetectorRef);
+  private readonly session = inject(AuthSessionService);
 
   loading = false;
   errorMessage: string | null = null;
@@ -60,6 +79,118 @@ export class DoctorCheckupPage {
   toDate: Date = this.calendarToday();
   allOpdRows: PatientVisitRegisterLogItemResponse[] = [];
   rows: PatientVisitRegisterLogItemResponse[] = [];
+  /** Timestamp of the last successful load (waiting times are relative to it). */
+  loadedAt = Date.now();
+  stats: HmsStatCard[] = [];
+  statusChips: HmsFilterChip<CheckupStatusFilter>[] = [];
+
+  readonly dateMenu: MenuItem[] = [
+    { label: 'Today', icon: 'pi pi-calendar', command: () => this.applyToday() },
+    { label: 'Yesterday', icon: 'pi pi-history', command: () => this.applyYesterday() },
+    { label: 'Custom range…', icon: 'pi pi-calendar-plus', command: () => this.openDateRangeRow() },
+  ];
+
+  get dateFilterLabel(): string {
+    if (this.activeDateFilter === 'today') return 'Today';
+    if (this.activeDateFilter === 'yesterday') return 'Yesterday';
+    const from = this.toYmd(this.fromDate);
+    const to = this.toYmd(this.toDate);
+    return from === to ? from : `${from} – ${to}`;
+  }
+
+  get countText(): string {
+    const n = this.rows.length;
+    return n === this.allOpdRows.length ? `Showing ${n}` : `Showing ${n} of ${this.allOpdRows.length}`;
+  }
+
+  setStatusFilter(value: CheckupStatusFilter): void {
+    this.checkupStatusFilter = value;
+    this.applySearch();
+  }
+
+  clearFilters(): void {
+    this.searchTerm = '';
+    this.checkupStatusFilter = 'both';
+    if (this.activeDateFilter !== 'today') {
+      this.applyToday();
+      return;
+    }
+    this.applySearch();
+  }
+
+  /** Minutes since the visit was registered, relative to the last load. */
+  waitingMinutes(row: PatientVisitRegisterLogItemResponse): number | null {
+    const dt = parseApiInstant(row.visitDate);
+    if (Number.isNaN(dt.getTime())) return null;
+    return Math.max(0, Math.floor((this.loadedAt - dt.getTime()) / 60000));
+  }
+
+  formatWaiting(row: PatientVisitRegisterLogItemResponse): string {
+    const m = this.waitingMinutes(row);
+    return m == null ? '—' : this.formatMinutes(m);
+  }
+
+  private formatMinutes(m: number): string {
+    if (m < 60) return `${m} min`;
+    if (m < 24 * 60) return `${Math.floor(m / 60)} h ${m % 60} min`;
+    const d = Math.floor(m / (24 * 60));
+    return `${d} day${d === 1 ? '' : 's'}`;
+  }
+
+  private rebuildSummary(): void {
+    const all = this.allOpdRows;
+    const waiting = all.filter((r) => !r.hasCheckup);
+    const done = all.length - waiting.length;
+    const lab = all.filter((r) => r.hasLabOrder).length;
+    const oldest = waiting.reduce<number | null>((max, r) => {
+      const m = this.waitingMinutes(r);
+      return m != null && (max == null || m > max) ? m : max;
+    }, null);
+    const period =
+      this.activeDateFilter === 'today'
+        ? 'today'
+        : this.activeDateFilter === 'yesterday'
+          ? 'yesterday'
+          : 'in range';
+    let waitingNote = 'Queue clear';
+    if (waiting.length) {
+      waitingNote =
+        oldest != null && this.activeDateFilter === 'today'
+          ? `Oldest ${this.formatMinutes(oldest)}`
+          : 'Not yet checked';
+    }
+    this.stats = [
+      {
+        label: 'Waiting',
+        value: waiting.length,
+        note: waitingNote,
+        tone: waiting.length ? 'warn' : 'ok',
+      },
+      {
+        label: `Done ${period}`,
+        value: done,
+        note: all.length ? `${Math.round((done / all.length) * 100)}% of visits` : null,
+        tone: 'ok',
+      },
+      {
+        label: 'With lab orders',
+        value: lab,
+        note: lab ? 'Lab tests requested' : 'No lab orders',
+        tone: 'neutral',
+      },
+      {
+        label: 'OPD visits',
+        value: all.length,
+        note: `Registered ${period}`,
+        tone: 'neutral',
+      },
+    ];
+    this.statusChips = [
+      { label: 'All', value: 'both', count: all.length },
+      { label: 'Waiting', value: 'unchecked', count: waiting.length },
+      { label: 'Done', value: 'checked', count: done },
+    ];
+  }
 
   get showPaginator(): boolean {
     return showCrudPaginator(this.rows.length, 20);
@@ -92,11 +223,14 @@ export class DoctorCheckupPage {
       .subscribe({
         next: (res) => {
           this.allOpdRows = res.items;
+          this.loadedAt = Date.now();
+          this.rebuildSummary();
           this.applySearch();
         },
         error: () => {
           this.allOpdRows = [];
           this.rows = [];
+          this.rebuildSummary();
           this.errorMessage = 'Unable to load OPD patient checkups.';
           this.cdr.markForCheck();
         },
@@ -171,33 +305,37 @@ export class DoctorCheckupPage {
 
   /** e.g. `2 May 2026, 3:45 pm` (day without leading zero; 12h time when present). */
   formatVisitDate(iso: string): string {
-    const dt = new Date(iso);
+    const dt = parseApiInstant(iso);
     if (Number.isNaN(dt.getTime())) {
       return iso;
     }
-    const day = dt.getDate();
-    const month = dt.toLocaleString('en-GB', { month: 'long' });
-    const year = dt.getFullYear();
-    const datePart = `${day} ${month} ${year}`;
-    const timePart = dt.toLocaleString('en-GB', {
+    const timeZone = this.branchTimeZone;
+    const datePart = new Intl.DateTimeFormat('en-GB', {
+      timeZone,
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+    }).format(dt);
+    const timePart = new Intl.DateTimeFormat('en-GB', {
+      timeZone,
       hour: 'numeric',
       minute: '2-digit',
       hour12: true,
-    });
+    }).format(dt);
     return `${datePart}, ${timePart}`;
   }
 
+  private get branchTimeZone(): string {
+    return resolveBranchTimeZone(this.session.activeBranch()?.timeZoneId);
+  }
+
+  /** The branch's calendar today — the OPD queue works in the hospital's business day, not the browser's. */
   private calendarToday(): Date {
-    const t = new Date();
-    t.setHours(0, 0, 0, 0);
-    return t;
+    return branchCalendarToday(this.branchTimeZone);
   }
 
   private toYmd(d: Date): string {
-    const y = d.getFullYear();
-    const m = String(d.getMonth() + 1).padStart(2, '0');
-    const day = String(d.getDate()).padStart(2, '0');
-    return `${y}-${m}-${day}`;
+    return toBranchYmd(d, this.branchTimeZone);
   }
 
   openCheckupSession(row: PatientVisitRegisterLogItemResponse): void {

@@ -12,6 +12,7 @@ import { publicAssetUrl } from '../../../shared/utils/public-asset-url';
 import { ApplicationConfigurationApiService } from '../../../core/api/application-configuration-api.service';
 import { AuthApiService } from '../../../core/api/auth-api.service';
 import { AuthSessionService } from '../../../core/services/auth-session.service';
+import { APP_LOGO_URL, APP_PRODUCT_NAME, APP_PRODUCT_TAGLINE } from '../../../core/brand/app-brand';
 import type { BranchSummary, LoginResponse, PublicApplicationSettings } from '../../../core/models/api-contracts';
 
 @Component({
@@ -59,8 +60,12 @@ export class LoginPage implements OnInit, OnDestroy {
   branchOptions: { label: string; value: number }[] = [];
   selectedBranchId: number | null = null;
 
+  readonly productTagline = APP_PRODUCT_TAGLINE;
+
+  readonly logoUrl = APP_LOGO_URL;
+
   get displayAppName(): string {
-    return this.publicSettings?.appName?.trim() || 'HMS Platform';
+    return this.publicSettings?.appName?.trim() || APP_PRODUCT_NAME;
   }
 
   get maintenanceBanner(): string | null {

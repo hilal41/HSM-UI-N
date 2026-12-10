@@ -1,0 +1,213 @@
+.att-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.att-view-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.att-day-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.att-day-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.att-range-sep {
+  color: #94a3b8;
+  font-size: 12px;
+}
+
+/* Status picker — one segmented control per row, coloured with the shared pill tokens. */
+.att-seg {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.att-seg__btn {
+  height: 26px;
+  padding: 0 9px;
+  border: 1px solid #cbd5e1;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #475569;
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background-color 0.12s ease,
+    border-color 0.12s ease,
+    color 0.12s ease;
+}
+
+.att-seg__btn:hover {
+  border-color: #94a3b8;
+  color: #0f172a;
+}
+
+.att-seg__btn:focus-visible {
+  outline: 2px solid #101828;
+  outline-offset: 1px;
+}
+
+/* Pale pill backgrounds alone are hard to see on white, so the chosen status also gets a border
+   in its text colour. */
+.att-seg__btn--on {
+  border-color: currentColor;
+  font-weight: 700;
+}
+
+.att-seg__btn--on[data-tone='ok'] {
+  background: var(--hms-ok-bg);
+  color: var(--hms-ok-text);
+}
+
+.att-seg__btn--on[data-tone='warn'] {
+  background: var(--hms-warn-bg);
+  color: var(--hms-warn-text);
+}
+
+.att-seg__btn--on[data-tone='bad'] {
+  background: var(--hms-bad-bg);
+  color: var(--hms-bad-text);
+}
+
+.att-seg__btn--on[data-tone='info'] {
+  background: var(--hms-info-bg);
+  color: var(--hms-info-text);
+}
+
+.att-seg__btn--on[data-tone='muted'] {
+  background: var(--hms-muted-bg);
+  color: var(--hms-muted-text);
+}
+
+.att-marked-note {
+  display: block;
+  margin-top: 4px;
+  font-size: 11px;
+  color: #94a3b8;
+}
+
+.att-profile-flag {
+  color: var(--hms-warn-text);
+}
+
+.att-time {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 5.25rem;
+  height: 30px;
+  padding: 0 6px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 12.5px;
+  color: #0f172a;
+  background: #ffffff;
+}
+
+.att-remarks {
+  width: 100%;
+  height: 30px;
+  font-size: 12.5px;
+}
+
+.att-dim {
+  color: #94a3b8;
+}
+
+.att-bad {
+  color: var(--hms-bad-text);
+  font-weight: 600;
+}
+
+.att-warn {
+  color: var(--hms-warn-text);
+  font-weight: 600;
+}
+
+/* Rows with unsaved changes get a quiet amber edge so the pending set is easy to spot. */
+:host ::ng-deep .att-table .p-datatable-tbody > tr.att-row--dirty > td:first-child {
+  box-shadow: inset 3px 0 0 var(--hms-color-warn, #b45309);
+}
+
+.att-unsaved {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 14px;
+  border-top: 1px solid #eef2f6;
+  background: #fffbeb;
+  font-size: 12.5px;
+  color: #92400e;
+}
+
+.att-unsaved__actions {
+  display: inline-flex;
+  gap: 6px;
+}
+
+.att-summary-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  color: #64748b;
+}
+
+:host ::ng-deep .att-dept-select {
+  min-width: 11rem;
+  height: 32px;
+  border-radius: 999px;
+  border-color: #cbd5e1;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+:host ::ng-deep .att-dept-select .p-select-label {
+  padding-top: 0;
+  padding-bottom: 0;
+  line-height: 30px;
+}
+
+:host ::ng-deep .att-leave-select {
+  width: 100%;
+  height: 30px;
+  border-radius: 8px;
+}
+
+:host ::ng-deep .att-leave-select .p-select-label {
+  padding-top: 0;
+  padding-bottom: 0;
+  line-height: 28px;
+  font-size: 12.5px;
+}
+
+@media (max-width: 767px) {
+  .att-unsaved {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}

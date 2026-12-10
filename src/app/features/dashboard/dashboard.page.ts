@@ -10,7 +10,6 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { SkeletonModule } from 'primeng/skeleton';
-import { DashboardChartsComponent } from './components/dashboard-charts.component';
 import { DashboardFinancialReportComponent } from './components/dashboard-financial-report.component';
 import { DashboardServiceSalesComponent } from './components/dashboard-service-sales.component';
 import { DashboardStatCardsComponent } from './components/dashboard-stat-cards.component';
@@ -26,7 +25,6 @@ import { DashboardDataService } from './dashboard-data.service';
     DashboardStatCardsComponent,
     DashboardFinancialReportComponent,
     DashboardServiceSalesComponent,
-    DashboardChartsComponent,
   ],
   templateUrl: './dashboard.page.html',
   styleUrl: './dashboard.page.scss',

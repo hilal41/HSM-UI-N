@@ -1,0 +1,26 @@
+<app-surface-panel class="hms-crud-surface" title="IPD Reports" subtitle="Admissions, discharges, and occupancy">
+  <div surfacePanelActions class="hms-crud-actions">
+    <input type="date" class="hms-toolbar-date-input" [(ngModel)]="from" name="ipdFrom" aria-label="From date" />
+    <input type="date" class="hms-toolbar-date-input" [(ngModel)]="to" name="ipdTo" aria-label="To date" />
+    <button pButton type="button" label="Apply" icon="pi pi-filter" class="hms-toolbar-solid" [loading]="loading" (click)="load()"></button>
+  </div>
+
+  <div class="hms-crud-body-spacer" aria-hidden="true"></div>
+  <div class="hms-crud-panel-body">
+    <div class="hms-stack">
+      @if (errorMessage && !summary) {
+        <app-hms-state-panel
+          kind="error"
+          title="Couldn't load IPD reports"
+          [message]="errorMessage"
+          primaryLabel="Retry"
+          primaryIcon="pi pi-refresh"
+          (primaryAction)="load()"
+        />
+      } @else {
+        <app-hms-stat-cards [stats]="periodStats" [loading]="loading && !summary" />
+        <app-hms-stat-cards [stats]="nowStats" [columns]="3" [loading]="loading && !summary" />
+      }
+    </div>
+  </div>
+</app-surface-panel>

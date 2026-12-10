@@ -1,0 +1,56 @@
+@use '../platform-navy' as *;
+
+:host {
+  @include admin-page-host;
+}
+
+.cfg-stack {
+  gap: 8px;
+}
+
+.cfg-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #0f172a;
+  cursor: pointer;
+}
+
+.cfg-table-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: #0f172a;
+  margin-right: 4px;
+}
+
+.cfg-note {
+  margin: 0;
+  padding: 8px 14px;
+  border-bottom: 1px solid #eef2f6;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: #64748b;
+}
+
+.cfg-preview-col {
+  width: 120px;
+}
+
+.cfg-thumb {
+  display: block;
+  width: 96px;
+  height: 60px;
+  border-radius: 8px;
+  object-fit: cover;
+  border: 1px solid #eef2f6;
+}
+
+.cfg-alt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 14rem;
+}

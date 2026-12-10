@@ -5,14 +5,14 @@
 :root {
   /* HMS hospital palette — soft light chrome, green for success/status only */
   --hms-color-surface: #ffffff;
-  --hms-color-canvas: #eff6ff;
-  --hms-color-primary: #2563eb;
-  --hms-color-primary-bright: #3b82f6;
-  --hms-color-primary-hover: #1d4ed8;
-  --hms-color-primary-light: #eff6ff;
-  --hms-color-primary-soft: rgb(37 99 235 / 0.1);
-  --hms-color-primary-border: rgb(37 99 235 / 0.22);
-  --hms-color-nav: #1e3a8a;
+  --hms-color-canvas: #f5f7fa;
+  --hms-color-primary: #101828;
+  --hms-color-primary-bright: #243044;
+  --hms-color-primary-hover: #243044;
+  --hms-color-primary-light: #f1f5f9;
+  --hms-color-primary-soft: rgb(16 24 40 / 0.06);
+  --hms-color-primary-border: rgb(16 24 40 / 0.22);
+  --hms-color-nav: #101828;
   --hms-color-success: #059669;
   --hms-color-success-bright: #10b981;
   --hms-color-success-hover: #047857;
@@ -21,23 +21,49 @@
   --hms-color-success-border: rgb(5 150 105 / 0.22);
   --hms-color-warn-light: #fffbeb;
   --hms-color-warn: #b45309;
-  --hms-color-warn-border: rgb(180 83 9 / 0.22);
+  --hms-color-warn-border: #fcd34d;
   --hms-color-danger-light: #fef2f2;
   --hms-color-danger: #b91c1c;
   --hms-color-danger-border: rgb(185 28 28 / 0.22);
   --hms-color-text: #0f172a;
+  --hms-color-text-secondary: #475569;
   --hms-color-text-muted: #64748b;
   --hms-color-text-subtle: #94a3b8;
   --hms-color-border: #e2e8f0;
   --hms-color-border-soft: #eef2f6;
   --hms-color-border-input: #cbd5e1;
   --hms-color-border-strong: #0f172a;
-  --hms-table-stripe: #fafbfc;
-  --hms-table-head-color: var(--hms-color-text);
-  --hms-table-head-weight: 700;
+  --hms-color-row-divider: #f1f5f9;
+  --hms-color-footer-bg: #fafbfc;
+  --hms-table-stripe: #f8fafc;
+  --hms-table-head-bg: #f8fafc;
+  --hms-table-head-color: #64748b;
+  --hms-table-head-weight: 600;
+
+  /* Status pills (bg / text) — board 2 */
+  --hms-ok-bg: #ecfdf5;
+  --hms-ok-text: #047857;
+  --hms-warn-bg: #fffbeb;
+  --hms-warn-text: #b45309;
+  --hms-bad-bg: #fef2f2;
+  --hms-bad-text: #b91c1c;
+  --hms-info-bg: #e0e7ff;
+  --hms-info-text: #1e3a8a;
+  --hms-muted-bg: #f1f5f9;
+  --hms-muted-text: #475569;
+  --hms-lab-bg: #f3e8ff;
+  --hms-lab-text: #6d28d9;
+  --hms-note-ok: #059669;
+  --hms-note-warn: #b45309;
+  --hms-note-bad: #b91c1c;
+  --hms-note-neutral: #475569;
+
+  /* Fonts */
+  --hms-font-family: 'Figtree', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --hms-font-mono: ui-monospace, Menlo, Consolas, monospace;
 
   /* Module accents — icons, stat tiles, nav hints only */
-  --hms-accent-clinical: #2563eb;
+  --hms-accent-clinical: #101828;
   --hms-accent-lab: #7c3aed;
   --hms-accent-pharmacy: #059669;
   --hms-accent-billing: #d97706;
@@ -55,14 +81,23 @@
   --hms-page-gutter: var(--hms-card-gap);
 
   /* Shape + depth */
-  --hms-radius-card: 0.75rem;
-  --hms-card-border: 0 solid transparent;
-  --hms-shadow-card: 0 1px 2px rgb(15 23 42 / 0.06), 0 4px 14px rgb(37 99 235 / 0.08);
+  --hms-radius-card: 12px;
+  --hms-radius-dialog: 14px;
+  --hms-radius-input: 8px;
+  --hms-radius-search: 9px;
+  --hms-radius-row-action: 7px;
+  --hms-radius-pill: 999px;
+  --hms-card-border: 1px solid #eef2f6;
+  --hms-shadow-card: 0 1px 2px rgb(15 23 42 / 0.05);
+  --hms-shadow-popover: 0 12px 32px rgb(16 24 40 / 0.14);
+  --hms-shadow-dialog: 0 24px 60px rgb(16 24 40 / 0.35);
+  --hms-focus-ring: 0 0 0 3px rgb(16 24 40 / 0.08);
 
   /* Top nav bar */
-  --hms-shell-header-bar-py: 0.65rem;
-  --hms-shell-header-item-py: 0.42rem;
-  --hms-shell-header-offset: calc(3.5rem + var(--hms-space));
+  --hms-shell-header-height: 52px;
+  --hms-shell-header-bar-py: 0;
+  --hms-shell-header-item-py: 0;
+  --hms-shell-header-offset: 52px;
 
   /* Typography */
   --hms-font-display: 1.375rem;
@@ -73,19 +108,28 @@
   --hms-font-label: 0.6875rem;
 
   /* Tight text fields (dialogs + pages) — dense work surfaces */
-  --hms-input-py: 0.18rem;
-  --hms-input-px: 0.32rem;
-  --hms-input-font: 0.75rem;
-  --hms-input-line: 1.25;
-  --hms-control-height: 1.5rem;
-  --hms-btn-py: 0.3rem;
-  --hms-btn-px: 0.65rem;
+  --hms-input-py: 0.4375rem;
+  --hms-input-px: 0.6875rem;
+  --hms-input-font: 0.8125rem;
+  --hms-input-line: 1.35;
+  --hms-control-height: 2.25rem;
+  --hms-btn-height: 2rem;
+  --hms-btn-height-lg: 2.25rem;
+  --hms-btn-py: 0;
+  --hms-btn-px: 0.875rem;
   --hms-btn-font: 0.8125rem;
-  --hms-dialog-header-pad: 0.55rem 0.75rem 0.45rem;
-  --hms-dialog-scroll-pad: 0.55rem 0.75rem 0.45rem;
-  --hms-dialog-footer-pad: 0.5rem 0.75rem 0.55rem;
-  --hms-table-cell-py: 0.3rem;
-  --hms-table-cell-px: 0.45rem;
+  --hms-dialog-header-pad: 18px 22px 14px;
+  --hms-dialog-scroll-pad: 18px 22px;
+  --hms-dialog-footer-pad: 14px 22px;
+  --hms-table-cell-py: 8px;
+  --hms-table-cell-px: 14px;
+  --hms-table-head-py: 7px;
+
+  /* Responsive breakpoints — use in new/touched @media rules */
+  --hms-bp-sm: 640px;
+  --hms-bp-md: 768px;
+  --hms-bp-lg: 960px;
+  --hms-bp-xl: 1100px;
 }
 
 /*
@@ -118,15 +162,6 @@
   --hms-platform-accent: #f59e0b;
   --hms-platform-ink: #042f2e;
   --hms-platform-glow: rgb(20 184 166 / 0.18);
-}
-
-.hms-platform-theme .app-shell-header {
-  border-color: rgb(4 47 46 / 0.45) !important;
-  background:
-    linear-gradient(135deg, #0f3d3a 0%, #134e4a 48%, #0f766e 100%) !important;
-  box-shadow:
-    0 1px 0 rgb(255 255 255 / 0.06) inset,
-    0 8px 24px rgb(15 23 42 / 0.12);
 }
 
 .hms-platform-theme .hms-toolbar-solid.p-button,
@@ -175,9 +210,10 @@
   }
 
   body {
-    @apply m-0 min-h-full bg-[var(--hms-color-canvas)] font-sans antialiased;
+    @apply m-0 min-h-full bg-[var(--hms-color-canvas)] antialiased;
     overflow-x: hidden;
-    color: var(--hms-color-text-muted);
+    font-family: var(--hms-font-family);
+    color: var(--hms-color-text-secondary);
     font-size: var(--hms-font-ui);
     line-height: 1.45;
   }
@@ -190,30 +226,30 @@
 }
 
 /*
- * Shared header card (`surface-panel`): uniform 0.5rem inset via `--hms-card-padding`.
- * Bottom left/right corners square so the strip / body below meets a flush edge.
+ * Shared header card (`surface-panel`) — board 2: white 12px card, padding 12px 16px,
+ * title 18/700, subtitle 12px muted, actions right (gap 6px). Body sits 8px below.
  */
 .hms-surface-panel-inner {
-  padding: var(--hms-card-padding);
+  padding: 12px 16px;
   box-sizing: border-box;
   background: var(--hms-color-surface);
   border: var(--hms-card-border);
-  border-radius: var(--hms-radius-card) var(--hms-radius-card) 0 0;
+  border-radius: var(--hms-radius-card);
   box-shadow: var(--hms-shadow-card);
 }
 
 .hms-surface-panel-inner h1 {
   margin: 0;
-  font-size: var(--hms-font-display);
-  font-weight: 600;
-  line-height: 1.25;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.3;
   letter-spacing: -0.02em;
   color: var(--hms-color-text);
 }
 
 .hms-surface-panel-inner h1 + p {
-  margin: 0.25rem 0 0;
-  font-size: var(--hms-font-ui-sm);
+  margin: 2px 0 0;
+  font-size: 12px;
   line-height: 1.45;
   color: var(--hms-color-text-muted);
 }
@@ -237,9 +273,13 @@ app-surface-panel:not(:has(> .hms-surface-panel-inner)) .hms-surface-panel-body 
   padding: 0;
 }
 
-/* Space below header card when this page is not CRUD (CRUD uses `.hms-crud-body-spacer` instead). */
-app-surface-panel:not(.hms-crud-surface):has(> .hms-surface-panel-inner) .hms-surface-panel-body {
-  padding-top: var(--hms-main-pad);
+/* 8px gap between the header card and the body (CRUD spacer collapses so the gap is not doubled). */
+app-surface-panel .hms-surface-panel-body.hms-surface-panel-body--after-header {
+  padding-top: var(--hms-card-gap);
+}
+
+app-surface-panel .hms-surface-panel-body--after-header > .hms-crud-body-spacer {
+  display: none;
 }
 
 /* Routed view fills `<main>` so shelf cards can stretch to the bottom */
@@ -273,29 +313,52 @@ app-surface-panel {
   border-radius: 0;
 }
 
-/* CRUD list shell (Doctor checkup–style): compact title row, no header rule, shelf, dense toolbar */
-app-surface-panel.hms-crud-surface .hms-surface-panel-inner > div:first-child {
-  border-bottom: none !important;
-  padding-bottom: 0.2rem !important;
-  margin-bottom: 0 !important;
+.hms-crud-body-spacer {
+  display: none;
 }
 
-app-surface-panel.hms-crud-surface .hms-surface-panel-inner > div:first-child > div.flex.items-end {
-  padding-top: 0.1rem !important;
+/* Routed view fills `<main>` so shelf cards can stretch to the bottom */
+main.hms-main-pad {
+  display: flex;
+  flex-direction: column;
 }
 
-app-surface-panel.hms-crud-surface .hms-surface-panel-inner > div:first-child h1 {
-  font-size: var(--hms-font-section) !important;
-  line-height: 1.25 !important;
-  color: var(--hms-color-text) !important;
+main.hms-main-pad > router-outlet + * {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 100%;
+  min-width: 0;
 }
 
-app-surface-panel.hms-crud-surface .hms-surface-panel-inner > div:first-child h1 + p {
-  margin-top: 0.15rem !important;
+app-surface-panel {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+  background: transparent;
 }
 
-app-surface-panel.hms-crud-surface .hms-surface-panel-inner {
-  padding-top: calc(var(--hms-card-padding) * 0.75);
+/* No outer card — only optional header inner is white (see `.hms-surface-panel-inner`). */
+.hms-surface-panel {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  border-radius: 0;
+}
+
+/* Surface-panel back: flat chip (overrides PrimeNG default button chrome). */
+app-surface-panel button.hms-surface-panel-back.p-button {
+  background: var(--hms-color-primary-soft) !important;
+  border: 1px solid var(--hms-color-primary-border) !important;
+  color: var(--hms-color-primary) !important;
+  box-shadow: none !important;
+}
+
+app-surface-panel button.hms-surface-panel-back.p-button:not(:disabled):hover {
+  background: var(--hms-color-primary-light) !important;
+  color: var(--hms-color-primary-hover) !important;
 }
 
 .hms-crud-body-spacer {
@@ -303,7 +366,7 @@ app-surface-panel.hms-crud-surface .hms-surface-panel-inner {
   height: var(--hms-card-gap);
   margin-left: 0;
   margin-right: 0;
-  background: var(--hms-color-canvas);
+  background: transparent;
 }
 
 .hms-crud-panel-body {
@@ -319,22 +382,26 @@ app-surface-panel.hms-crud-surface .hms-surface-panel-inner {
 .hms-crud-actions {
   display: flex;
   flex-wrap: nowrap;
-  align-items: stretch;
+  align-items: center;
   justify-content: flex-end;
-  gap: 0.35rem;
+  gap: 6px;
   overflow-x: auto;
   overflow-y: hidden;
   scrollbar-width: thin;
 }
 
-.hms-toolbar-search {
-  width: 12.5rem;
+.hms-toolbar-search,
+input.hms-toolbar-search.p-inputtext {
+  box-sizing: border-box;
+  width: 260px;
   min-width: 8rem;
+  max-width: 100%;
   flex: 0 1 auto;
-  min-height: 1.9rem;
-  border-radius: 0.65rem;
+  height: 34px;
+  min-height: 34px !important;
+  border-radius: var(--hms-radius-search) !important;
   border: 1px solid var(--hms-color-border-input);
-  font-size: 0.78rem;
+  font-size: 13px !important;
   color: var(--hms-color-text);
   background: var(--hms-color-surface);
 }
@@ -346,134 +413,54 @@ app-surface-panel.hms-crud-surface .hms-surface-panel-inner {
   min-width: 6rem;
 }
 
-app-surface-panel.hms-crud-surface button.hms-toolbar-chip.p-button {
-  min-height: 1.9rem !important;
-  background: var(--hms-color-surface) !important;
-  border: 1px solid var(--hms-color-border-strong) !important;
-  color: var(--hms-color-text) !important;
-  border-radius: 9999px !important;
-  padding-block: 0.15rem !important;
-  padding-inline: 0.62rem !important;
-  font-size: 0.7rem !important;
-  font-weight: 500 !important;
-  box-shadow: none !important;
-  flex: 0 0 auto;
+/* Native date inputs in CRUD toolbars (Cashier, reports, etc.) */
+.hms-toolbar-date-input {
+  box-sizing: border-box;
+  flex: 0 1 auto;
+  min-height: 32px;
+  border-radius: var(--hms-radius-search);
+  border: 1px solid var(--hms-color-border-input);
+  font-size: 13px;
+  padding-inline: 0.55rem;
+  color: var(--hms-color-text);
+  background: var(--hms-color-surface);
 }
 
-app-surface-panel.hms-crud-surface button.hms-toolbar-chip.p-button .p-button-label {
-  color: var(--hms-color-text) !important;
+.hms-crud-actions .hms-toolbar-date-row {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: 0.35rem;
+  flex: 0 1 auto;
 }
 
-app-surface-panel.hms-crud-surface button.hms-toolbar-chip.p-button .p-button-icon {
-  color: var(--hms-color-text) !important;
-}
+@media (max-width: 960px) {
+  .hms-crud-actions {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    overflow-x: visible;
+  }
 
-app-surface-panel.hms-crud-surface button.hms-toolbar-chip.p-button:not(:disabled):hover {
-  background: var(--hms-color-primary-light) !important;
-  border-color: var(--hms-color-primary-border) !important;
-  color: var(--hms-color-primary-hover) !important;
-}
+  .hms-crud-actions .hms-toolbar-search--grow {
+    flex: 1 1 100%;
+    max-width: 100%;
+    min-width: 0;
+    width: 100%;
+  }
 
-app-surface-panel.hms-crud-surface button.hms-toolbar-chip.p-button:not(:disabled):hover .p-button-label,
-app-surface-panel.hms-crud-surface button.hms-toolbar-chip.p-button:not(:disabled):hover .p-button-icon {
-  color: var(--hms-color-primary-hover) !important;
-}
+  .hms-crud-actions .hms-toolbar-date-input {
+    flex: 1 1 calc(50% - 0.35rem);
+    min-width: 0;
+  }
 
-app-surface-panel.hms-crud-surface button.hms-toolbar-chip--active.p-button {
-  background: var(--hms-color-primary-light) !important;
-  border-color: var(--hms-color-primary-border) !important;
-  color: var(--hms-color-primary-hover) !important;
-}
+  .hms-crud-actions .hms-toolbar-date-row {
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+    min-width: 0;
+  }
 
-app-surface-panel.hms-crud-surface button.hms-toolbar-chip--active.p-button .p-button-label,
-app-surface-panel.hms-crud-surface button.hms-toolbar-chip--active.p-button .p-button-icon {
-  color: var(--hms-color-primary-hover) !important;
-}
-
-app-surface-panel.hms-crud-surface button.hms-toolbar-chip--icon.p-button {
-  padding-inline: 0.45rem !important;
-  min-width: 1.9rem !important;
-}
-
-app-surface-panel.hms-crud-surface .hms-crud-panel-body .p-datatable.hms-crud-table .p-datatable-thead > tr > th {
-  font-size: 0.7rem;
-  color: var(--hms-table-head-color);
-  font-weight: var(--hms-table-head-weight);
-  text-transform: none;
-  padding: var(--hms-table-cell-py) var(--hms-table-cell-px);
-  background: var(--hms-color-primary-light) !important;
-}
-
-app-surface-panel.hms-crud-surface .hms-crud-panel-body .p-datatable.hms-crud-table .p-datatable-tbody > tr > td {
-  font-size: 0.8rem;
-  padding: var(--hms-table-cell-py) var(--hms-table-cell-px);
-}
-
-app-surface-panel.hms-crud-surface .hms-crud-panel-body .p-datatable.hms-crud-table .p-datatable-tbody > tr:nth-child(even) > td {
-  background: var(--hms-table-stripe) !important;
-}
-
-app-surface-panel.hms-crud-surface .hms-crud-panel-body .p-datatable.hms-crud-table .p-datatable-tbody > tr:hover > td {
-  background: var(--hms-color-primary-soft) !important;
-}
-
-app-surface-panel.hms-crud-surface .hms-crud-panel-body .p-datatable.hms-crud-table .p-datatable-thead > tr > th {
-  position: sticky;
-  top: 0;
-  z-index: 2;
-}
-
-/* CRUD tables without hms-crud-table class still get core styling */
-app-surface-panel.hms-crud-surface .hms-crud-panel-body .p-datatable .p-datatable-thead > tr > th {
-  font-size: 0.7rem;
-  color: var(--hms-table-head-color);
-  font-weight: var(--hms-table-head-weight);
-  text-transform: none;
-  padding: var(--hms-table-cell-py) var(--hms-table-cell-px);
-  background: var(--hms-color-primary-light) !important;
-  position: sticky;
-  top: 0;
-  z-index: 2;
-}
-
-app-surface-panel.hms-crud-surface .hms-crud-panel-body .p-datatable .p-datatable-tbody > tr > td {
-  font-size: 0.8rem;
-  padding: var(--hms-table-cell-py) var(--hms-table-cell-px);
-}
-
-app-surface-panel.hms-crud-surface .hms-crud-panel-body .p-datatable .p-datatable-tbody > tr:nth-child(even) > td {
-  background: var(--hms-table-stripe) !important;
-}
-
-app-surface-panel.hms-crud-surface .hms-crud-panel-body .p-datatable .p-datatable-tbody > tr:hover > td {
-  background: var(--hms-color-primary-soft) !important;
-}
-
-/* List actions stay quiet until a row is active. Applies across HMS CRUD tables. */
-app-surface-panel.hms-crud-surface .p-datatable-tbody > tr > td:last-child .p-button {
-  opacity: 0;
-  pointer-events: none;
-  transform: translateX(0.2rem);
-  transition:
-    opacity 0.14s ease,
-    transform 0.14s ease,
-    background 0.14s ease,
-    border-color 0.14s ease;
-}
-
-app-surface-panel.hms-crud-surface .p-datatable-tbody > tr:hover > td:last-child .p-button,
-app-surface-panel.hms-crud-surface .p-datatable-tbody > tr:focus-within > td:last-child .p-button,
-app-surface-panel.hms-crud-surface .p-datatable-tbody > tr.hms-row-editing > td:last-child .p-button {
-  opacity: 1;
-  pointer-events: auto;
-  transform: translateX(0);
-}
-
-@media (hover: none) {
-  app-surface-panel.hms-crud-surface .p-datatable-tbody > tr > td:last-child .p-button {
-    opacity: 1;
-    pointer-events: auto;
-    transform: none;
+  .hms-crud-actions .hms-toolbar-date-row .hms-toolbar-date-input {
+    flex: 1 1 calc(50% - 0.35rem);
   }
 }
 
@@ -550,85 +537,6 @@ app-surface-panel .hms-surface-panel-body .p-datatable-tbody > tr:only-child > t
   vertical-align: middle;
 }
 
-app-hms-crud-empty-state {
-  display: inline-block;
-  max-width: 100%;
-}
-
-.hms-crud-empty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 0.65rem;
-  width: 100%;
-  text-align: center;
-}
-
-.hms-crud-empty__icon {
-  display: grid;
-  place-items: center;
-  width: 4.5rem;
-  height: 4.5rem;
-  border-radius: 999px;
-  font-size: 1.65rem;
-  color: var(--hms-color-primary);
-  background: var(--hms-color-primary-light);
-  border: 1px solid var(--hms-color-primary-border);
-  flex-shrink: 0;
-}
-
-.hms-crud-empty__icon--action {
-  cursor: pointer;
-  padding: 0;
-  font: inherit;
-  line-height: inherit;
-  appearance: none;
-  -webkit-appearance: none;
-  transition:
-    transform 0.18s ease,
-    box-shadow 0.18s ease,
-    background 0.18s ease,
-    border-color 0.18s ease;
-}
-
-.hms-crud-empty__icon--action:hover,
-.hms-crud-empty__icon--action:focus-visible {
-  transform: translateY(-2px);
-  box-shadow: 0 4px 14px rgb(37 99 235 / 0.18);
-  background: var(--hms-color-surface);
-  outline: none;
-}
-
-.hms-crud-empty__title {
-  margin: 0;
-  font-size: 0.92rem;
-  font-weight: 700;
-  line-height: 1.35;
-  color: var(--hms-color-text);
-}
-
-.hms-crud-empty__desc {
-  margin: 0;
-  max-width: 26rem;
-  font-size: 0.78rem;
-  line-height: 1.45;
-  color: var(--hms-color-text-muted);
-}
-
-.hms-crud-empty__hint {
-  margin: 0.15rem 0 0;
-  font-size: 0.72rem;
-  font-weight: 500;
-  color: var(--hms-color-text-subtle);
-}
-
-/* CRUD empty row: no zebra/hover band — only the icon button is interactive */
-app-surface-panel.hms-crud-surface .hms-crud-panel-body .p-datatable.hms-crud-table .p-datatable-tbody > tr:only-child:hover > td.hms-table-empty-cell--crud,
-app-surface-panel.hms-crud-surface .hms-crud-panel-body .p-datatable .p-datatable-tbody > tr:only-child:hover > td.hms-table-empty-cell--crud {
-  background: var(--hms-color-surface) !important;
-}
-
 .hms-empty-state {
   display: flex;
   flex-direction: column;
@@ -701,7 +609,7 @@ app-surface-panel.hms-crud-surface .hms-crud-panel-body .p-datatable .p-datatabl
   border: var(--hms-card-border);
   border-radius: var(--hms-radius-card);
   background: var(--hms-color-surface);
-  padding: var(--hms-card-padding);
+  padding: 14px 16px;
   box-shadow: var(--hms-shadow-card);
   box-sizing: border-box;
   min-width: 0;
@@ -712,13 +620,13 @@ app-surface-panel.hms-crud-surface .hms-crud-panel-body .p-datatable .p-datatabl
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--hms-card-gap);
-  margin-bottom: 0.65rem;
+  margin-bottom: 12px;
 }
 
 .hms-form-card__title {
   margin: 0;
-  font-size: var(--hms-font-section);
-  font-weight: 600;
+  font-size: 14px;
+  font-weight: 700;
   line-height: 1.3;
   color: var(--hms-color-text);
 }
@@ -753,8 +661,12 @@ app-surface-panel.hms-crud-surface .hms-crud-panel-body .p-datatable .p-datatabl
 .hms-form-field {
   display: flex;
   flex-direction: column;
-  gap: 0.28rem;
+  gap: 5px;
   min-width: 0;
+}
+
+.hms-form-field--span-2 {
+  grid-column: span 2;
 }
 
 .hms-form-field--full {
@@ -800,295 +712,6 @@ app-checkup-template-editor-page .cte-root {
   min-width: 0;
 }
 
-/* Solid toolbar CTA (list pages) — brand primary */
-button.hms-toolbar-solid.p-button:not(.p-button-outlined):not(.p-button-text):not(.p-button-link) {
-  background: var(--hms-color-primary) !important;
-  border-color: var(--hms-color-primary) !important;
-  color: #ffffff !important;
-  box-shadow: 0 1px 2px rgb(37 99 235 / 0.18);
-}
-
-button.hms-toolbar-solid.p-button:not(.p-button-outlined):not(.p-button-text):not(.p-button-link):enabled:hover {
-  background: var(--hms-color-primary-hover) !important;
-  border-color: var(--hms-color-primary-hover) !important;
-  color: #ffffff !important;
-}
-
-button.hms-toolbar-solid.p-button:not(.p-button-outlined):not(.p-button-text):not(.p-button-link):disabled,
-button.hms-toolbar-solid.p-button:not(.p-button-outlined):not(.p-button-text):not(.p-button-link).p-disabled {
-  background: var(--hms-color-primary) !important;
-  border-color: var(--hms-color-primary) !important;
-  color: #ffffff !important;
-  opacity: 0.62;
-}
-
-button.hms-toolbar-solid.p-button:not(.p-button-outlined):not(.p-button-text):not(.p-button-link):disabled .p-button-label,
-button.hms-toolbar-solid.p-button:not(.p-button-outlined):not(.p-button-text):not(.p-button-link):disabled .p-button-icon,
-button.hms-toolbar-solid.p-button:not(.p-button-outlined):not(.p-button-text):not(.p-button-link).p-disabled .p-button-label,
-button.hms-toolbar-solid.p-button:not(.p-button-outlined):not(.p-button-text):not(.p-button-link).p-disabled .p-button-icon {
-  color: #ffffff !important;
-}
-
-app-surface-panel.hms-crud-surface button.hms-toolbar-solid.p-button:not(.p-button-outlined):not(.p-button-text):not(.p-button-link) {
-  min-height: 1.9rem !important;
-  border-radius: 9999px !important;
-  padding-block: 0.15rem !important;
-  padding-inline: 0.62rem !important;
-  font-size: 0.7rem !important;
-  font-weight: 500 !important;
-  flex: 0 0 auto;
-}
-
-app-surface-panel.hms-crud-surface button.hms-toolbar-solid.p-button:not(.p-button-outlined):not(.p-button-text):not(.p-button-link) .p-button-label,
-app-surface-panel.hms-crud-surface button.hms-toolbar-solid.p-button:not(.p-button-outlined):not(.p-button-text):not(.p-button-link) .p-button-icon {
-  color: #ffffff !important;
-}
-
-/* Prime skeleton — match HMS density */
-.p-skeleton {
-  border-radius: 6px;
-}
-
-/* PrimeNG buttons: pill radius + compact HMS size */
-.p-button {
-  border-radius: 50px !important;
-  font-size: var(--hms-btn-font) !important;
-  padding: var(--hms-btn-py) var(--hms-btn-px) !important;
-  min-height: 1.85rem;
-  gap: 0.35rem;
-}
-
-.p-button.p-button-icon-only {
-  width: 2rem !important;
-  min-width: 2rem !important;
-  height: 2rem !important;
-  padding: 0 !important;
-}
-
-.p-button .p-button-icon {
-  font-size: 0.85rem !important;
-}
-
-/* HMS solid success — brand primary (list pages, dialogs, forms) */
-.p-button.p-button-success:not(.p-button-outlined):not(.p-button-text):not(.p-button-link) {
-  background: var(--hms-color-primary) !important;
-  border-color: var(--hms-color-primary) !important;
-  color: #ffffff !important;
-}
-
-.p-button.p-button-success:not(.p-button-outlined):not(.p-button-text):not(.p-button-link):not(:disabled):hover {
-  background: var(--hms-color-primary-hover) !important;
-  border-color: var(--hms-color-primary-hover) !important;
-  color: #ffffff !important;
-}
-
-.p-button.p-button-success:not(.p-button-outlined):not(.p-button-text):not(.p-button-link):not(:disabled):active {
-  background: var(--hms-color-primary-hover) !important;
-  border-color: var(--hms-color-primary-hover) !important;
-}
-
-/* ========= HMS CRUD / form dialogs ========= */
-.p-dialog.hms-crud-dialog {
-  border-radius: 0 !important;
-  overflow: hidden !important;
-  box-shadow:
-    0 4px 6px -1px rgba(15, 23, 42, 0.06),
-    0 20px 40px -12px rgba(15, 81, 50, 0.12) !important;
-  display: flex !important;
-  flex-direction: column !important;
-  max-height: calc(100dvh - 1.25rem) !important;
-}
-
-.p-dialog.hms-crud-dialog .p-dialog-header {
-  flex-shrink: 0;
-  padding: var(--hms-dialog-header-pad) !important;
-  border-bottom: 1px solid var(--hms-color-border);
-  background: var(--hms-color-surface);
-}
-
-.p-dialog.hms-crud-dialog .p-dialog-title {
-  font-size: var(--hms-font-title) !important;
-  font-weight: 600 !important;
-  letter-spacing: -0.02em;
-  color: var(--hms-color-text) !important;
-}
-
-.p-dialog.hms-crud-dialog .p-dialog-content {
-  flex: 1 1 auto !important;
-  min-height: 0 !important;
-  overflow: hidden !important;
-  display: flex !important;
-  flex-direction: column !important;
-  padding: 0 !important;
-  background: #fff;
-}
-
-.p-dialog.hms-crud-dialog .p-dialog-footer {
-  flex-shrink: 0;
-  padding: var(--hms-dialog-footer-pad) !important;
-  border-top: 1px solid rgba(15, 81, 50, 0.1);
-  background: #fff;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 0.4rem 0.55rem;
-}
-
-.hms-dialog-body {
-  display: flex;
-  flex-direction: column;
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow: hidden;
-}
-
-.hms-dialog-scroll {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-x: hidden;
-  overflow-y: auto;
-  padding: var(--hms-dialog-scroll-pad);
-  -webkit-overflow-scrolling: touch;
-}
-
-.hms-dialog-footer {
-  flex-shrink: 0;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  align-items: center;
-  gap: 0.4rem 0.55rem;
-  padding: var(--hms-dialog-footer-pad);
-  border-top: 1px solid rgba(15, 81, 50, 0.1);
-  background: #ffffff;
-  box-shadow: 0 -6px 16px rgba(15, 23, 42, 0.06);
-}
-
-.hms-field-label {
-  font-size: var(--hms-font-label);
-  font-weight: 600;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: var(--hms-color-text-muted);
-}
-
-.hms-field-label--required::after {
-  content: ' *';
-  color: #b91c1c;
-  font-weight: 700;
-  letter-spacing: 0;
-}
-
-/* Form controls inside HMS dialogs — matches doctor checkup form controls. */
-.p-dialog.hms-crud-dialog .hms-dialog-scroll .p-inputtext,
-.p-dialog.hms-crud-dialog .hms-dialog-scroll input.p-inputtext,
-.p-dialog.hms-crud-dialog .hms-dialog-scroll .hms-time-input {
-  box-sizing: border-box;
-  background: #ffffff !important;
-  border: 1px solid rgb(203 213 225 / 0.95) !important;
-  border-radius: 0.35rem !important;
-  padding: var(--hms-input-py) var(--hms-input-px) !important;
-  font-size: var(--hms-input-font) !important;
-  line-height: var(--hms-input-line) !important;
-  min-height: var(--hms-control-height) !important;
-  max-height: 2.25rem !important;
-  font-weight: 400;
-  color: var(--hms-color-text) !important;
-  box-shadow: none !important;
-}
-
-.p-dialog.hms-crud-dialog .hms-dialog-scroll .p-inputtext:enabled:hover,
-.p-dialog.hms-crud-dialog .hms-dialog-scroll input.p-inputtext:enabled:hover,
-.p-dialog.hms-crud-dialog .hms-dialog-scroll .hms-time-input:enabled:hover,
-.p-dialog.hms-crud-dialog .hms-dialog-scroll textarea.p-inputtextarea:enabled:hover,
-.p-dialog.hms-crud-dialog .hms-dialog-scroll .p-inputnumber .p-inputnumber-input:enabled:hover,
-.p-dialog.hms-crud-dialog .hms-dialog-scroll .patient-dob-datepicker.p-datepicker:hover {
-  border-color: var(--hms-color-primary-hover) !important;
-}
-
-.p-dialog.hms-crud-dialog .hms-dialog-scroll .p-inputtext:enabled:focus,
-.p-dialog.hms-crud-dialog .hms-dialog-scroll input.p-inputtext:enabled:focus,
-.p-dialog.hms-crud-dialog .hms-dialog-scroll .hms-time-input:enabled:focus,
-.p-dialog.hms-crud-dialog .hms-dialog-scroll textarea.p-inputtextarea:enabled:focus,
-.p-dialog.hms-crud-dialog .hms-dialog-scroll .p-inputnumber .p-inputnumber-input:enabled:focus,
-.p-dialog.hms-crud-dialog .hms-dialog-scroll .patient-dob-datepicker.p-datepicker:focus-within {
-  border-color: var(--hms-color-primary-hover) !important;
-  box-shadow: none !important;
-  outline: none !important;
-}
-
-.p-dialog.hms-crud-dialog .hms-dialog-scroll textarea.p-inputtextarea {
-  box-sizing: border-box;
-  background: #ffffff !important;
-  border: 1px solid rgb(203 213 225 / 0.95) !important;
-  border-radius: 0.35rem !important;
-  padding: var(--hms-input-py) var(--hms-input-px) !important;
-  font-size: var(--hms-input-font) !important;
-  line-height: var(--hms-input-line) !important;
-  min-height: 2.25rem !important;
-  font-weight: 400;
-  color: var(--hms-color-text) !important;
-  box-shadow: none !important;
-}
-
-.p-dialog.hms-crud-dialog .hms-dialog-scroll .p-password .p-inputtext {
-  border-radius: 0.35rem !important;
-}
-
-.p-dialog.hms-crud-dialog .hms-dialog-scroll .p-select.p-select {
-  background: #ffffff !important;
-  border: 1px solid rgb(203 213 225 / 0.95) !important;
-  border-radius: 0.35rem !important;
-  min-height: var(--hms-control-height) !important;
-  box-shadow: none !important;
-}
-
-.p-dialog.hms-crud-dialog .hms-dialog-scroll .p-select.p-select:not(.p-disabled):hover,
-.p-dialog.hms-crud-dialog .hms-dialog-scroll .p-select.p-select.p-focus,
-.p-dialog.hms-crud-dialog .hms-dialog-scroll .p-select.p-select:focus-within,
-.p-dialog.hms-crud-dialog .hms-dialog-scroll .p-multiselect:not(.p-disabled):hover,
-.p-dialog.hms-crud-dialog .hms-dialog-scroll .p-multiselect.p-focus,
-.p-dialog.hms-crud-dialog .hms-dialog-scroll .p-multiselect:focus-within {
-  border-color: var(--hms-color-primary-hover) !important;
-  box-shadow: none !important;
-}
-
-.p-dialog.hms-crud-dialog .hms-dialog-scroll .p-select .p-select-label {
-  line-height: var(--hms-input-line) !important;
-  padding: var(--hms-input-py) var(--hms-input-px) !important;
-  font-size: var(--hms-input-font) !important;
-  color: var(--hms-color-text) !important;
-}
-
-.p-dialog.hms-crud-dialog .hms-dialog-scroll .p-select .p-select-dropdown {
-  width: 1.5rem;
-}
-
-.p-dialog.hms-crud-dialog .hms-dialog-scroll .p-select .p-select-dropdown-icon {
-  font-size: 0.65rem;
-}
-
-.p-dialog.hms-crud-dialog .hms-dialog-scroll .p-inputnumber .p-inputnumber-input {
-  background: #ffffff !important;
-  border: 1px solid rgb(203 213 225 / 0.95) !important;
-  border-radius: 0.35rem !important;
-  padding: var(--hms-input-py) var(--hms-input-px) !important;
-  font-size: var(--hms-input-font) !important;
-  line-height: var(--hms-input-line) !important;
-  min-height: var(--hms-control-height) !important;
-  max-height: 2.25rem !important;
-  font-weight: 400;
-  color: var(--hms-color-text) !important;
-  box-shadow: none !important;
-}
-
-.p-dialog.hms-crud-dialog .hms-dialog-scroll .p-multiselect {
-  border-radius: 0.35rem !important;
-  border: 1px solid rgb(203 213 225 / 0.95) !important;
-  background: #fff !important;
-  min-height: var(--hms-control-height) !important;
-}
-
 /* DOB picker in dialogs (patient edit) */
 .p-dialog.hms-crud-dialog .patient-dob-datepicker.p-datepicker {
   width: 100%;
@@ -1098,7 +721,7 @@ app-surface-panel.hms-crud-surface button.hms-toolbar-solid.p-button:not(.p-butt
   align-items: stretch;
   background: #ffffff !important;
   border: 1px solid rgb(203 213 225 / 0.95) !important;
-  border-radius: 0.35rem !important;
+  border-radius: var(--hms-radius-input) !important;
   box-shadow: none !important;
   min-height: var(--hms-control-height) !important;
   overflow: hidden;
@@ -1111,7 +734,7 @@ app-surface-panel.hms-crud-surface button.hms-toolbar-solid.p-button:not(.p-butt
   border: none !important;
   box-shadow: none !important;
   background: transparent !important;
-  border-radius: 0.35rem !important;
+  border-radius: var(--hms-radius-input) !important;
   padding: var(--hms-input-py) var(--hms-input-px) !important;
   font-size: var(--hms-input-font) !important;
   line-height: var(--hms-input-line) !important;
@@ -1272,217 +895,6 @@ app-surface-panel.hms-crud-surface button.hms-toolbar-solid.p-button:not(.p-butt
   accent-color: var(--hms-color-primary);
 }
 
-/* ========= HMS global PrimeNG (pages + non-CRUD dialogs) — same density as tokens ========= */
-.p-button:focus-visible,
-.p-inputtext:focus-visible,
-.p-select:focus-visible,
-.p-checkbox-box:focus-visible,
-.p-radiobutton-box:focus-visible {
-  outline: 2px solid var(--hms-color-primary-border) !important;
-  outline-offset: 2px;
-}
-
-.p-inputtext.p-component,
-input.p-inputtext.p-component {
-  font-size: var(--hms-input-font) !important;
-  padding: var(--hms-input-py) var(--hms-input-px) !important;
-  line-height: var(--hms-input-line) !important;
-  min-height: var(--hms-control-height) !important;
-}
-
-textarea.p-textarea,
-.p-textarea.p-component textarea {
-  font-size: var(--hms-input-font) !important;
-  padding: var(--hms-input-py) var(--hms-input-px) !important;
-  line-height: var(--hms-input-line) !important;
-  min-height: 2rem !important;
-}
-
-.p-select.p-component {
-  min-height: var(--hms-control-height) !important;
-}
-
-.p-select.p-component .p-select-label {
-  font-size: var(--hms-input-font) !important;
-  padding: var(--hms-input-py) var(--hms-input-px) !important;
-  line-height: var(--hms-input-line) !important;
-}
-
-.p-inputnumber .p-inputnumber-input {
-  font-size: var(--hms-input-font) !important;
-  padding: var(--hms-input-py) var(--hms-input-px) !important;
-  line-height: var(--hms-input-line) !important;
-  min-height: var(--hms-control-height) !important;
-}
-
-.p-autocomplete .p-autocomplete-input,
-.p-autocomplete .p-autocomplete-input-multiple {
-  font-size: var(--hms-input-font) !important;
-  padding: var(--hms-input-py) var(--hms-input-px) !important;
-  line-height: var(--hms-input-line) !important;
-  min-height: var(--hms-control-height) !important;
-}
-
-/* Datepicker trigger (often appendTo body — not inside .p-dialog) */
-.p-datepicker.p-component,
-.p-datepicker.p-component .p-datepicker-input-icon-container {
-  min-height: var(--hms-control-height) !important;
-}
-
-.p-datepicker .p-datepicker-input.p-inputtext,
-.p-datepicker.p-component .p-datepicker-input.p-inputtext {
-  font-size: var(--hms-input-font) !important;
-  padding: var(--hms-input-py) var(--hms-input-px) !important;
-  line-height: var(--hms-input-line) !important;
-  min-height: var(--hms-control-height) !important;
-}
-
-/* Any Prime dialog: shrink inputs even when not using .hms-dialog-scroll */
-.p-dialog .p-inputtext.p-component,
-.p-dialog input.p-inputtext.p-component:not([type='checkbox']):not([type='radio']),
-.p-dialog .p-inputnumber .p-inputnumber-input {
-  font-size: var(--hms-input-font) !important;
-  padding: var(--hms-input-py) var(--hms-input-px) !important;
-  line-height: var(--hms-input-line) !important;
-  min-height: var(--hms-control-height) !important;
-}
-
-.p-dialog textarea.p-textarea,
-.p-dialog .p-textarea.p-component textarea {
-  font-size: var(--hms-input-font) !important;
-  padding: var(--hms-input-py) var(--hms-input-px) !important;
-  line-height: var(--hms-input-line) !important;
-  min-height: 2rem !important;
-}
-
-.p-dialog .p-select.p-component {
-  min-height: var(--hms-control-height) !important;
-}
-
-.p-dialog .p-datepicker .p-datepicker-input.p-inputtext {
-  min-height: var(--hms-control-height) !important;
-}
-
-.p-datatable .p-datatable-thead > tr > th,
-.p-datatable .p-datatable-tbody > tr > td {
-  padding: var(--hms-table-cell-py) var(--hms-table-cell-px) !important;
-  font-size: var(--hms-font-ui-sm) !important;
-}
-
-app-surface-panel .hms-surface-panel-body .p-datatable-tbody > tr > td.hms-table-empty-cell--crud {
-  height: 100% !important;
-  padding: var(--hms-card-gap) !important;
-  text-align: center !important;
-  vertical-align: middle !important;
-}
-
-.p-datatable .p-datatable-thead > tr > th {
-  font-size: var(--hms-font-label) !important;
-  letter-spacing: 0.04em;
-  font-weight: var(--hms-table-head-weight) !important;
-  color: var(--hms-table-head-color) !important;
-}
-
-table thead th {
-  font-weight: var(--hms-table-head-weight);
-  color: var(--hms-table-head-color);
-}
-
-.p-paginator {
-  padding: 0.35rem 0.5rem !important;
-  font-size: var(--hms-font-ui-sm) !important;
-  gap: 0.25rem;
-}
-
-.p-paginator .p-paginator-page,
-.p-paginator .p-paginator-next,
-.p-paginator .p-paginator-prev,
-.p-paginator .p-paginator-first,
-.p-paginator .p-paginator-last {
-  min-width: 1.85rem !important;
-  height: 1.85rem !important;
-}
-
-.p-message .p-message-text,
-.p-message-content {
-  font-size: var(--hms-font-ui-sm) !important;
-}
-
-.p-card .p-card-body,
-.p-card .p-card-content {
-  padding: var(--hms-card-padding) !important;
-  font-size: var(--hms-font-ui);
-}
-
-.p-card .p-card-title {
-  font-size: var(--hms-font-title) !important;
-  margin-bottom: 0.35rem !important;
-}
-
-.p-dialog:not(.hms-crud-dialog) .p-dialog-header {
-  padding: var(--hms-dialog-header-pad) !important;
-}
-
-.p-dialog:not(.hms-crud-dialog) .p-dialog-title {
-  font-size: var(--hms-font-title) !important;
-}
-
-.p-dialog:not(.hms-crud-dialog) .p-dialog-content {
-  padding: var(--hms-dialog-scroll-pad) !important;
-  font-size: var(--hms-font-ui);
-}
-
-.p-dialog:not(.hms-crud-dialog) .p-dialog-footer {
-  padding: var(--hms-dialog-footer-pad) !important;
-  gap: 0.4rem 0.55rem;
-}
-
-.p-confirmdialog .p-dialog-content {
-  font-size: var(--hms-font-ui) !important;
-}
-
-.p-tag {
-  font-size: 0.58rem !important;
-  padding: 0.1rem 0.35rem !important;
-  border-radius: 999px !important;
-}
-
-.p-tag.p-tag-success {
-  background: var(--hms-color-success-soft) !important;
-  color: var(--hms-color-success-hover) !important;
-  border: 1px solid var(--hms-color-success-border) !important;
-}
-
-.p-tag.p-tag-warn {
-  background: var(--hms-color-warn-light) !important;
-  color: var(--hms-color-warn) !important;
-  border: 1px solid var(--hms-color-warn-border) !important;
-}
-
-.p-tag.p-tag-danger {
-  background: var(--hms-color-danger-light) !important;
-  color: var(--hms-color-danger) !important;
-  border: 1px solid var(--hms-color-danger-border) !important;
-}
-
-.p-tag.p-tag-info {
-  background: var(--hms-color-primary-light) !important;
-  color: var(--hms-color-primary-hover) !important;
-  border: 1px solid var(--hms-color-primary-border) !important;
-}
-
-.p-tag.p-tag-secondary {
-  background: var(--hms-color-canvas) !important;
-  color: var(--hms-color-text-muted) !important;
-  border: 1px solid var(--hms-color-border) !important;
-}
-
-.p-toast .p-toast-message-text,
-.p-toast .p-toast-detail,
-.p-toast .p-toast-summary {
-  font-size: var(--hms-font-ui-sm) !important;
-}
-
 /*
  * Map common Tailwind slate/blue utilities onto HMS tokens inside the app shell.
  * Keeps list/form HTML pages consistent without rewriting every template.
@@ -1577,4 +989,2236 @@ table thead th {
 .app-shell-root .bg-amber-50,
 .app-shell-root .bg-orange-50 {
   background-color: var(--hms-color-warn-light) !important;
+}
+
+/* =====================================================================================
+ * BOARD 2 DESIGN SYSTEM — shared foundation (see design/DESIGN-SYSTEM.md)
+ * Sections: base · buttons · form controls · labels/fields · layouts · table card + toolbar ·
+ * tables · paginator · cell helpers · pills · empty/loading · dialogs · confirm · toast ·
+ * drawer · popovers/overlays · misc Prime.
+ * ===================================================================================== */
+
+/* ---------- Base ---------- */
+body:not(.hms-legacy-login),
+:where(body:not(.hms-legacy-login)) button,
+:where(body:not(.hms-legacy-login)) input,
+:where(body:not(.hms-legacy-login)) select,
+:where(body:not(.hms-legacy-login)) textarea,
+:where(body:not(.hms-legacy-login)) .p-component {
+  font-family: var(--hms-font-family);
+}
+
+:where(body:not(.hms-legacy-login)) code,
+:where(body:not(.hms-legacy-login)) kbd,
+:where(body:not(.hms-legacy-login)) pre,
+:where(body:not(.hms-legacy-login)) samp,
+:where(body:not(.hms-legacy-login)) .font-mono {
+  font-family: var(--hms-font-mono);
+}
+
+:where(body:not(.hms-legacy-login)) .hms-main-pad,
+:where(body:not(.hms-legacy-login)) main.hms-main-pad {
+  padding: 8px 8px 10px;
+}
+
+:where(body:not(.hms-legacy-login)) .hms-card {
+  border: var(--hms-card-border);
+}
+
+/* ---------- Buttons ---------- */
+:where(body:not(.hms-legacy-login)) .p-button {
+  box-sizing: border-box;
+  min-height: var(--hms-btn-height);
+  padding: 0 14px !important;
+  gap: 6px;
+  border-radius: var(--hms-radius-pill) !important;
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+  line-height: 1.2;
+  box-shadow: none !important;
+  transition:
+    background 0.14s ease,
+    border-color 0.14s ease,
+    color 0.14s ease,
+    box-shadow 0.14s ease;
+}
+
+:where(body:not(.hms-legacy-login)) .p-button .p-button-label {
+  font-weight: 600 !important;
+}
+
+:where(body:not(.hms-legacy-login)) .p-button .p-button-icon {
+  font-size: 0.78rem !important;
+}
+
+:where(body:not(.hms-legacy-login)) .p-button.p-button-icon-only {
+  width: var(--hms-btn-height) !important;
+  min-width: var(--hms-btn-height) !important;
+  height: var(--hms-btn-height) !important;
+  padding: 0 !important;
+}
+
+:where(body:not(.hms-legacy-login)) .p-button:focus-visible {
+  outline: none !important;
+  box-shadow: 0 0 0 3px rgb(16 24 40 / 0.16) !important;
+}
+
+/* Primary (solid) — navy. Includes success (legacy mapping) and the toolbar CTA class. */
+:where(body:not(.hms-legacy-login)) .p-button:not(.p-button-outlined):not(.p-button-text):not(.p-button-link):not(.p-button-secondary):not(.p-button-danger):not(.p-button-warn):not(.p-button-help):not(.p-button-info):not(.p-button-contrast):not(.hms-toolbar-chip):not(.hms-btn-secondary):not(.hms-btn-warn):not(.hms-btn-danger):not(.hms-btn-row):not(.pr-pill-white),
+:where(body:not(.hms-legacy-login)) button.hms-toolbar-solid.p-button:not(.p-button-text):not(.p-button-link),
+:where(body:not(.hms-legacy-login)) .p-button.hms-btn-primary {
+  background: var(--hms-color-primary) !important;
+  border: 1px solid var(--hms-color-primary) !important;
+  color: #ffffff !important;
+}
+
+:where(body:not(.hms-legacy-login)) .p-button:not(.p-button-outlined):not(.p-button-text):not(.p-button-link):not(.p-button-secondary):not(.p-button-danger):not(.p-button-warn):not(.p-button-help):not(.p-button-info):not(.p-button-contrast):not(.hms-toolbar-chip):not(.hms-btn-secondary):not(.hms-btn-warn):not(.hms-btn-danger):not(.hms-btn-row):not(.pr-pill-white):enabled:hover,
+:where(body:not(.hms-legacy-login)) button.hms-toolbar-solid.p-button:not(.p-button-text):not(.p-button-link):enabled:hover,
+:where(body:not(.hms-legacy-login)) .p-button.hms-btn-primary:enabled:hover {
+  background: var(--hms-color-primary-hover) !important;
+  border-color: var(--hms-color-primary-hover) !important;
+  color: #ffffff !important;
+}
+
+:where(body:not(.hms-legacy-login)) button.hms-toolbar-solid.p-button .p-button-label,
+:where(body:not(.hms-legacy-login)) button.hms-toolbar-solid.p-button .p-button-icon,
+:where(body:not(.hms-legacy-login)) .p-button.hms-btn-primary .p-button-label,
+:where(body:not(.hms-legacy-login)) .p-button.hms-btn-primary .p-button-icon {
+  color: #ffffff !important;
+}
+
+:where(body:not(.hms-legacy-login)) .p-button:disabled,
+:where(body:not(.hms-legacy-login)) .p-button.p-disabled {
+  opacity: 0.55;
+}
+
+/* Secondary — white, #cbd5e1 border, #0f172a text. */
+:where(body:not(.hms-legacy-login)) .p-button.p-button-secondary:not(.p-button-text):not(.p-button-link):not(.hms-toolbar-solid):not(.hms-btn-primary),
+:where(body:not(.hms-legacy-login)) .p-button.p-button-outlined:not(.p-button-danger):not(.p-button-warn):not(.hms-toolbar-solid):not(.hms-btn-primary),
+:where(body:not(.hms-legacy-login)) button.hms-toolbar-chip.p-button,
+:where(body:not(.hms-legacy-login)) .p-button.hms-btn-secondary,
+:where(body:not(.hms-legacy-login)) .p-button.hms-btn-row:not(.hms-btn-primary):not(.hms-toolbar-solid) {
+  background: var(--hms-color-surface) !important;
+  border: 1px solid var(--hms-color-border-input) !important;
+  color: var(--hms-color-text) !important;
+}
+
+:where(body:not(.hms-legacy-login)) .p-button.p-button-secondary:not(.p-button-text):not(.p-button-link):not(.hms-toolbar-solid):not(.hms-btn-primary) .p-button-label,
+:where(body:not(.hms-legacy-login)) .p-button.p-button-secondary:not(.p-button-text):not(.p-button-link):not(.hms-toolbar-solid):not(.hms-btn-primary) .p-button-icon,
+:where(body:not(.hms-legacy-login)) .p-button.p-button-outlined:not(.p-button-danger):not(.p-button-warn):not(.hms-toolbar-solid):not(.hms-btn-primary) .p-button-label,
+:where(body:not(.hms-legacy-login)) .p-button.p-button-outlined:not(.p-button-danger):not(.p-button-warn):not(.hms-toolbar-solid):not(.hms-btn-primary) .p-button-icon,
+:where(body:not(.hms-legacy-login)) button.hms-toolbar-chip.p-button .p-button-label,
+:where(body:not(.hms-legacy-login)) button.hms-toolbar-chip.p-button .p-button-icon,
+:where(body:not(.hms-legacy-login)) .p-button.hms-btn-secondary .p-button-label,
+:where(body:not(.hms-legacy-login)) .p-button.hms-btn-secondary .p-button-icon {
+  color: var(--hms-color-text) !important;
+}
+
+:where(body:not(.hms-legacy-login)) .p-button.p-button-secondary:not(.p-button-text):not(.p-button-link):not(.hms-toolbar-solid):not(.hms-btn-primary):enabled:hover,
+:where(body:not(.hms-legacy-login)) .p-button.p-button-outlined:not(.p-button-danger):not(.p-button-warn):not(.hms-toolbar-solid):not(.hms-btn-primary):enabled:hover,
+:where(body:not(.hms-legacy-login)) button.hms-toolbar-chip.p-button:enabled:hover,
+:where(body:not(.hms-legacy-login)) .p-button.hms-btn-secondary:enabled:hover,
+:where(body:not(.hms-legacy-login)) .p-button.hms-btn-row:not(.hms-btn-primary):not(.hms-toolbar-solid):enabled:hover {
+  background: var(--hms-table-stripe) !important;
+  border-color: var(--hms-color-text-subtle) !important;
+  color: var(--hms-color-text) !important;
+}
+
+/* Toggle-style toolbar chips — active = navy. */
+:where(body:not(.hms-legacy-login)) button.hms-toolbar-chip--active.p-button,
+:where(body:not(.hms-legacy-login)) button.hms-toolbar-chip--active.p-button:enabled:hover {
+  background: var(--hms-color-primary) !important;
+  border-color: var(--hms-color-primary) !important;
+  color: #ffffff !important;
+}
+
+:where(body:not(.hms-legacy-login)) button.hms-toolbar-chip--active.p-button .p-button-label,
+:where(body:not(.hms-legacy-login)) button.hms-toolbar-chip--active.p-button .p-button-icon {
+  color: #ffffff !important;
+}
+
+:where(body:not(.hms-legacy-login)) button.hms-toolbar-chip--icon.p-button {
+  padding-inline: 0 !important;
+  min-width: var(--hms-btn-height) !important;
+}
+
+/* Danger — solid red; outlined danger = red text on white. */
+:where(body:not(.hms-legacy-login)) .p-button.p-button-danger:not(.p-button-outlined):not(.p-button-text):not(.p-button-link),
+:where(body:not(.hms-legacy-login)) .p-button.hms-btn-danger {
+  background: var(--hms-color-danger) !important;
+  border: 1px solid var(--hms-color-danger) !important;
+  color: #ffffff !important;
+}
+
+:where(body:not(.hms-legacy-login)) .p-button.p-button-danger:not(.p-button-outlined):not(.p-button-text):not(.p-button-link) .p-button-label,
+:where(body:not(.hms-legacy-login)) .p-button.p-button-danger:not(.p-button-outlined):not(.p-button-text):not(.p-button-link) .p-button-icon,
+:where(body:not(.hms-legacy-login)) .p-button.hms-btn-danger .p-button-label,
+:where(body:not(.hms-legacy-login)) .p-button.hms-btn-danger .p-button-icon {
+  color: #ffffff !important;
+}
+
+:where(body:not(.hms-legacy-login)) .p-button.p-button-danger:not(.p-button-outlined):not(.p-button-text):not(.p-button-link):enabled:hover,
+:where(body:not(.hms-legacy-login)) .p-button.hms-btn-danger:enabled:hover {
+  background: #991b1b !important;
+  border-color: #991b1b !important;
+}
+
+:where(body:not(.hms-legacy-login)) .p-button.p-button-danger.p-button-outlined {
+  background: var(--hms-color-surface) !important;
+  border: 1px solid #fecaca !important;
+  color: var(--hms-color-danger) !important;
+}
+
+:where(body:not(.hms-legacy-login)) .p-button.p-button-danger.p-button-outlined:enabled:hover {
+  background: var(--hms-bad-bg) !important;
+}
+
+/* Warn — amber wash (e.g. "Send back", "Mark urgent"). */
+:where(body:not(.hms-legacy-login)) .p-button.hms-btn-warn,
+:where(body:not(.hms-legacy-login)) .p-button.p-button-warn:not(.p-button-text):not(.p-button-link) {
+  background: var(--hms-warn-bg) !important;
+  border: 1px solid #fcd34d !important;
+  color: var(--hms-warn-text) !important;
+}
+
+:where(body:not(.hms-legacy-login)) .p-button.hms-btn-warn .p-button-label,
+:where(body:not(.hms-legacy-login)) .p-button.hms-btn-warn .p-button-icon,
+:where(body:not(.hms-legacy-login)) .p-button.p-button-warn:not(.p-button-text):not(.p-button-link) .p-button-label,
+:where(body:not(.hms-legacy-login)) .p-button.p-button-warn:not(.p-button-text):not(.p-button-link) .p-button-icon {
+  color: var(--hms-warn-text) !important;
+}
+
+:where(body:not(.hms-legacy-login)) .p-button.hms-btn-warn:enabled:hover,
+:where(body:not(.hms-legacy-login)) .p-button.p-button-warn:not(.p-button-text):not(.p-button-link):enabled:hover {
+  background: #fef3c7 !important;
+}
+
+/* Text buttons — quiet. Icon-only text buttons are the 28×28 row actions. */
+:where(body:not(.hms-legacy-login)) .p-button.p-button-text {
+  background: transparent !important;
+  border: 1px solid transparent !important;
+  color: var(--hms-color-text-secondary) !important;
+}
+
+:where(body:not(.hms-legacy-login)) .p-button.p-button-text:enabled:hover {
+  background: var(--hms-color-row-divider) !important;
+  color: var(--hms-color-text) !important;
+}
+
+:where(body:not(.hms-legacy-login)) .p-button.p-button-text.p-button-icon-only,
+:where(body:not(.hms-legacy-login)) .p-button.hms-row-action {
+  width: 28px !important;
+  min-width: 28px !important;
+  height: 28px !important;
+  min-height: 28px !important;
+  padding: 0 !important;
+  border-radius: var(--hms-radius-row-action) !important;
+  color: var(--hms-color-text-muted) !important;
+}
+
+:where(body:not(.hms-legacy-login)) .p-button.p-button-text.p-button-icon-only .p-button-icon,
+:where(body:not(.hms-legacy-login)) .p-button.hms-row-action .p-button-icon {
+  font-size: 0.8rem !important;
+}
+
+:where(body:not(.hms-legacy-login)) .p-button.p-button-text.p-button-danger {
+  color: var(--hms-color-text-muted) !important;
+}
+
+:where(body:not(.hms-legacy-login)) .p-button.p-button-text.p-button-danger:not(.p-button-icon-only) {
+  color: var(--hms-color-danger) !important;
+}
+
+:where(body:not(.hms-legacy-login)) .p-button.p-button-text.p-button-danger:enabled:hover {
+  background: var(--hms-bad-bg) !important;
+  color: var(--hms-color-danger) !important;
+}
+
+:where(body:not(.hms-legacy-login)) .p-button.p-button-link {
+  background: transparent !important;
+  border-color: transparent !important;
+  color: var(--hms-color-primary) !important;
+  padding-inline: 4px !important;
+}
+
+/* Small outline pill for row CTAs ("Open session", "Collect", "Receipt"). */
+:where(body:not(.hms-legacy-login)) .p-button.hms-btn-row,
+:where(body:not(.hms-legacy-login)) .p-button.hms-btn-sm {
+  min-height: 28px !important;
+  height: 28px;
+  padding: 0 12px !important;
+  font-size: 12px !important;
+}
+
+:where(body:not(.hms-legacy-login)) .p-button.hms-btn-lg,
+:where(body:not(.hms-legacy-login)) .p-dialog .p-dialog-footer .p-button:not(.p-button-icon-only),
+:where(body:not(.hms-legacy-login)) .hms-dialog-footer .p-button:not(.p-button-icon-only),
+:where(body:not(.hms-legacy-login)) .p-drawer .p-drawer-footer .p-button:not(.p-button-icon-only),
+:where(body:not(.hms-legacy-login)) .hms-aside-cta.p-button {
+  min-height: var(--hms-btn-height-lg) !important;
+  padding: 0 16px !important;
+  font-size: 13px !important;
+}
+
+/* "Cancel" text buttons in footers render as the secondary pill. */
+:where(body:not(.hms-legacy-login)) .p-dialog .p-dialog-footer .p-button.p-button-text:not(.p-button-icon-only):not(.p-button-danger),
+:where(body:not(.hms-legacy-login)) .hms-dialog-footer .p-button.p-button-text:not(.p-button-icon-only):not(.p-button-danger),
+:where(body:not(.hms-legacy-login)) .p-drawer .p-drawer-footer .p-button.p-button-text:not(.p-button-icon-only):not(.p-button-danger) {
+  background: var(--hms-color-surface) !important;
+  border: 1px solid var(--hms-color-border-input) !important;
+  color: var(--hms-color-text) !important;
+}
+
+:where(body:not(.hms-legacy-login)) .p-dialog .p-dialog-footer .p-button.p-button-text:not(.p-button-icon-only):not(.p-button-danger):enabled:hover,
+:where(body:not(.hms-legacy-login)) .hms-dialog-footer .p-button.p-button-text:not(.p-button-icon-only):not(.p-button-danger):enabled:hover {
+  background: var(--hms-table-stripe) !important;
+  border-color: var(--hms-color-text-subtle) !important;
+}
+
+:where(body:not(.hms-legacy-login)) .hms-aside-cta.p-button {
+  width: 100%;
+  justify-content: center;
+}
+
+/* ---------- Form controls (all pages + dialogs) ---------- */
+:where(body:not(.hms-legacy-login)) .p-inputtext,
+:where(body:not(.hms-legacy-login)) input.p-inputtext,
+:where(body:not(.hms-legacy-login)) textarea.p-textarea,
+:where(body:not(.hms-legacy-login)) .p-textarea,
+:where(body:not(.hms-legacy-login)) .p-select,
+:where(body:not(.hms-legacy-login)) .p-multiselect,
+:where(body:not(.hms-legacy-login)) .p-autocomplete .p-autocomplete-input-multiple,
+:where(body:not(.hms-legacy-login)) .hms-time-input {
+  box-sizing: border-box;
+  border: 1px solid var(--hms-color-border-input) !important;
+  border-radius: var(--hms-radius-input) !important;
+  background: var(--hms-color-surface) !important;
+  color: var(--hms-color-text) !important;
+  font-size: var(--hms-input-font) !important;
+  box-shadow: none !important;
+}
+
+:where(body:not(.hms-legacy-login)) .p-inputtext,
+:where(body:not(.hms-legacy-login)) input.p-inputtext,
+:where(body:not(.hms-legacy-login)) .p-autocomplete .p-autocomplete-input,
+:where(body:not(.hms-legacy-login)) .p-inputnumber .p-inputnumber-input,
+:where(body:not(.hms-legacy-login)) .p-datepicker .p-datepicker-input.p-inputtext,
+:where(body:not(.hms-legacy-login)) .hms-time-input {
+  min-height: var(--hms-control-height) !important;
+  padding: 0 var(--hms-input-px) !important;
+  line-height: var(--hms-input-line) !important;
+  font-weight: 400;
+}
+
+:where(body:not(.hms-legacy-login)) textarea.p-textarea,
+:where(body:not(.hms-legacy-login)) textarea.p-inputtext,
+:where(body:not(.hms-legacy-login)) .p-textarea.p-component textarea {
+  min-height: var(--hms-control-height) !important;
+  padding: var(--hms-input-py) var(--hms-input-px) !important;
+  line-height: 1.45 !important;
+}
+
+:where(body:not(.hms-legacy-login)) .p-select,
+:where(body:not(.hms-legacy-login)) .p-multiselect {
+  min-height: var(--hms-control-height) !important;
+  align-items: center;
+}
+
+:where(body:not(.hms-legacy-login)) .p-select .p-select-label,
+:where(body:not(.hms-legacy-login)) .p-multiselect .p-multiselect-label {
+  padding: 0 var(--hms-input-px) !important;
+  font-size: var(--hms-input-font) !important;
+  line-height: calc(var(--hms-control-height) - 2px) !important;
+  color: var(--hms-color-text);
+}
+
+:where(body:not(.hms-legacy-login)) .p-select .p-select-label.p-placeholder,
+:where(body:not(.hms-legacy-login)) .p-multiselect .p-multiselect-label.p-placeholder {
+  color: var(--hms-color-text-subtle) !important;
+}
+
+:where(body:not(.hms-legacy-login)) .p-select .p-select-dropdown,
+:where(body:not(.hms-legacy-login)) .p-multiselect .p-multiselect-dropdown {
+  width: 2rem;
+  color: var(--hms-color-text-subtle);
+}
+
+:where(body:not(.hms-legacy-login)) .p-select .p-select-dropdown-icon,
+:where(body:not(.hms-legacy-login)) .p-multiselect .p-multiselect-dropdown-icon {
+  font-size: 0.7rem;
+}
+
+:where(body:not(.hms-legacy-login)) .p-inputtext::placeholder,
+:where(body:not(.hms-legacy-login)) textarea.p-textarea::placeholder,
+:where(body:not(.hms-legacy-login)) .hms-time-input::placeholder {
+  color: var(--hms-color-text-subtle) !important;
+  opacity: 1;
+}
+
+:where(body:not(.hms-legacy-login)) .p-inputtext:enabled:hover,
+:where(body:not(.hms-legacy-login)) textarea.p-textarea:enabled:hover,
+:where(body:not(.hms-legacy-login)) .p-select:not(.p-disabled):hover,
+:where(body:not(.hms-legacy-login)) .p-multiselect:not(.p-disabled):hover,
+:where(body:not(.hms-legacy-login)) .hms-time-input:enabled:hover {
+  border-color: var(--hms-color-text-subtle) !important;
+}
+
+:where(body:not(.hms-legacy-login)) .p-inputtext:enabled:focus,
+:where(body:not(.hms-legacy-login)) textarea.p-textarea:enabled:focus,
+:where(body:not(.hms-legacy-login)) .p-select.p-focus,
+:where(body:not(.hms-legacy-login)) .p-select:focus-within,
+:where(body:not(.hms-legacy-login)) .p-multiselect.p-focus,
+:where(body:not(.hms-legacy-login)) .p-multiselect:focus-within,
+:where(body:not(.hms-legacy-login)) .hms-time-input:focus {
+  border-color: var(--hms-color-primary) !important;
+  box-shadow: var(--hms-focus-ring) !important;
+  outline: none !important;
+}
+
+/* Invalid (Angular touched/dirty or Prime p-invalid / .hms-invalid). */
+:where(body:not(.hms-legacy-login)) .p-inputtext.ng-invalid.ng-touched,
+:where(body:not(.hms-legacy-login)) .p-inputtext.ng-invalid.ng-dirty,
+:where(body:not(.hms-legacy-login)) .p-inputtext.p-invalid,
+:where(body:not(.hms-legacy-login)) .p-select.ng-invalid.ng-touched,
+:where(body:not(.hms-legacy-login)) .p-select.ng-invalid.ng-dirty,
+:where(body:not(.hms-legacy-login)) .p-select.p-invalid,
+:where(body:not(.hms-legacy-login)) .p-multiselect.p-invalid,
+:where(body:not(.hms-legacy-login)) textarea.p-textarea.ng-invalid.ng-touched,
+:where(body:not(.hms-legacy-login)) textarea.p-textarea.p-invalid,
+:where(body:not(.hms-legacy-login)) p-select.ng-invalid.ng-touched .p-select,
+:where(body:not(.hms-legacy-login)) p-inputnumber.ng-invalid.ng-touched .p-inputnumber-input,
+:where(body:not(.hms-legacy-login)) p-datepicker.ng-invalid.ng-touched .p-datepicker-input,
+:where(body:not(.hms-legacy-login)) .hms-invalid,
+:where(body:not(.hms-legacy-login)) .hms-invalid .p-inputtext,
+:where(body:not(.hms-legacy-login)) .hms-invalid .p-select {
+  border-color: var(--hms-color-danger) !important;
+  background: #fff7f7 !important;
+}
+
+:where(body:not(.hms-legacy-login)) .p-inputtext:disabled,
+:where(body:not(.hms-legacy-login)) .p-select.p-disabled,
+:where(body:not(.hms-legacy-login)) textarea.p-textarea:disabled {
+  background: var(--hms-table-stripe) !important;
+  color: var(--hms-color-text-muted) !important;
+}
+
+/* Header-action search inputs and selects line up with 32px pills. */
+:where(body:not(.hms-legacy-login)) .hms-crud-actions input.p-inputtext,
+:where(body:not(.hms-legacy-login)) .hms-crud-actions .hms-toolbar-search {
+  height: 32px;
+  min-height: 32px !important;
+  border-radius: var(--hms-radius-search) !important;
+}
+
+:where(body:not(.hms-legacy-login)) .hms-crud-actions > input.p-inputtext:not(.hms-toolbar-search) {
+  width: 220px;
+  max-width: 100%;
+}
+
+:where(body:not(.hms-legacy-login)) .hms-crud-actions .p-select {
+  min-height: 32px !important;
+  border-radius: var(--hms-radius-search) !important;
+}
+
+:where(body:not(.hms-legacy-login)) .hms-crud-actions .p-select .p-select-label {
+  line-height: 30px !important;
+}
+
+/* ---------- Labels + fields ---------- */
+:where(body:not(.hms-legacy-login)) .hms-field-label {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  line-height: 1.3;
+  text-transform: uppercase;
+  color: var(--hms-color-text-muted);
+}
+
+:where(body:not(.hms-legacy-login)) .hms-field-label--required::after {
+  content: ' *';
+  color: var(--hms-color-danger);
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+:where(body:not(.hms-legacy-login)) .hms-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+:where(body:not(.hms-legacy-login)) .hms-field-error {
+  margin: 0;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--hms-color-danger);
+}
+
+:where(body:not(.hms-legacy-login)) .hms-field-hint {
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--hms-color-text-subtle);
+}
+
+:where(body:not(.hms-legacy-login)) .hms-input-money,
+:where(body:not(.hms-legacy-login)) .hms-input-money .p-inputnumber-input {
+  text-align: right;
+  font-weight: 600 !important;
+}
+
+:where(body:not(.hms-legacy-login)) .hms-input-code,
+:where(body:not(.hms-legacy-login)) .hms-input-code .p-inputtext {
+  font-family: var(--hms-font-mono) !important;
+}
+
+/* ---------- Layout helpers ---------- */
+:where(body:not(.hms-legacy-login)) .hms-field-grid-2,
+:where(body:not(.hms-legacy-login)) .hms-field-grid-3,
+:where(body:not(.hms-legacy-login)) .hms-form-grid-2,
+:where(body:not(.hms-legacy-login)) .hms-form-grid-3 {
+  display: grid;
+  gap: 12px 14px;
+  align-items: start;
+}
+
+:where(body:not(.hms-legacy-login)) .hms-field-grid-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+:where(body:not(.hms-legacy-login)) .hms-field-grid-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+:where(body:not(.hms-legacy-login)) .hms-span-2 {
+  grid-column: span 2;
+}
+
+:where(body:not(.hms-legacy-login)) .hms-span-full {
+  grid-column: 1 / -1;
+}
+
+:where(body:not(.hms-legacy-login)) .hms-editor-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: var(--hms-card-gap);
+  align-items: start;
+  min-width: 0;
+}
+
+:where(body:not(.hms-legacy-login)) .hms-list-with-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  gap: var(--hms-card-gap);
+  align-items: start;
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+}
+
+:where(body:not(.hms-legacy-login)) .hms-list-with-panel--wide {
+  grid-template-columns: minmax(0, 1fr) 400px;
+}
+
+:where(body:not(.hms-legacy-login)) .hms-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hms-card-gap);
+  min-width: 0;
+}
+
+:where(body:not(.hms-legacy-login)) .hms-form-card-title,
+:where(body:not(.hms-legacy-login)) .hms-aside-card__title,
+:where(body:not(.hms-legacy-login)) .hms-panel-card__title {
+  margin: 0 0 12px;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--hms-color-text);
+}
+
+:where(body:not(.hms-legacy-login)) .hms-aside-card,
+:where(body:not(.hms-legacy-login)) .hms-panel-card {
+  box-sizing: border-box;
+  min-width: 0;
+  padding: 14px 16px;
+  background: var(--hms-color-surface);
+  border: var(--hms-card-border);
+  border-radius: var(--hms-radius-card);
+  box-shadow: var(--hms-shadow-card);
+}
+
+:where(body:not(.hms-legacy-login)) .hms-panel-card__note {
+  margin: -6px 0 12px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--hms-color-text-muted);
+}
+
+:where(body:not(.hms-legacy-login)) .hms-kv-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 7px 0;
+  font-size: 13px;
+  border-bottom: 1px solid var(--hms-color-row-divider);
+}
+
+:where(body:not(.hms-legacy-login)) .hms-kv-row:last-of-type {
+  border-bottom: none;
+}
+
+:where(body:not(.hms-legacy-login)) .hms-kv-row > :first-child,
+:where(body:not(.hms-legacy-login)) .hms-kv-row__k {
+  color: var(--hms-color-text-secondary);
+}
+
+:where(body:not(.hms-legacy-login)) .hms-kv-row > :last-child:not(:first-child),
+:where(body:not(.hms-legacy-login)) .hms-kv-row__v {
+  font-weight: 600;
+  color: var(--hms-color-text);
+  text-align: right;
+}
+
+:where(body:not(.hms-legacy-login)) .hms-aside-card .hms-aside-cta,
+:where(body:not(.hms-legacy-login)) .hms-panel-card .hms-aside-cta {
+  margin-top: 12px;
+}
+
+@media (max-width: 959.98px) {
+  :where(body:not(.hms-legacy-login)) .hms-editor-layout,
+:where(body:not(.hms-legacy-login)) .hms-list-with-panel,
+:where(body:not(.hms-legacy-login)) .hms-list-with-panel--wide {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  :where(body:not(.hms-legacy-login)) .hms-field-grid-3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 639.98px) {
+  :where(body:not(.hms-legacy-login)) .hms-field-grid-2,
+:where(body:not(.hms-legacy-login)) .hms-field-grid-3 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  :where(body:not(.hms-legacy-login)) .hms-span-2 {
+    grid-column: 1 / -1;
+  }
+}
+
+/* ---------- Table card + toolbar ---------- */
+:where(body:not(.hms-legacy-login)) .hms-table-card {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+  background: var(--hms-color-surface);
+  border: var(--hms-card-border);
+  border-radius: var(--hms-radius-card);
+  box-shadow: var(--hms-shadow-card);
+}
+
+:where(body:not(.hms-legacy-login)) .hms-table-toolbar,
+:where(body:not(.hms-legacy-login)) .p-datatable .p-datatable-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px !important;
+  background: var(--hms-color-surface) !important;
+  border: none !important;
+  border-bottom: 1px solid var(--hms-color-border-soft) !important;
+  flex-shrink: 0;
+}
+
+:where(body:not(.hms-legacy-login)) .hms-toolbar-count {
+  margin-left: auto;
+  font-size: 12.5px;
+  color: var(--hms-color-text-muted);
+  white-space: nowrap;
+}
+
+/* Search with leading icon: <span class="hms-search"><i class="pi pi-search"></i><input pInputText class="hms-toolbar-search" /></span> */
+:where(body:not(.hms-legacy-login)) .hms-search {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+}
+
+:where(body:not(.hms-legacy-login)) .hms-search > .pi {
+  position: absolute;
+  left: 11px;
+  z-index: 1;
+  font-size: 0.78rem;
+  color: var(--hms-color-text-subtle);
+  pointer-events: none;
+}
+
+:where(body:not(.hms-legacy-login)) .hms-search > input.p-inputtext {
+  padding-left: 31px !important;
+}
+
+@media (max-width: 767.98px) {
+  :where(body:not(.hms-legacy-login)) .hms-table-toolbar .hms-toolbar-search,
+:where(body:not(.hms-legacy-login)) .hms-table-toolbar .hms-search {
+    width: 100%;
+    flex: 1 1 100%;
+  }
+
+  :where(body:not(.hms-legacy-login)) .hms-toolbar-count {
+    margin-left: 0;
+  }
+}
+
+/* ---------- Tables ---------- */
+:where(body:not(.hms-legacy-login)) .p-datatable.hms-crud-table,
+:where(body:not(.hms-legacy-login)) .hms-crud-panel-body > p-table > .p-datatable {
+  background: var(--hms-color-surface);
+  border: var(--hms-card-border);
+  border-radius: var(--hms-radius-card);
+  box-shadow: var(--hms-shadow-card);
+  overflow: hidden;
+}
+
+/* Inside an explicit table card the card owns the chrome. */
+:where(body:not(.hms-legacy-login)) .hms-table-card .p-datatable.hms-crud-table,
+:where(body:not(.hms-legacy-login)) .hms-table-card .p-datatable {
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+:where(body:not(.hms-legacy-login)) .p-datatable .p-datatable-table-container,
+:where(body:not(.hms-legacy-login)) .p-datatable .p-datatable-wrapper {
+  background: var(--hms-color-surface);
+}
+
+:where(body:not(.hms-legacy-login)) .p-datatable .p-datatable-thead > tr > th {
+  padding: var(--hms-table-head-py) var(--hms-table-cell-px) !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--hms-table-head-color) !important;
+  background: var(--hms-table-head-bg) !important;
+  border-width: 0 0 1px 0 !important;
+  border-style: solid !important;
+  border-color: var(--hms-color-border-soft) !important;
+}
+
+:where(body:not(.hms-legacy-login)) .hms-crud-panel-body .p-datatable .p-datatable-thead > tr > th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+
+:where(body:not(.hms-legacy-login)) .p-datatable .p-datatable-tbody > tr > td {
+  padding: var(--hms-table-cell-py) var(--hms-table-cell-px) !important;
+  font-size: 13px !important;
+  color: #334155;
+  vertical-align: middle;
+  border-width: 0 0 1px 0 !important;
+  border-style: solid !important;
+  border-color: var(--hms-color-row-divider) !important;
+}
+
+:where(body:not(.hms-legacy-login)) .p-datatable .p-datatable-tbody > tr {
+  background: var(--hms-color-surface);
+}
+
+:where(body:not(.hms-legacy-login)) .p-datatable .p-datatable-tbody > tr:nth-child(even) > td {
+  background: var(--hms-table-stripe);
+}
+
+:where(body:not(.hms-legacy-login)) .p-datatable .p-datatable-tbody > tr:not(.hms-table-skel-tr):not(:has(> td.hms-table-empty-cell)):hover > td {
+  background: #f3f6f9;
+}
+
+/* Selected / highlighted row: #f1f5f9 + 3px navy inset on the first cell. */
+:where(body:not(.hms-legacy-login)) .p-datatable .p-datatable-tbody > tr.p-datatable-row-selected > td,
+:where(body:not(.hms-legacy-login)) .p-datatable .p-datatable-tbody > tr.p-highlight > td,
+:where(body:not(.hms-legacy-login)) .p-datatable .p-datatable-tbody > tr.hms-row-selected > td,
+:where(body:not(.hms-legacy-login)) .p-datatable .p-datatable-tbody > tr.hms-row-editing > td {
+  background: var(--hms-color-row-divider) !important;
+  color: var(--hms-color-text);
+}
+
+:where(body:not(.hms-legacy-login)) .p-datatable .p-datatable-tbody > tr.p-datatable-row-selected > td:first-child,
+:where(body:not(.hms-legacy-login)) .p-datatable .p-datatable-tbody > tr.p-highlight > td:first-child,
+:where(body:not(.hms-legacy-login)) .p-datatable .p-datatable-tbody > tr.hms-row-selected > td:first-child,
+:where(body:not(.hms-legacy-login)) .p-datatable .p-datatable-tbody > tr.hms-row-editing > td:first-child {
+  box-shadow: inset 3px 0 0 var(--hms-color-primary);
+}
+
+:where(body:not(.hms-legacy-login)) .p-datatable .p-datatable-tfoot > tr > td {
+  padding: var(--hms-table-cell-py) var(--hms-table-cell-px) !important;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--hms-color-text);
+  background: var(--hms-color-footer-bg);
+  border-top: 1px solid var(--hms-color-border-soft);
+}
+
+:where(body:not(.hms-legacy-login)) .p-datatable .p-sortable-column .p-sortable-column-icon {
+  width: 0.65rem;
+  height: 0.65rem;
+  color: var(--hms-color-text-subtle);
+}
+
+:where(body:not(.hms-legacy-login)) .p-datatable .p-sortable-column.p-datatable-column-sorted {
+  color: var(--hms-color-text) !important;
+}
+
+:where(body:not(.hms-legacy-login)) table thead th {
+  font-weight: 600;
+  color: var(--hms-table-head-color);
+}
+
+/* ---------- Paginator ---------- */
+:where(body:not(.hms-legacy-login)) .p-paginator {
+  padding: 9px 14px !important;
+  font-size: 12.5px !important;
+  color: var(--hms-color-text-muted);
+  background: var(--hms-color-surface) !important;
+  border: none !important;
+  border-top: 1px solid var(--hms-color-border-soft) !important;
+  border-radius: 0 !important;
+}
+
+:where(body:not(.hms-legacy-login)) .p-paginator .p-paginator-content {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  width: 100%;
+}
+
+:where(body:not(.hms-legacy-login)) .p-paginator .p-paginator-content:has(.p-paginator-rpp-dropdown)::before {
+  content: 'Rows per page';
+  order: -2;
+  margin-right: 6px;
+  font-size: 12.5px;
+  color: var(--hms-color-text-muted);
+}
+
+:where(body:not(.hms-legacy-login)) .p-paginator .p-paginator-rpp-dropdown {
+  order: -1;
+  margin: 0 auto 0 0 !important;
+  min-height: 28px !important;
+  height: 28px;
+  border-radius: var(--hms-radius-row-action) !important;
+  border-color: var(--hms-color-border) !important;
+}
+
+:where(body:not(.hms-legacy-login)) .p-paginator .p-paginator-rpp-dropdown .p-select-label {
+  line-height: 26px !important;
+  padding: 0 4px 0 9px !important;
+  font-size: 12.5px !important;
+  font-weight: 700;
+}
+
+:where(body:not(.hms-legacy-login)) .p-paginator .p-paginator-rpp-dropdown .p-select-dropdown {
+  width: 1.4rem;
+}
+
+:where(body:not(.hms-legacy-login)) .p-paginator .p-paginator-current {
+  height: 28px;
+  margin-right: 6px;
+  font-size: 12.5px;
+  color: var(--hms-color-text-muted);
+}
+
+:where(body:not(.hms-legacy-login)) .p-paginator .p-paginator-pages {
+  display: inline-flex;
+  gap: 4px;
+}
+
+:where(body:not(.hms-legacy-login)) .p-paginator .p-paginator-page,
+:where(body:not(.hms-legacy-login)) .p-paginator .p-paginator-next,
+:where(body:not(.hms-legacy-login)) .p-paginator .p-paginator-prev,
+:where(body:not(.hms-legacy-login)) .p-paginator .p-paginator-first,
+:where(body:not(.hms-legacy-login)) .p-paginator .p-paginator-last {
+  min-width: 28px !important;
+  width: 28px;
+  height: 28px !important;
+  margin: 0 !important;
+  border-radius: var(--hms-radius-row-action) !important;
+  border: 1px solid transparent !important;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #334155 !important;
+  background: transparent !important;
+}
+
+:where(body:not(.hms-legacy-login)) .p-paginator .p-paginator-next,
+:where(body:not(.hms-legacy-login)) .p-paginator .p-paginator-prev,
+:where(body:not(.hms-legacy-login)) .p-paginator .p-paginator-first,
+:where(body:not(.hms-legacy-login)) .p-paginator .p-paginator-last {
+  border-color: var(--hms-color-border) !important;
+  background: var(--hms-color-surface) !important;
+}
+
+:where(body:not(.hms-legacy-login)) .p-paginator .p-paginator-page:not(.p-paginator-page-selected):not(.p-disabled):hover,
+:where(body:not(.hms-legacy-login)) .p-paginator .p-paginator-next:not(.p-disabled):hover,
+:where(body:not(.hms-legacy-login)) .p-paginator .p-paginator-prev:not(.p-disabled):hover,
+:where(body:not(.hms-legacy-login)) .p-paginator .p-paginator-first:not(.p-disabled):hover,
+:where(body:not(.hms-legacy-login)) .p-paginator .p-paginator-last:not(.p-disabled):hover {
+  background: var(--hms-color-row-divider) !important;
+}
+
+:where(body:not(.hms-legacy-login)) .p-paginator .p-paginator-page.p-paginator-page-selected {
+  background: var(--hms-color-primary) !important;
+  border-color: var(--hms-color-primary) !important;
+  color: #ffffff !important;
+  font-weight: 600;
+}
+
+:where(body:not(.hms-legacy-login)) .p-paginator .p-disabled {
+  opacity: 0.45;
+}
+
+/* ---------- Cell helpers ---------- */
+:where(body:not(.hms-legacy-login)) .hms-cell-primary {
+  font-weight: 600;
+  color: var(--hms-color-text);
+}
+
+:where(body:not(.hms-legacy-login)) .hms-cell-sub {
+  display: block;
+  margin-top: 1px;
+  font-size: 11.5px;
+  font-weight: 400;
+  color: var(--hms-color-text-subtle);
+}
+
+:where(body:not(.hms-legacy-login)) .hms-cell-mono {
+  font-family: var(--hms-font-mono);
+  font-size: 12.5px;
+  color: var(--hms-color-text-secondary);
+}
+
+:where(body:not(.hms-legacy-login)) .hms-cell-num,
+:where(body:not(.hms-legacy-login)) .p-datatable th.hms-cell-num,
+:where(body:not(.hms-legacy-login)) .p-datatable td.hms-cell-num {
+  text-align: right !important;
+  font-variant-numeric: tabular-nums;
+}
+
+:where(body:not(.hms-legacy-login)) .hms-cell-num,
+:where(body:not(.hms-legacy-login)) .p-datatable td.hms-cell-num {
+  font-weight: 600;
+  color: var(--hms-color-text);
+}
+
+:where(body:not(.hms-legacy-login)) .hms-cell-muted {
+  color: var(--hms-color-text-muted);
+}
+
+:where(body:not(.hms-legacy-login)) .hms-cell-actions,
+:where(body:not(.hms-legacy-login)) .p-datatable td.hms-cell-actions,
+:where(body:not(.hms-legacy-login)) .p-datatable th.hms-cell-actions {
+  text-align: right !important;
+  white-space: nowrap;
+}
+
+:where(body:not(.hms-legacy-login)) .hms-cell-actions .p-button + .p-button {
+  margin-left: 2px;
+}
+
+/* ---------- Status pills (p-tag + .hms-pill) ---------- */
+:where(body:not(.hms-legacy-login)) .p-tag,
+:where(body:not(.hms-legacy-login)) .hms-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px !important;
+  border: none !important;
+  border-radius: var(--hms-radius-pill) !important;
+  font-size: 11.5px !important;
+  font-weight: 600 !important;
+  line-height: 1.3;
+  white-space: nowrap;
+  background: var(--hms-info-bg) !important;
+  color: var(--hms-info-text) !important;
+}
+
+:where(body:not(.hms-legacy-login)) .p-tag .p-tag-icon {
+  font-size: 0.65rem;
+}
+
+:where(body:not(.hms-legacy-login)) .p-tag .p-tag-label {
+  font-weight: 600;
+}
+
+:where(body:not(.hms-legacy-login)) .p-tag.p-tag-success,
+:where(body:not(.hms-legacy-login)) .hms-pill--ok {
+  background: var(--hms-ok-bg) !important;
+  color: var(--hms-ok-text) !important;
+}
+
+:where(body:not(.hms-legacy-login)) .p-tag.p-tag-warn,
+:where(body:not(.hms-legacy-login)) .hms-pill--warn {
+  background: var(--hms-warn-bg) !important;
+  color: var(--hms-warn-text) !important;
+}
+
+:where(body:not(.hms-legacy-login)) .p-tag.p-tag-danger,
+:where(body:not(.hms-legacy-login)) .hms-pill--bad {
+  background: var(--hms-bad-bg) !important;
+  color: var(--hms-bad-text) !important;
+}
+
+:where(body:not(.hms-legacy-login)) .p-tag.p-tag-info,
+:where(body:not(.hms-legacy-login)) .hms-pill--info {
+  background: var(--hms-info-bg) !important;
+  color: var(--hms-info-text) !important;
+}
+
+:where(body:not(.hms-legacy-login)) .p-tag.p-tag-secondary,
+:where(body:not(.hms-legacy-login)) .p-tag.p-tag-contrast,
+:where(body:not(.hms-legacy-login)) .hms-pill--muted {
+  background: var(--hms-muted-bg) !important;
+  color: var(--hms-muted-text) !important;
+}
+
+:where(body:not(.hms-legacy-login)) .p-tag.hms-pill--lab,
+:where(body:not(.hms-legacy-login)) .hms-pill--lab {
+  background: var(--hms-lab-bg) !important;
+  color: var(--hms-lab-text) !important;
+}
+
+/* ---------- Empty state (app-hms-crud-empty-state) ---------- */
+:where(body:not(.hms-legacy-login)) app-hms-crud-empty-state {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+}
+
+:where(body:not(.hms-legacy-login)) .hms-crud-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 48px 24px;
+  text-align: center;
+}
+
+:where(body:not(.hms-legacy-login)) .hms-crud-empty__icon {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  margin-bottom: 14px;
+  border: none;
+  border-radius: 16px;
+  color: var(--hms-color-primary);
+  background: var(--hms-color-row-divider);
+  flex-shrink: 0;
+}
+
+:where(body:not(.hms-legacy-login)) .hms-crud-empty__icon i {
+  font-size: 1.35rem;
+}
+
+:where(body:not(.hms-legacy-login)) .hms-crud-empty__icon--action {
+  cursor: pointer;
+  padding: 0;
+  font: inherit;
+  appearance: none;
+  transition:
+    background 0.14s ease,
+    box-shadow 0.14s ease;
+}
+
+:where(body:not(.hms-legacy-login)) .hms-crud-empty__icon--action:hover,
+:where(body:not(.hms-legacy-login)) .hms-crud-empty__icon--action:focus-visible {
+  background: var(--hms-color-border);
+  box-shadow: var(--hms-focus-ring);
+  outline: none;
+}
+
+:where(body:not(.hms-legacy-login)) .hms-crud-empty__title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--hms-color-text);
+}
+
+:where(body:not(.hms-legacy-login)) .hms-crud-empty__desc {
+  margin: 6px 0 0;
+  max-width: 420px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--hms-color-text-muted);
+}
+
+:where(body:not(.hms-legacy-login)) .hms-crud-empty__hint {
+  margin: 6px 0 0;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--hms-color-text-subtle);
+}
+
+:where(body:not(.hms-legacy-login)) .hms-crud-empty__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+:where(body:not(.hms-legacy-login)) .hms-crud-empty__actions .p-button {
+  min-height: 34px !important;
+}
+
+:where(body:not(.hms-legacy-login)) .hms-table-empty-cell--crud,
+:where(body:not(.hms-legacy-login)) app-surface-panel .hms-surface-panel-body .p-datatable-tbody > tr > td.hms-table-empty-cell--crud {
+  height: 100%;
+  padding: 0 !important;
+  text-align: center !important;
+  vertical-align: middle !important;
+}
+
+:where(body:not(.hms-legacy-login)) .p-datatable .p-datatable-tbody > tr > td.hms-table-empty-cell {
+  background: var(--hms-color-surface) !important;
+  border-bottom-color: transparent !important;
+}
+
+/* ---------- Loading skeletons (no spinners) ---------- */
+:where(body:not(.hms-legacy-login)) .hms-skeleton {
+  display: block;
+  height: 10px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, #eef2f6 0%, #e2e8f0 45%, #eef2f6 90%);
+  background-size: 220% 100%;
+  animation: hms-skeleton-shimmer 1.4s ease-in-out infinite;
+}
+
+:where(body:not(.hms-legacy-login)) .hms-skeleton--strong {
+  background: linear-gradient(90deg, #e2e8f0 0%, #d6dde7 45%, #e2e8f0 90%);
+  background-size: 220% 100%;
+}
+
+:where(body:not(.hms-legacy-login)) .hms-skeleton--pill {
+  height: 32px;
+  border-radius: var(--hms-radius-pill);
+}
+
+:where(body:not(.hms-legacy-login)) .hms-skeleton--block {
+  height: 72px;
+  border-radius: var(--hms-radius-card);
+}
+
+@keyframes hms-skeleton-shimmer {
+  0% {
+    background-position: 100% 0;
+  }
+
+  100% {
+    background-position: -100% 0;
+  }
+}
+
+:where(body:not(.hms-legacy-login)) .p-skeleton {
+  border-radius: 4px;
+  background: #eef2f6 !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :where(body:not(.hms-legacy-login)) .hms-skeleton {
+    animation: none;
+  }
+
+  :where(body:not(.hms-legacy-login)) .p-skeleton::after {
+    animation: none !important;
+  }
+}
+
+/* ---------- Dialogs (p-dialog, .hms-crud-dialog) ---------- */
+:where(body:not(.hms-legacy-login)) .p-dialog-mask.p-overlay-mask {
+  background: rgb(16 24 40 / 0.45) !important;
+}
+
+:where(body:not(.hms-legacy-login)) .p-dialog {
+  display: flex !important;
+  flex-direction: column !important;
+  max-width: calc(100vw - 48px) !important;
+  max-height: calc(100dvh - 48px) !important;
+  overflow: hidden !important;
+  border: none !important;
+  border-radius: var(--hms-radius-dialog) !important;
+  background: var(--hms-color-surface) !important;
+  box-shadow: var(--hms-shadow-dialog) !important;
+}
+
+:where(body:not(.hms-legacy-login)) .p-dialog.hms-dialog-s {
+  width: 440px !important;
+}
+
+:where(body:not(.hms-legacy-login)) .p-dialog.hms-dialog-m {
+  width: 640px !important;
+}
+
+:where(body:not(.hms-legacy-login)) .p-dialog.hms-dialog-l {
+  width: 860px !important;
+}
+
+:where(body:not(.hms-legacy-login)) .p-dialog .p-dialog-header {
+  flex-shrink: 0;
+  align-items: flex-start;
+  gap: 12px;
+  padding: var(--hms-dialog-header-pad) !important;
+  background: var(--hms-color-surface) !important;
+  border-bottom: 1px solid var(--hms-color-border-soft);
+}
+
+:where(body:not(.hms-legacy-login)) .p-dialog .p-dialog-title {
+  margin: 0;
+  font-size: 17px !important;
+  font-weight: 700 !important;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  color: var(--hms-color-text) !important;
+}
+
+:where(body:not(.hms-legacy-login)) .hms-dialog-subtitle {
+  margin: 2px 0 0;
+  font-size: 12.5px;
+  font-weight: 400;
+  line-height: 1.45;
+  color: var(--hms-color-text-muted);
+}
+
+:where(body:not(.hms-legacy-login)) .p-dialog .p-dialog-header-actions .p-button,
+:where(body:not(.hms-legacy-login)) .p-dialog .p-dialog-close-button,
+:where(body:not(.hms-legacy-login)) .p-drawer .p-drawer-close-button {
+  width: 32px !important;
+  min-width: 32px !important;
+  height: 32px !important;
+  min-height: 32px !important;
+  padding: 0 !important;
+  border: none !important;
+  border-radius: 8px !important;
+  background: var(--hms-color-row-divider) !important;
+  color: var(--hms-color-text-muted) !important;
+}
+
+:where(body:not(.hms-legacy-login)) .p-dialog .p-dialog-header-actions .p-button:hover,
+:where(body:not(.hms-legacy-login)) .p-dialog .p-dialog-close-button:hover,
+:where(body:not(.hms-legacy-login)) .p-drawer .p-drawer-close-button:hover {
+  background: var(--hms-color-border) !important;
+  color: var(--hms-color-text) !important;
+}
+
+:where(body:not(.hms-legacy-login)) .p-dialog .p-dialog-content {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  overflow-y: auto;
+  padding: var(--hms-dialog-scroll-pad) !important;
+  font-size: 13px;
+  color: var(--hms-color-text-secondary);
+  background: var(--hms-color-surface) !important;
+}
+
+/* CRUD dialogs: content is a flex column; `.hms-dialog-scroll` scrolls between pinned header + footer. */
+:where(body:not(.hms-legacy-login)) .p-dialog.hms-crud-dialog .p-dialog-content {
+  display: flex !important;
+  flex-direction: column !important;
+  overflow: hidden !important;
+  padding: 0 !important;
+}
+
+:where(body:not(.hms-legacy-login)) .hms-dialog-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
+:where(body:not(.hms-legacy-login)) .hms-dialog-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding: var(--hms-dialog-scroll-pad);
+  -webkit-overflow-scrolling: touch;
+}
+
+:where(body:not(.hms-legacy-login)) .p-dialog .p-dialog-footer,
+:where(body:not(.hms-legacy-login)) .hms-dialog-footer {
+  flex-shrink: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: var(--hms-dialog-footer-pad) !important;
+  border-top: 1px solid var(--hms-color-border-soft);
+  background: var(--hms-color-footer-bg) !important;
+  box-shadow: none;
+}
+
+:where(body:not(.hms-legacy-login)) .p-dialog .p-dialog-footer:empty {
+  display: none;
+}
+
+:where(body:not(.hms-legacy-login)) .hms-dialog-footer-note {
+  margin-right: auto;
+  font-size: 12px;
+  color: var(--hms-color-text-muted);
+}
+
+:where(body:not(.hms-legacy-login)) .hms-dialog-footer-note--danger {
+  border: none;
+  background: none;
+  padding: 0;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--hms-color-danger);
+  cursor: pointer;
+}
+
+:where(body:not(.hms-legacy-login)) .hms-dialog-tabs {
+  display: flex;
+  gap: 20px;
+  flex-shrink: 0;
+  padding: 0 22px;
+  overflow-x: auto;
+  background: var(--hms-color-surface);
+  border-bottom: 1px solid var(--hms-color-border-soft);
+  scrollbar-width: none;
+}
+
+:where(body:not(.hms-legacy-login)) .hms-dialog-tab {
+  display: inline-flex;
+  align-items: center;
+  height: 42px;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--hms-color-text-muted);
+  cursor: pointer;
+}
+
+:where(body:not(.hms-legacy-login)) .hms-dialog-tab:hover {
+  color: var(--hms-color-text);
+}
+
+:where(body:not(.hms-legacy-login)) .hms-dialog-tab--active,
+:where(body:not(.hms-legacy-login)) .hms-dialog-tab[aria-selected='true'] {
+  color: var(--hms-color-primary);
+  box-shadow: inset 0 -2px 0 var(--hms-color-primary);
+}
+
+:where(body:not(.hms-legacy-login)) .hms-callout-warn {
+  padding: 10px 12px;
+  border: 1px solid #fde68a;
+  border-radius: 8px;
+  background: var(--hms-warn-bg);
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: #92400e;
+}
+
+@media (max-width: 1023.98px) {
+  :where(body:not(.hms-legacy-login)) .p-dialog.hms-dialog-l,
+:where(body:not(.hms-legacy-login)) .p-dialog.hms-dialog-m {
+    width: calc(100vw - 48px) !important;
+  }
+}
+
+/* < 768px: dialogs become bottom sheets. */
+@media (max-width: 767.98px) {
+  :where(body:not(.hms-legacy-login)) .p-dialog-mask:has(> .p-dialog) {
+    align-items: flex-end !important;
+    justify-content: center !important;
+    padding: 0 !important;
+  }
+
+  :where(body:not(.hms-legacy-login)) .p-dialog,
+:where(body:not(.hms-legacy-login)) .p-dialog.hms-crud-dialog,
+:where(body:not(.hms-legacy-login)) .p-dialog.hms-dialog-s,
+:where(body:not(.hms-legacy-login)) .p-dialog.hms-dialog-m,
+:where(body:not(.hms-legacy-login)) .p-dialog.hms-dialog-l {
+    width: 100vw !important;
+    max-width: 100vw !important;
+    max-height: calc(100dvh - 24px) !important;
+    margin: 0 !important;
+    border-radius: var(--hms-radius-dialog) var(--hms-radius-dialog) 0 0 !important;
+  }
+
+  :where(body:not(.hms-legacy-login)) .p-dialog .p-dialog-footer,
+:where(body:not(.hms-legacy-login)) .hms-dialog-footer {
+    padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+}
+
+/* ---------- Confirm dialog (shell headless template: .hms-confirm) ---------- */
+:where(body:not(.hms-legacy-login)) .p-dialog.p-confirmdialog {
+  width: 440px !important;
+}
+
+:where(body:not(.hms-legacy-login)) .hms-confirm {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  background: var(--hms-color-surface);
+}
+
+:where(body:not(.hms-legacy-login)) .hms-confirm__body {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 22px 22px 6px;
+}
+
+:where(body:not(.hms-legacy-login)) .hms-confirm__tile {
+  display: grid;
+  place-items: center;
+  flex: 0 0 40px;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  font-size: 1rem;
+  font-weight: 800;
+  background: var(--hms-warn-bg);
+  color: var(--hms-warn-text);
+}
+
+:where(body:not(.hms-legacy-login)) .hms-confirm__tile--danger {
+  background: var(--hms-bad-bg);
+  color: var(--hms-bad-text);
+}
+
+:where(body:not(.hms-legacy-login)) .hms-confirm__title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--hms-color-text);
+}
+
+:where(body:not(.hms-legacy-login)) .hms-confirm__message {
+  margin: 4px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--hms-color-text-secondary);
+}
+
+:where(body:not(.hms-legacy-login)) .hms-confirm__message b,
+:where(body:not(.hms-legacy-login)) .hms-confirm__message strong {
+  color: var(--hms-color-text);
+}
+
+:where(body:not(.hms-legacy-login)) .hms-confirm__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 18px 22px 20px;
+}
+
+:where(body:not(.hms-legacy-login)) .hms-confirm__actions .p-button {
+  min-height: 36px !important;
+  padding: 0 16px !important;
+  font-size: 13px !important;
+}
+
+/* ---------- Toast (navy card, bottom-right) ---------- */
+:where(body:not(.hms-legacy-login)) .p-toast {
+  width: 380px !important;
+  max-width: calc(100vw - 32px);
+}
+
+:where(body:not(.hms-legacy-login)) .p-toast .p-toast-message {
+  margin: 0 0 8px !important;
+  overflow: hidden;
+  border: none !important;
+  border-radius: 10px !important;
+  background: #101828 !important;
+  box-shadow: 0 8px 24px rgb(16 24 40 / 0.3) !important;
+  color: #ffffff !important;
+  backdrop-filter: none !important;
+}
+
+:where(body:not(.hms-legacy-login)) .p-toast .p-toast-message-content {
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px !important;
+  border: none !important;
+}
+
+:where(body:not(.hms-legacy-login)) .p-toast .p-toast-message-icon {
+  box-sizing: border-box;
+  flex: 0 0 24px;
+  width: 24px !important;
+  height: 24px !important;
+  padding: 6px;
+  border-radius: 50%;
+  font-size: 11px !important;
+  color: #ffffff !important;
+  background: #64748b;
+}
+
+:where(body:not(.hms-legacy-login)) .p-toast .p-toast-message-success .p-toast-message-icon {
+  background: #059669;
+}
+
+:where(body:not(.hms-legacy-login)) .p-toast .p-toast-message-error .p-toast-message-icon {
+  background: #b91c1c;
+}
+
+:where(body:not(.hms-legacy-login)) .p-toast .p-toast-message-warn .p-toast-message-icon {
+  background: #b45309;
+}
+
+:where(body:not(.hms-legacy-login)) .p-toast .p-toast-message-info .p-toast-message-icon {
+  background: #3b4a66;
+}
+
+:where(body:not(.hms-legacy-login)) .p-toast .p-toast-message-text {
+  gap: 2px;
+  padding-top: 2px;
+}
+
+:where(body:not(.hms-legacy-login)) .p-toast .p-toast-summary {
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  color: #ffffff !important;
+}
+
+:where(body:not(.hms-legacy-login)) .p-toast .p-toast-detail {
+  margin: 0 !important;
+  font-size: 13px !important;
+  line-height: 1.45;
+  color: rgb(255 255 255 / 0.82) !important;
+}
+
+:where(body:not(.hms-legacy-login)) .p-toast .p-toast-close-button {
+  width: 24px !important;
+  height: 24px !important;
+  border-radius: 6px !important;
+  color: rgb(255 255 255 / 0.65) !important;
+  background: transparent !important;
+}
+
+:where(body:not(.hms-legacy-login)) .p-toast .p-toast-close-button:hover {
+  background: rgb(255 255 255 / 0.1) !important;
+  color: #ffffff !important;
+}
+
+/* ---------- Drawer (right, 480px) ---------- */
+:where(body:not(.hms-legacy-login)) .p-drawer-mask.p-overlay-mask {
+  background: rgb(16 24 40 / 0.25) !important;
+}
+
+:where(body:not(.hms-legacy-login)) .p-drawer {
+  border: none !important;
+  background: var(--hms-color-surface) !important;
+  box-shadow: -16px 0 40px rgb(16 24 40 / 0.18) !important;
+}
+
+:where(body:not(.hms-legacy-login)) .p-drawer.p-drawer-right {
+  width: 480px;
+  max-width: 100vw;
+}
+
+:where(body:not(.hms-legacy-login)) .p-drawer .p-drawer-header {
+  padding: 18px 22px 14px !important;
+  border-bottom: 1px solid var(--hms-color-border-soft);
+}
+
+:where(body:not(.hms-legacy-login)) .p-drawer .p-drawer-title {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--hms-color-text);
+}
+
+:where(body:not(.hms-legacy-login)) .p-drawer .p-drawer-content {
+  padding: 18px 22px !important;
+  font-size: 13px;
+}
+
+:where(body:not(.hms-legacy-login)) .p-drawer .p-drawer-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 22px !important;
+  border-top: 1px solid var(--hms-color-border-soft);
+  background: var(--hms-color-footer-bg);
+}
+
+/* ---------- Popovers + overlays ---------- */
+:where(body:not(.hms-legacy-login)) .p-popover,
+:where(body:not(.hms-legacy-login)) .p-menu.p-menu-overlay,
+:where(body:not(.hms-legacy-login)) .p-tieredmenu.p-tieredmenu-overlay,
+:where(body:not(.hms-legacy-login)) .hms-popover {
+  border: 1px solid var(--hms-color-border) !important;
+  border-radius: var(--hms-radius-card) !important;
+  background: var(--hms-color-surface) !important;
+  box-shadow: var(--hms-shadow-popover) !important;
+}
+
+:where(body:not(.hms-legacy-login)) .p-select-overlay,
+:where(body:not(.hms-legacy-login)) .p-multiselect-overlay,
+:where(body:not(.hms-legacy-login)) .p-autocomplete-overlay,
+:where(body:not(.hms-legacy-login)) .p-datepicker-panel {
+  border: 1px solid var(--hms-color-border) !important;
+  border-radius: 10px !important;
+  box-shadow: var(--hms-shadow-popover) !important;
+}
+
+:where(body:not(.hms-legacy-login)) .p-select-overlay .p-select-option,
+:where(body:not(.hms-legacy-login)) .p-multiselect-overlay .p-multiselect-option,
+:where(body:not(.hms-legacy-login)) .p-autocomplete-overlay .p-autocomplete-option {
+  font-size: 13px;
+  border-radius: 6px;
+}
+
+/* ---------- Misc PrimeNG ---------- */
+:where(body:not(.hms-legacy-login)) .p-message .p-message-text,
+:where(body:not(.hms-legacy-login)) .p-message-content {
+  font-size: 13px !important;
+}
+
+:where(body:not(.hms-legacy-login)) .p-message {
+  border-radius: 10px !important;
+}
+
+:where(body:not(.hms-legacy-login)) .p-card {
+  border: var(--hms-card-border);
+  border-radius: var(--hms-radius-card) !important;
+  box-shadow: var(--hms-shadow-card) !important;
+}
+
+:where(body:not(.hms-legacy-login)) .p-card .p-card-body {
+  padding: 14px 16px !important;
+  font-size: 13px;
+}
+
+:where(body:not(.hms-legacy-login)) .p-card .p-card-content {
+  padding: 0 !important;
+}
+
+:where(body:not(.hms-legacy-login)) .p-card .p-card-title {
+  font-size: 14px !important;
+  font-weight: 700 !important;
+  margin-bottom: 8px !important;
+}
+
+:where(body:not(.hms-legacy-login)) .p-tabs .p-tab {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+:where(body:not(.hms-legacy-login)) .p-toggleswitch.p-toggleswitch-checked .p-toggleswitch-slider {
+  background: var(--hms-color-primary) !important;
+  border-color: var(--hms-color-primary) !important;
+}
+
+/* Top-bar branch popover (app-branch-switcher appearance="pill") — no arrow, 6px below the pill. */
+:where(body:not(.hms-legacy-login)) .p-popover.hms-branch-popover {
+  margin-top: 6px !important;
+}
+
+:where(body:not(.hms-legacy-login)) .p-popover.hms-branch-popover::before,
+:where(body:not(.hms-legacy-login)) .p-popover.hms-branch-popover::after {
+  display: none !important;
+}
+
+:where(body:not(.hms-legacy-login)) .p-popover.hms-branch-popover .p-popover-content {
+  padding: 0 !important;
+}
+
+/* Confirm dialog shell: the headless template owns all padding. */
+:where(body:not(.hms-legacy-login)) .p-dialog.p-confirmdialog .p-dialog-content {
+  padding: 0 !important;
+}
+
+/* Narrow screens: header action groups wrap instead of overflowing; empty state stays in view
+   when the table scrolls horizontally. */
+@media (max-width: 959.98px) {
+  :where(body:not(.hms-legacy-login)) .hms-crud-actions > div {
+    flex-wrap: wrap;
+    flex-shrink: 1;
+    min-width: 0;
+    justify-content: flex-start;
+  }
+}
+
+@media (max-width: 767.98px) {
+  :where(body:not(.hms-legacy-login)) .hms-table-empty-cell .hms-crud-empty {
+    position: sticky;
+    left: 0;
+    width: min(100%, calc(100vw - 32px));
+    padding: 36px 16px;
+  }
+}
+
+/* Selected options in select/multiselect overlays (preset highlight stays at the legacy values). */
+:where(body:not(.hms-legacy-login)) .p-select-overlay .p-select-option.p-select-option-selected,
+:where(body:not(.hms-legacy-login)) .p-multiselect-overlay .p-multiselect-option.p-multiselect-option-selected,
+:where(body:not(.hms-legacy-login)) .p-autocomplete-overlay .p-autocomplete-option.p-autocomplete-option-selected {
+  background: #f1f5f9 !important;
+  color: #0f172a !important;
+  font-weight: 600;
+}
+
+/* =====================================================================================
+ * LEGACY LOGIN — the /login page keeps its pre–board-2 look.
+ * `App` toggles `body.hms-legacy-login` on the login route; every board-2 rule above is
+ * scoped to `body:not(.hms-legacy-login)`, and the previous tokens + global PrimeNG rules
+ * are restored below for the login scope only.
+ * ===================================================================================== */
+body.hms-legacy-login {
+  --hms-color-canvas: #f1f5f9;
+  --hms-color-primary-hover: #1a2438;
+  --hms-color-primary-soft: rgb(16 24 40 / 0.1);
+  --hms-color-warn-border: rgb(180 83 9 / 0.22);
+  --hms-table-stripe: #fafbfc;
+  --hms-table-head-color: var(--hms-color-text);
+  --hms-table-head-weight: 700;
+  --hms-font-family: var(--font-sans);
+  --hms-radius-card: 0.75rem;
+  --hms-card-border: 0 solid transparent;
+  --hms-shadow-card: 0 1px 2px rgb(15 23 42 / 0.06), 0 4px 14px rgb(16 24 40 / 0.08);
+  --hms-shell-header-bar-py: 0.65rem;
+  --hms-shell-header-item-py: 0.42rem;
+  --hms-shell-header-offset: calc(3.5rem + var(--hms-space));
+  --hms-input-py: 0.18rem;
+  --hms-input-px: 0.32rem;
+  --hms-input-font: 0.75rem;
+  --hms-input-line: 1.25;
+  --hms-control-height: 1.5rem;
+  --hms-btn-py: 0.3rem;
+  --hms-btn-px: 0.65rem;
+  --hms-btn-font: 0.8125rem;
+  --hms-dialog-header-pad: 0.55rem 0.75rem 0.45rem;
+  --hms-dialog-scroll-pad: 0.55rem 0.75rem 0.45rem;
+  --hms-dialog-footer-pad: 0.5rem 0.75rem 0.55rem;
+  --hms-table-cell-py: 0.3rem;
+  --hms-table-cell-px: 0.45rem;
+
+  font-family: var(--font-sans);
+  color: var(--hms-color-text-muted);
+}
+
+/* Solid toolbar CTA (list pages) — brand primary */
+:where(body.hms-legacy-login) button.hms-toolbar-solid.p-button:not(.p-button-outlined):not(.p-button-text):not(.p-button-link) {
+  background: var(--hms-color-primary) !important;
+  border-color: var(--hms-color-primary) !important;
+  color: #ffffff !important;
+  box-shadow: 0 1px 2px rgb(16 24 40 / 0.18);
+}
+
+:where(body.hms-legacy-login) button.hms-toolbar-solid.p-button:not(.p-button-outlined):not(.p-button-text):not(.p-button-link):enabled:hover {
+  background: var(--hms-color-primary-hover) !important;
+  border-color: var(--hms-color-primary-hover) !important;
+  color: #ffffff !important;
+}
+
+:where(body.hms-legacy-login) button.hms-toolbar-solid.p-button:not(.p-button-outlined):not(.p-button-text):not(.p-button-link):disabled,
+:where(body.hms-legacy-login) button.hms-toolbar-solid.p-button:not(.p-button-outlined):not(.p-button-text):not(.p-button-link).p-disabled {
+  background: var(--hms-color-primary) !important;
+  border-color: var(--hms-color-primary) !important;
+  color: #ffffff !important;
+  opacity: 0.62;
+}
+
+:where(body.hms-legacy-login) button.hms-toolbar-solid.p-button:not(.p-button-outlined):not(.p-button-text):not(.p-button-link):disabled .p-button-label,
+:where(body.hms-legacy-login) button.hms-toolbar-solid.p-button:not(.p-button-outlined):not(.p-button-text):not(.p-button-link):disabled .p-button-icon,
+:where(body.hms-legacy-login) button.hms-toolbar-solid.p-button:not(.p-button-outlined):not(.p-button-text):not(.p-button-link).p-disabled .p-button-label,
+:where(body.hms-legacy-login) button.hms-toolbar-solid.p-button:not(.p-button-outlined):not(.p-button-text):not(.p-button-link).p-disabled .p-button-icon {
+  color: #ffffff !important;
+}
+
+:where(body.hms-legacy-login) app-surface-panel.hms-crud-surface button.hms-toolbar-solid.p-button:not(.p-button-outlined):not(.p-button-text):not(.p-button-link) {
+  min-height: 1.9rem !important;
+  border-radius: 9999px !important;
+  padding-block: 0.15rem !important;
+  padding-inline: 0.62rem !important;
+  font-size: 0.7rem !important;
+  font-weight: 500 !important;
+  flex: 0 0 auto;
+}
+
+:where(body.hms-legacy-login) app-surface-panel.hms-crud-surface button.hms-toolbar-solid.p-button:not(.p-button-outlined):not(.p-button-text):not(.p-button-link) .p-button-label,
+:where(body.hms-legacy-login) app-surface-panel.hms-crud-surface button.hms-toolbar-solid.p-button:not(.p-button-outlined):not(.p-button-text):not(.p-button-link) .p-button-icon {
+  color: #ffffff !important;
+}
+
+/* Prime skeleton — match HMS density */
+:where(body.hms-legacy-login) .p-skeleton {
+  border-radius: 6px;
+}
+
+/* PrimeNG buttons: pill radius + compact HMS size */
+:where(body.hms-legacy-login) .p-button {
+  border-radius: 50px !important;
+  font-size: var(--hms-btn-font) !important;
+  padding: var(--hms-btn-py) var(--hms-btn-px) !important;
+  min-height: 1.85rem;
+  gap: 0.35rem;
+}
+
+:where(body.hms-legacy-login) .p-button.p-button-icon-only {
+  width: 2rem !important;
+  min-width: 2rem !important;
+  height: 2rem !important;
+  padding: 0 !important;
+}
+
+:where(body.hms-legacy-login) .p-button .p-button-icon {
+  font-size: 0.85rem !important;
+}
+
+/* HMS solid success — brand primary (list pages, dialogs, forms) */
+:where(body.hms-legacy-login) .p-button.p-button-success:not(.p-button-outlined):not(.p-button-text):not(.p-button-link) {
+  background: var(--hms-color-primary) !important;
+  border-color: var(--hms-color-primary) !important;
+  color: #ffffff !important;
+}
+
+:where(body.hms-legacy-login) .p-button.p-button-success:not(.p-button-outlined):not(.p-button-text):not(.p-button-link):not(:disabled):hover {
+  background: var(--hms-color-primary-hover) !important;
+  border-color: var(--hms-color-primary-hover) !important;
+  color: #ffffff !important;
+}
+
+:where(body.hms-legacy-login) .p-button.p-button-success:not(.p-button-outlined):not(.p-button-text):not(.p-button-link):not(:disabled):active {
+  background: var(--hms-color-primary-hover) !important;
+  border-color: var(--hms-color-primary-hover) !important;
+}
+
+/* ========= HMS CRUD / form dialogs ========= */
+:where(body.hms-legacy-login) .p-dialog.hms-crud-dialog {
+  border-radius: 0 !important;
+  overflow: hidden !important;
+  box-shadow:
+    0 4px 6px -1px rgba(15, 23, 42, 0.06),
+    0 20px 40px -12px rgba(15, 81, 50, 0.12) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  max-height: calc(100dvh - 1.25rem) !important;
+}
+
+:where(body.hms-legacy-login) .p-dialog.hms-crud-dialog .p-dialog-header {
+  flex-shrink: 0;
+  padding: var(--hms-dialog-header-pad) !important;
+  border-bottom: 1px solid var(--hms-color-border);
+  background: var(--hms-color-surface);
+}
+
+:where(body.hms-legacy-login) .p-dialog.hms-crud-dialog .p-dialog-title {
+  font-size: var(--hms-font-title) !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.02em;
+  color: var(--hms-color-text) !important;
+}
+
+:where(body.hms-legacy-login) .p-dialog.hms-crud-dialog .p-dialog-content {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+  display: flex !important;
+  flex-direction: column !important;
+  padding: 0 !important;
+  background: #fff;
+}
+
+:where(body.hms-legacy-login) .p-dialog.hms-crud-dialog .p-dialog-footer {
+  flex-shrink: 0;
+  padding: var(--hms-dialog-footer-pad) !important;
+  border-top: 1px solid rgba(15, 81, 50, 0.1);
+  background: #fff;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.4rem 0.55rem;
+}
+
+:where(body.hms-legacy-login) .hms-dialog-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
+:where(body.hms-legacy-login) .hms-dialog-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding: var(--hms-dialog-scroll-pad);
+  -webkit-overflow-scrolling: touch;
+}
+
+:where(body.hms-legacy-login) .hms-dialog-footer {
+  flex-shrink: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 0.4rem 0.55rem;
+  padding: var(--hms-dialog-footer-pad);
+  border-top: 1px solid rgba(15, 81, 50, 0.1);
+  background: #ffffff;
+  box-shadow: 0 -6px 16px rgba(15, 23, 42, 0.06);
+}
+
+:where(body.hms-legacy-login) .hms-field-label {
+  font-size: var(--hms-font-label);
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--hms-color-text-muted);
+}
+
+:where(body.hms-legacy-login) .hms-field-label--required::after {
+  content: ' *';
+  color: #b91c1c;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+/* Form controls inside HMS dialogs — matches doctor checkup form controls. */
+:where(body.hms-legacy-login) .p-dialog.hms-crud-dialog .hms-dialog-scroll .p-inputtext,
+:where(body.hms-legacy-login) .p-dialog.hms-crud-dialog .hms-dialog-scroll input.p-inputtext,
+:where(body.hms-legacy-login) .p-dialog.hms-crud-dialog .hms-dialog-scroll .hms-time-input {
+  box-sizing: border-box;
+  background: #ffffff !important;
+  border: 1px solid rgb(203 213 225 / 0.95) !important;
+  border-radius: 0.35rem !important;
+  padding: var(--hms-input-py) var(--hms-input-px) !important;
+  font-size: var(--hms-input-font) !important;
+  line-height: var(--hms-input-line) !important;
+  min-height: var(--hms-control-height) !important;
+  max-height: 2.25rem !important;
+  font-weight: 400;
+  color: var(--hms-color-text) !important;
+  box-shadow: none !important;
+}
+
+:where(body.hms-legacy-login) .p-dialog.hms-crud-dialog .hms-dialog-scroll .p-inputtext:enabled:hover,
+:where(body.hms-legacy-login) .p-dialog.hms-crud-dialog .hms-dialog-scroll input.p-inputtext:enabled:hover,
+:where(body.hms-legacy-login) .p-dialog.hms-crud-dialog .hms-dialog-scroll .hms-time-input:enabled:hover,
+:where(body.hms-legacy-login) .p-dialog.hms-crud-dialog .hms-dialog-scroll textarea.p-inputtextarea:enabled:hover,
+:where(body.hms-legacy-login) .p-dialog.hms-crud-dialog .hms-dialog-scroll .p-inputnumber .p-inputnumber-input:enabled:hover,
+:where(body.hms-legacy-login) .p-dialog.hms-crud-dialog .hms-dialog-scroll .patient-dob-datepicker.p-datepicker:hover {
+  border-color: var(--hms-color-primary-hover) !important;
+}
+
+:where(body.hms-legacy-login) .p-dialog.hms-crud-dialog .hms-dialog-scroll .p-inputtext:enabled:focus,
+:where(body.hms-legacy-login) .p-dialog.hms-crud-dialog .hms-dialog-scroll input.p-inputtext:enabled:focus,
+:where(body.hms-legacy-login) .p-dialog.hms-crud-dialog .hms-dialog-scroll .hms-time-input:enabled:focus,
+:where(body.hms-legacy-login) .p-dialog.hms-crud-dialog .hms-dialog-scroll textarea.p-inputtextarea:enabled:focus,
+:where(body.hms-legacy-login) .p-dialog.hms-crud-dialog .hms-dialog-scroll .p-inputnumber .p-inputnumber-input:enabled:focus,
+:where(body.hms-legacy-login) .p-dialog.hms-crud-dialog .hms-dialog-scroll .patient-dob-datepicker.p-datepicker:focus-within {
+  border-color: var(--hms-color-primary-hover) !important;
+  box-shadow: none !important;
+  outline: none !important;
+}
+
+:where(body.hms-legacy-login) .p-dialog.hms-crud-dialog .hms-dialog-scroll textarea.p-inputtextarea {
+  box-sizing: border-box;
+  background: #ffffff !important;
+  border: 1px solid rgb(203 213 225 / 0.95) !important;
+  border-radius: 0.35rem !important;
+  padding: var(--hms-input-py) var(--hms-input-px) !important;
+  font-size: var(--hms-input-font) !important;
+  line-height: var(--hms-input-line) !important;
+  min-height: 2.25rem !important;
+  font-weight: 400;
+  color: var(--hms-color-text) !important;
+  box-shadow: none !important;
+}
+
+:where(body.hms-legacy-login) .p-dialog.hms-crud-dialog .hms-dialog-scroll .p-password .p-inputtext {
+  border-radius: 0.35rem !important;
+}
+
+:where(body.hms-legacy-login) .p-dialog.hms-crud-dialog .hms-dialog-scroll .p-select.p-select {
+  background: #ffffff !important;
+  border: 1px solid rgb(203 213 225 / 0.95) !important;
+  border-radius: 0.35rem !important;
+  min-height: var(--hms-control-height) !important;
+  box-shadow: none !important;
+}
+
+:where(body.hms-legacy-login) .p-dialog.hms-crud-dialog .hms-dialog-scroll .p-select.p-select:not(.p-disabled):hover,
+:where(body.hms-legacy-login) .p-dialog.hms-crud-dialog .hms-dialog-scroll .p-select.p-select.p-focus,
+:where(body.hms-legacy-login) .p-dialog.hms-crud-dialog .hms-dialog-scroll .p-select.p-select:focus-within,
+:where(body.hms-legacy-login) .p-dialog.hms-crud-dialog .hms-dialog-scroll .p-multiselect:not(.p-disabled):hover,
+:where(body.hms-legacy-login) .p-dialog.hms-crud-dialog .hms-dialog-scroll .p-multiselect.p-focus,
+:where(body.hms-legacy-login) .p-dialog.hms-crud-dialog .hms-dialog-scroll .p-multiselect:focus-within {
+  border-color: var(--hms-color-primary-hover) !important;
+  box-shadow: none !important;
+}
+
+:where(body.hms-legacy-login) .p-dialog.hms-crud-dialog .hms-dialog-scroll .p-select .p-select-label {
+  line-height: var(--hms-input-line) !important;
+  padding: var(--hms-input-py) var(--hms-input-px) !important;
+  font-size: var(--hms-input-font) !important;
+  color: var(--hms-color-text) !important;
+}
+
+:where(body.hms-legacy-login) .p-dialog.hms-crud-dialog .hms-dialog-scroll .p-select .p-select-dropdown {
+  width: 1.5rem;
+}
+
+:where(body.hms-legacy-login) .p-dialog.hms-crud-dialog .hms-dialog-scroll .p-select .p-select-dropdown-icon {
+  font-size: 0.65rem;
+}
+
+:where(body.hms-legacy-login) .p-dialog.hms-crud-dialog .hms-dialog-scroll .p-inputnumber .p-inputnumber-input {
+  background: #ffffff !important;
+  border: 1px solid rgb(203 213 225 / 0.95) !important;
+  border-radius: 0.35rem !important;
+  padding: var(--hms-input-py) var(--hms-input-px) !important;
+  font-size: var(--hms-input-font) !important;
+  line-height: var(--hms-input-line) !important;
+  min-height: var(--hms-control-height) !important;
+  max-height: 2.25rem !important;
+  font-weight: 400;
+  color: var(--hms-color-text) !important;
+  box-shadow: none !important;
+}
+
+:where(body.hms-legacy-login) .p-dialog.hms-crud-dialog .hms-dialog-scroll .p-multiselect {
+  border-radius: 0.35rem !important;
+  border: 1px solid rgb(203 213 225 / 0.95) !important;
+  background: #fff !important;
+  min-height: var(--hms-control-height) !important;
+}
+
+
+/* ========= HMS global PrimeNG (pages + non-CRUD dialogs) — same density as tokens ========= */
+:where(body.hms-legacy-login) .p-button:focus-visible,
+:where(body.hms-legacy-login) .p-inputtext:focus-visible,
+:where(body.hms-legacy-login) .p-select:focus-visible,
+:where(body.hms-legacy-login) .p-checkbox-box:focus-visible,
+:where(body.hms-legacy-login) .p-radiobutton-box:focus-visible {
+  outline: 2px solid var(--hms-color-primary-border) !important;
+  outline-offset: 2px;
+}
+
+:where(body.hms-legacy-login) .p-inputtext.p-component,
+:where(body.hms-legacy-login) input.p-inputtext.p-component {
+  font-size: var(--hms-input-font) !important;
+  padding: var(--hms-input-py) var(--hms-input-px) !important;
+  line-height: var(--hms-input-line) !important;
+  min-height: var(--hms-control-height) !important;
+}
+
+:where(body.hms-legacy-login) textarea.p-textarea,
+:where(body.hms-legacy-login) .p-textarea.p-component textarea {
+  font-size: var(--hms-input-font) !important;
+  padding: var(--hms-input-py) var(--hms-input-px) !important;
+  line-height: var(--hms-input-line) !important;
+  min-height: 2rem !important;
+}
+
+:where(body.hms-legacy-login) .p-select.p-component {
+  min-height: var(--hms-control-height) !important;
+}
+
+:where(body.hms-legacy-login) .p-select.p-component .p-select-label {
+  font-size: var(--hms-input-font) !important;
+  padding: var(--hms-input-py) var(--hms-input-px) !important;
+  line-height: var(--hms-input-line) !important;
+}
+
+:where(body.hms-legacy-login) .p-inputnumber .p-inputnumber-input {
+  font-size: var(--hms-input-font) !important;
+  padding: var(--hms-input-py) var(--hms-input-px) !important;
+  line-height: var(--hms-input-line) !important;
+  min-height: var(--hms-control-height) !important;
+}
+
+:where(body.hms-legacy-login) .p-autocomplete .p-autocomplete-input,
+:where(body.hms-legacy-login) .p-autocomplete .p-autocomplete-input-multiple {
+  font-size: var(--hms-input-font) !important;
+  padding: var(--hms-input-py) var(--hms-input-px) !important;
+  line-height: var(--hms-input-line) !important;
+  min-height: var(--hms-control-height) !important;
+}
+
+/* Datepicker trigger (often appendTo body — not inside .p-dialog) */
+:where(body.hms-legacy-login) .p-datepicker.p-component,
+:where(body.hms-legacy-login) .p-datepicker.p-component .p-datepicker-input-icon-container {
+  min-height: var(--hms-control-height) !important;
+}
+
+:where(body.hms-legacy-login) .p-datepicker .p-datepicker-input.p-inputtext,
+:where(body.hms-legacy-login) .p-datepicker.p-component .p-datepicker-input.p-inputtext {
+  font-size: var(--hms-input-font) !important;
+  padding: var(--hms-input-py) var(--hms-input-px) !important;
+  line-height: var(--hms-input-line) !important;
+  min-height: var(--hms-control-height) !important;
+}
+
+/* Any Prime dialog: shrink inputs even when not using .hms-dialog-scroll */
+:where(body.hms-legacy-login) .p-dialog .p-inputtext.p-component,
+:where(body.hms-legacy-login) .p-dialog input.p-inputtext.p-component:not([type='checkbox']):not([type='radio']),
+:where(body.hms-legacy-login) .p-dialog .p-inputnumber .p-inputnumber-input {
+  font-size: var(--hms-input-font) !important;
+  padding: var(--hms-input-py) var(--hms-input-px) !important;
+  line-height: var(--hms-input-line) !important;
+  min-height: var(--hms-control-height) !important;
+}
+
+:where(body.hms-legacy-login) .p-dialog textarea.p-textarea,
+:where(body.hms-legacy-login) .p-dialog .p-textarea.p-component textarea {
+  font-size: var(--hms-input-font) !important;
+  padding: var(--hms-input-py) var(--hms-input-px) !important;
+  line-height: var(--hms-input-line) !important;
+  min-height: 2rem !important;
+}
+
+:where(body.hms-legacy-login) .p-dialog .p-select.p-component {
+  min-height: var(--hms-control-height) !important;
+}
+
+:where(body.hms-legacy-login) .p-dialog .p-datepicker .p-datepicker-input.p-inputtext {
+  min-height: var(--hms-control-height) !important;
+}
+
+:where(body.hms-legacy-login) .p-datatable .p-datatable-thead > tr > th,
+:where(body.hms-legacy-login) .p-datatable .p-datatable-tbody > tr > td {
+  padding: var(--hms-table-cell-py) var(--hms-table-cell-px) !important;
+  font-size: var(--hms-font-ui-sm) !important;
+}
+
+:where(body.hms-legacy-login) app-surface-panel .hms-surface-panel-body .p-datatable-tbody > tr > td.hms-table-empty-cell--crud {
+  height: 100% !important;
+  padding: var(--hms-card-gap) !important;
+  text-align: center !important;
+  vertical-align: middle !important;
+}
+
+:where(body.hms-legacy-login) .p-datatable .p-datatable-thead > tr > th {
+  font-size: var(--hms-font-label) !important;
+  letter-spacing: 0.04em;
+  font-weight: var(--hms-table-head-weight) !important;
+  color: var(--hms-table-head-color) !important;
+}
+
+:where(body.hms-legacy-login) table thead th {
+  font-weight: var(--hms-table-head-weight);
+  color: var(--hms-table-head-color);
+}
+
+:where(body.hms-legacy-login) .p-paginator {
+  padding: 0.35rem 0.5rem !important;
+  font-size: var(--hms-font-ui-sm) !important;
+  gap: 0.25rem;
+}
+
+:where(body.hms-legacy-login) .p-paginator .p-paginator-page,
+:where(body.hms-legacy-login) .p-paginator .p-paginator-next,
+:where(body.hms-legacy-login) .p-paginator .p-paginator-prev,
+:where(body.hms-legacy-login) .p-paginator .p-paginator-first,
+:where(body.hms-legacy-login) .p-paginator .p-paginator-last {
+  min-width: 1.85rem !important;
+  height: 1.85rem !important;
+}
+
+:where(body.hms-legacy-login) .p-message .p-message-text,
+:where(body.hms-legacy-login) .p-message-content {
+  font-size: var(--hms-font-ui-sm) !important;
+}
+
+:where(body.hms-legacy-login) .p-card .p-card-body,
+:where(body.hms-legacy-login) .p-card .p-card-content {
+  padding: var(--hms-card-padding) !important;
+  font-size: var(--hms-font-ui);
+}
+
+:where(body.hms-legacy-login) .p-card .p-card-title {
+  font-size: var(--hms-font-title) !important;
+  margin-bottom: 0.35rem !important;
+}
+
+:where(body.hms-legacy-login) .p-dialog:not(.hms-crud-dialog) .p-dialog-header {
+  padding: var(--hms-dialog-header-pad) !important;
+}
+
+:where(body.hms-legacy-login) .p-dialog:not(.hms-crud-dialog) .p-dialog-title {
+  font-size: var(--hms-font-title) !important;
+}
+
+:where(body.hms-legacy-login) .p-dialog:not(.hms-crud-dialog) .p-dialog-content {
+  padding: var(--hms-dialog-scroll-pad) !important;
+  font-size: var(--hms-font-ui);
+}
+
+:where(body.hms-legacy-login) .p-dialog:not(.hms-crud-dialog) .p-dialog-footer {
+  padding: var(--hms-dialog-footer-pad) !important;
+  gap: 0.4rem 0.55rem;
+}
+
+:where(body.hms-legacy-login) .p-confirmdialog .p-dialog-content {
+  font-size: var(--hms-font-ui) !important;
+}
+
+:where(body.hms-legacy-login) .p-tag {
+  font-size: 0.58rem !important;
+  padding: 0.1rem 0.35rem !important;
+  border-radius: 999px !important;
+}
+
+:where(body.hms-legacy-login) .p-tag.p-tag-success {
+  background: var(--hms-color-success-soft) !important;
+  color: var(--hms-color-success-hover) !important;
+  border: 1px solid var(--hms-color-success-border) !important;
+}
+
+:where(body.hms-legacy-login) .p-tag.p-tag-warn {
+  background: var(--hms-color-warn-light) !important;
+  color: var(--hms-color-warn) !important;
+  border: 1px solid var(--hms-color-warn-border) !important;
+}
+
+:where(body.hms-legacy-login) .p-tag.p-tag-danger {
+  background: var(--hms-color-danger-light) !important;
+  color: var(--hms-color-danger) !important;
+  border: 1px solid var(--hms-color-danger-border) !important;
+}
+
+:where(body.hms-legacy-login) .p-tag.p-tag-info {
+  background: var(--hms-color-primary-light) !important;
+  color: var(--hms-color-primary-hover) !important;
+  border: 1px solid var(--hms-color-primary-border) !important;
+}
+
+:where(body.hms-legacy-login) .p-tag.p-tag-secondary {
+  background: var(--hms-color-canvas) !important;
+  color: var(--hms-color-text-muted) !important;
+  border: 1px solid var(--hms-color-border) !important;
+}
+
+:where(body.hms-legacy-login) .p-toast .p-toast-message-text,
+:where(body.hms-legacy-login) .p-toast .p-toast-detail,
+:where(body.hms-legacy-login) .p-toast .p-toast-summary {
+  font-size: var(--hms-font-ui-sm) !important;
 }

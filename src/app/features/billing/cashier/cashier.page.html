@@ -1,12 +1,12 @@
 <app-surface-panel
-  class="hms-crud-surface bill-cashier-surface"
+  class="hms-crud-surface"
   title="Cashier"
-  subtitle="Head account closes once per day. Sub cashiers remit into the head when they close."
+  subtitle="Open your drawer, collect cash on invoices, close at end of day"
 >
   <div surfacePanelActions class="hms-crud-actions">
     <input
       type="date"
-      class="bill-date-input"
+      class="hms-toolbar-date-input"
       [(ngModel)]="businessDate"
       (change)="reload()"
       aria-label="Business date"
@@ -15,227 +15,502 @@
       pButton
       type="button"
       icon="pi pi-refresh"
-      severity="secondary"
-      [outlined]="true"
       class="hms-toolbar-chip hms-toolbar-chip--icon"
-      (click)="reload()"
+      (click)="reload(); loadInvoices()"
       [loading]="loading"
       aria-label="Refresh"
     ></button>
+
+    @if (mySub) {
+      <span class="cashier-drawer-pill" role="status">
+        <span class="cashier-drawer-pill__dot" aria-hidden="true"></span>
+        Drawer: Open since {{ mySub.openedAt | hmsDate: 'time' }}
+      </span>
+      <button
+        pButton
+        type="button"
+        label="Close drawer"
+        icon="pi pi-lock"
+        class="hms-btn-warn"
+        (click)="showCloseSubDialog()"
+      ></button>
+    } @else if (head) {
+      <button
+        pButton
+        type="button"
+        label="Open drawer"
+        icon="pi pi-wallet"
+        class="hms-toolbar-solid"
+        (click)="showOpenSubDialog()"
+      ></button>
+    } @else {
+      <button
+        pButton
+        type="button"
+        label="Open branch day"
+        icon="pi pi-play"
+        class="hms-toolbar-solid"
+        (click)="showOpenHeadDialog()"
+      ></button>
+    }
+
+    @if (head) {
+      <button
+        pButton
+        type="button"
+        label="End branch day"
+        icon="pi pi-power-off"
+        class="hms-toolbar-chip"
+        [disabled]="head.openChildCount > 0"
+        [title]="head.openChildCount > 0 ? head.openChildCount + ' drawer(s) still open' : 'Close the branch day'"
+        (click)="showCloseHeadDialog()"
+      ></button>
+    }
   </div>
 
   <div class="hms-crud-body-spacer" aria-hidden="true"></div>
 
-  <div class="hms-crud-panel-body bill-cashier-shell bill-cashier-root">
-    <div class="bill-stack" aria-label="Cash sessions">
-      <section class="bill-card">
-        <div class="bill-card__accent" aria-hidden="true"></div>
-        <div class="bill-card__head">
-          <span class="bill-card__icon" aria-hidden="true"><i class="pi pi-building"></i></span>
-          <div>
-            <p class="bill-card__eyebrow">Branch day</p>
-            <h2 class="bill-card__title">Head Account</h2>
-          </div>
+  <div class="hms-crud-panel-body cashier-body">
+    <app-hms-stat-cards [stats]="stats" [loading]="loading && !sessions.length" />
+
+    <div class="hms-list-with-panel">
+      <div class="hms-table-card">
+        <div class="hms-table-toolbar">
+          <span class="hms-search">
+            <i class="pi pi-search" aria-hidden="true"></i>
+            <input
+              pInputText
+              type="search"
+              class="hms-toolbar-search"
+              placeholder="Invoice no or patient…"
+              aria-label="Search open invoices"
+              [(ngModel)]="invoiceSearch"
+              (ngModelChange)="onInvoiceSearch()"
+              (keyup.enter)="loadInvoices()"
+            />
+          </span>
+          <app-hms-filter-chips
+            [chips]="invoiceChips"
+            [value]="invoiceFilter"
+            (valueChange)="setInvoiceFilter($event)"
+            ariaLabel="Open invoice status"
+          />
+          <span class="hms-toolbar-count">{{ invoiceCountText }}</span>
         </div>
-        @if (head) {
-          <p class="bill-card__session">
-            <code>{{ head.sessionNo }}</code>
-            · {{ head.cashierUserName }}
-          </p>
-          <div class="bill-mini-grid">
-            <div class="bill-mini">
-              <span class="bill-mini__label">Float</span>
-              <span class="bill-mini__value">{{ head.openingFloat | currency: 'PKR':'symbol-narrow':'1.2-2' }}</span>
-            </div>
-            <div class="bill-mini">
-              <span class="bill-mini__label">Open Subs</span>
-              <span class="bill-mini__value">{{ head.openChildCount }}</span>
-            </div>
-            <div class="bill-mini">
-              <span class="bill-mini__label">Status</span>
-              <span class="bill-mini__value"><p-tag value="Open" severity="success" /></span>
-            </div>
-          </div>
-        } @else {
-          <p class="bill-card__hint">No open head session for this date.</p>
-          <div class="bill-card__actions">
-            <div class="bill-field">
-              <label class="hms-field-label" for="head-float">Opening Float</label>
-              <p-inputNumber
-                inputId="head-float"
-                [(ngModel)]="openingFloat"
-                mode="decimal"
-                [minFractionDigits]="2"
-                styleClass="w-full"
-                inputStyleClass="w-full"
-              />
-            </div>
-            <button
-              pButton
-              type="button"
-              label="Open Head"
-              class="hms-toolbar-solid"
-              [loading]="saving"
-              (click)="openHead()"
-            ></button>
-          </div>
-        }
-      </section>
-
-      <section class="bill-card">
-        <div class="bill-card__accent" aria-hidden="true"></div>
-        <div class="bill-card__head">
-          <span class="bill-card__icon" aria-hidden="true"><i class="pi pi-user"></i></span>
-          <div>
-            <p class="bill-card__eyebrow">My till</p>
-            <h2 class="bill-card__title">Sub Session</h2>
-          </div>
-        </div>
-        @if (mySub) {
-          <p class="bill-card__session">
-            <code>{{ mySub.sessionNo }}</code>
-            under {{ mySub.parentSessionNo || '—' }}
-          </p>
-          <div class="bill-mini-grid">
-            <div class="bill-mini">
-              <span class="bill-mini__label">Float</span>
-              <span class="bill-mini__value">{{ mySub.openingFloat | currency: 'PKR':'symbol-narrow':'1.2-2' }}</span>
-            </div>
-            <div class="bill-mini">
-              <span class="bill-mini__label">Cash Collected</span>
-              <span class="bill-mini__value">{{ mySub.cashCollected | currency: 'PKR':'symbol-narrow':'1.2-2' }}</span>
-            </div>
-          </div>
-          <div class="bill-card__actions">
-            <div class="bill-field">
-              <label class="hms-field-label" for="sub-declared">Declared Cash</label>
-              <p-inputNumber
-                inputId="sub-declared"
-                [(ngModel)]="subDeclaredCash"
-                mode="decimal"
-                [minFractionDigits]="2"
-                styleClass="w-full"
-                inputStyleClass="w-full"
-              />
-            </div>
-            <button
-              pButton
-              type="button"
-              label="Close & Remit"
-              class="hms-toolbar-solid"
-              [loading]="saving"
-              (click)="closeSub()"
-            ></button>
-          </div>
-        } @else {
-          <p class="bill-card__hint">You do not have an open sub session.</p>
-          <div class="bill-card__actions">
-            <div class="bill-field">
-              <label class="hms-field-label" for="sub-float">Opening Float</label>
-              <p-inputNumber
-                inputId="sub-float"
-                [(ngModel)]="openingFloat"
-                mode="decimal"
-                [minFractionDigits]="2"
-                styleClass="w-full"
-                inputStyleClass="w-full"
-              />
-            </div>
-            <button
-              pButton
-              type="button"
-              label="Open Sub"
-              class="hms-toolbar-solid"
-              [loading]="saving"
-              [disabled]="!head"
-              (click)="openSub()"
-            ></button>
-          </div>
-        }
-      </section>
-
-      @if (head) {
-        <section class="bill-card">
-          <div class="bill-card__accent bill-card__accent--danger" aria-hidden="true"></div>
-          <div class="bill-card__head">
-            <span class="bill-card__icon bill-card__icon--danger" aria-hidden="true"
-              ><i class="pi pi-lock"></i
-            ></span>
-            <div>
-              <p class="bill-card__eyebrow">Day close</p>
-              <h2 class="bill-card__title">Close Head</h2>
-            </div>
-          </div>
-          <p class="bill-card__hint">Close only after all sub cashiers have remitted.</p>
-          <div class="bill-card__actions">
-            <div class="bill-field">
-              <label class="hms-field-label" for="head-declared">Declared Cash</label>
-              <p-inputNumber
-                inputId="head-declared"
-                [(ngModel)]="headDeclaredCash"
-                mode="decimal"
-                [minFractionDigits]="2"
-                styleClass="w-full"
-                inputStyleClass="w-full"
-              />
-            </div>
-            <button
-              pButton
-              type="button"
-              label="Close Head"
-              severity="danger"
-              [outlined]="true"
-              [loading]="saving"
-              (click)="closeHead()"
-            ></button>
-          </div>
-        </section>
-      }
-    </div>
-
-    <section class="bill-panel" aria-label="Sessions today">
-      <div class="bill-panel__head">
-        <span class="bill-panel__icon" aria-hidden="true"><i class="pi pi-list"></i></span>
-        <h2 class="bill-panel__title">Sessions Today</h2>
-      </div>
-      <div class="bill-panel__body">
-        <p-table [value]="sessions" styleClass="p-datatable-sm hms-crud-table" [showLoader]="false">
+        <p-table
+          [value]="invoices"
+          [loading]="invoicesLoading"
+          [showLoader]="false"
+          [paginator]="invoices.length > 10"
+          [rows]="10"
+          styleClass="p-datatable-sm hms-crud-table"
+        >
           <ng-template pTemplate="header">
             <tr>
-              <th>Session</th>
-              <th>Type</th>
-              <th>Cashier</th>
-              <th>Status</th>
-              <th class="text-right">Cash</th>
-              <th class="text-right">Variance</th>
+              <th style="width: 130px">Invoice</th>
+              <th>Patient</th>
+              <th class="hms-cell-num" style="width: 110px">Total</th>
+              <th class="hms-cell-num" style="width: 110px">Paid</th>
+              <th class="hms-cell-num" style="width: 110px">Balance</th>
+              <th class="hms-cell-actions" style="width: 100px"><span class="sr-only">Actions</span></th>
             </tr>
           </ng-template>
-          <ng-template pTemplate="body" let-s>
-            <tr>
-              <td class="font-mono text-sm">{{ s.sessionNo }}</td>
-              <td>{{ s.sessionType }}</td>
-              <td>{{ s.cashierUserName }}</td>
+          <ng-template pTemplate="body" let-inv>
+            <tr [class.hms-row-selected]="selected?.id === inv.id">
+              <td class="hms-cell-mono">{{ inv.invoiceNo }}</td>
               <td>
-                <p-tag [value]="s.status" [severity]="s.status === 'Open' ? 'success' : 'secondary'" />
+                <span class="hms-cell-primary">{{ inv.patientName }}</span>
+                <span class="hms-cell-sub">
+                  {{ inv.invoiceDate | hmsDate: 'datetime' }}
+                  @if (inv.patientVisitId) {
+                    · Visit #{{ inv.patientVisitId }}
+                  }
+                </span>
               </td>
-              <td class="text-right">{{ s.cashCollected | currency: 'PKR':'symbol-narrow':'1.2-2' }}</td>
-              <td class="text-right">
-                {{ s.status === 'Closed' ? (s.variance | currency: 'PKR':'symbol-narrow':'1.2-2') : '—' }}
+              <td class="hms-cell-num">{{ inv.total | hmsMoney }}</td>
+              <td class="hms-cell-num">{{ inv.paidAmount | hmsMoney }}</td>
+              <td class="hms-cell-num">{{ inv.balanceAmount | hmsMoney }}</td>
+              <td class="hms-cell-actions">
+                <button pButton type="button" label="Collect" class="hms-btn-row" (click)="select(inv)"></button>
               </td>
             </tr>
+          </ng-template>
+          <ng-template pTemplate="loadingbody">
+            <app-hms-table-loading-body [cols]="6" />
           </ng-template>
           <ng-template pTemplate="emptymessage">
             <tr>
-              <td colspan="6">
-                <div class="bill-empty">
-                  <span class="bill-empty__icon" aria-hidden="true"><i class="pi pi-wallet"></i></span>
-                  <p>No sessions for this date</p>
-                </div>
+              <td colspan="6" class="hms-table-empty-cell hms-table-empty-cell--crud">
+                @if (invoiceSearch.trim()) {
+                  <app-hms-crud-empty-state
+                    icon="pi pi-search"
+                    [title]="'No open invoices match “' + invoiceSearch.trim() + '”'"
+                    secondaryLabel="Clear search"
+                    (secondaryAction)="invoiceSearch = ''; loadInvoices()"
+                  />
+                } @else {
+                  <app-hms-crud-empty-state
+                    icon="pi pi-check-circle"
+                    title="All caught up"
+                    [description]="invoiceFilter === 'Issued' ? 'No unpaid invoices for this branch.' : 'No partially paid invoices for this branch.'"
+                  />
+                }
               </td>
             </tr>
           </ng-template>
         </p-table>
       </div>
-    </section>
+
+      <aside class="hms-panel-card cashier-panel" aria-label="Collect payment">
+        @if (selected; as inv) {
+          <h2 class="hms-panel-card__title">Collect — {{ inv.invoiceNo }}</h2>
+          <p class="hms-panel-card__note">
+            {{ inv.patientName }} · Balance {{ inv.balanceAmount | hmsMoney }}
+          </p>
+          @if (!mySub && payMethod === 'Cash') {
+            <div class="hms-callout-warn cashier-panel__callout">
+              Open your drawer before recording a cash payment.
+            </div>
+          }
+          <div class="cashier-panel__fields">
+            <div class="hms-field">
+              <label class="hms-field-label hms-field-label--required" for="col-amt">Amount</label>
+              <p-inputNumber
+                inputId="col-amt"
+                [(ngModel)]="payAmount"
+                mode="decimal"
+                [minFractionDigits]="2"
+                [min]="0"
+                styleClass="w-full"
+                inputStyleClass="w-full hms-input-money"
+              />
+            </div>
+            <div class="hms-field">
+              <label class="hms-field-label" for="col-method">Method</label>
+              <p-select
+                inputId="col-method"
+                [options]="payMethods"
+                [(ngModel)]="payMethod"
+                optionLabel="label"
+                optionValue="value"
+                styleClass="w-full"
+                appendTo="body"
+              />
+            </div>
+            @if (payMethod === 'Cash') {
+              <div class="hms-field">
+                <label class="hms-field-label" for="col-tendered">Tendered</label>
+                <p-inputNumber
+                  inputId="col-tendered"
+                  [(ngModel)]="payTendered"
+                  mode="decimal"
+                  [minFractionDigits]="2"
+                  [min]="0"
+                  styleClass="w-full"
+                  inputStyleClass="w-full hms-input-money"
+                />
+              </div>
+            } @else {
+              <div class="hms-field">
+                <label class="hms-field-label" for="col-ref">Reference</label>
+                <input pInputText id="col-ref" class="w-full" [(ngModel)]="payRef" />
+              </div>
+            }
+          </div>
+          @if (payMethod === 'Cash') {
+            <div class="hms-kv-row">
+              <span>Change</span><span class="cashier-ok">{{ payChange | hmsMoney }}</span>
+            </div>
+          }
+          <label class="cashier-check">
+            <input type="checkbox" [(ngModel)]="payPrint" />
+            Print 80mm receipt
+          </label>
+          <button
+            pButton
+            type="button"
+            label="Record payment"
+            icon="pi pi-check"
+            class="hms-btn-primary hms-aside-cta w-full"
+            [loading]="paying"
+            (click)="recordPayment()"
+          ></button>
+          <button pButton type="button" label="Cancel" class="hms-btn-secondary w-full cashier-panel__secondary" (click)="selected = null"></button>
+        } @else {
+          <h2 class="hms-panel-card__title">Collect payment</h2>
+          <p class="hms-panel-card__note">{{ guideText }}</p>
+          <div class="hms-kv-row">
+            <span>Branch day</span>
+            <span>
+              @if (head) {
+                <p-tag value="Open" severity="success" />
+              } @else {
+                <p-tag value="Not started" severity="warn" />
+              }
+            </span>
+          </div>
+          <div class="hms-kv-row">
+            <span>My drawer</span>
+            <span>
+              @if (mySub) {
+                <p-tag [value]="'Open · ' + mySub.sessionNo" severity="success" />
+              } @else {
+                <p-tag value="Closed" severity="secondary" />
+              }
+            </span>
+          </div>
+          <div class="hms-kv-row"><span>Open drawers</span><span>{{ openSubCount }}</span></div>
+          @if (!head) {
+            <button pButton type="button" label="Open branch day" icon="pi pi-play" class="hms-btn-primary hms-aside-cta w-full" (click)="showOpenHeadDialog()"></button>
+          } @else if (!mySub) {
+            <button pButton type="button" label="Open drawer" icon="pi pi-wallet" class="hms-btn-primary hms-aside-cta w-full" (click)="showOpenSubDialog()"></button>
+          } @else {
+            <p class="cashier-panel__hint">Choose <b>Collect</b> on an invoice to take a payment.</p>
+          }
+          <a pButton routerLink="/app/billing/invoices" label="All invoices" icon="pi pi-file" class="hms-btn-secondary w-full cashier-panel__secondary"></a>
+        }
+      </aside>
+    </div>
+
+    <div class="hms-table-card cashier-sessions">
+      <div class="hms-table-toolbar">
+        <span class="cashier-sessions__title">Cash sessions</span>
+        <span class="hms-toolbar-count">{{ sessions.length }} on {{ businessDate | hmsDate }}</span>
+      </div>
+      <p-table
+        [value]="sessions"
+        [loading]="loading"
+        [showLoader]="false"
+        styleClass="p-datatable-sm hms-crud-table"
+        [tableStyle]="{ 'min-width': '100%' }"
+      >
+        <ng-template pTemplate="header">
+          <tr>
+            <th style="width: 140px">Session</th>
+            <th>Cashier</th>
+            <th>Type</th>
+            <th style="width: 110px">Opened</th>
+            <th class="hms-cell-num">Float</th>
+            <th class="hms-cell-num">Cash collected</th>
+            <th class="hms-cell-num">Variance</th>
+            <th style="width: 100px">Status</th>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="body" let-s>
+          <tr>
+            <td class="hms-cell-mono">{{ s.sessionNo }}</td>
+            <td class="hms-cell-primary">{{ s.cashierUserName }}</td>
+            <td>{{ sessionTypeLabel(s.sessionType) }}</td>
+            <td>{{ s.openedAt | hmsDate: 'time' }}</td>
+            <td class="hms-cell-num">{{ s.openingFloat | hmsMoney }}</td>
+            <td class="hms-cell-num">{{ s.cashCollected | hmsMoney }}</td>
+            <td class="hms-cell-num">
+              @if (s.status === 'Closed') {
+                <span [class.cashier-bad]="s.variance < 0" [class.cashier-ok]="s.variance > 0">{{
+                  s.variance | hmsMoney
+                }}</span>
+              } @else {
+                —
+              }
+            </td>
+            <td>
+              <p-tag [value]="s.status" [severity]="s.status === 'Open' ? 'success' : 'secondary'" />
+            </td>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="loadingbody">
+          <app-hms-table-loading-body [cols]="8" />
+        </ng-template>
+        <ng-template pTemplate="emptymessage">
+          <tr>
+            <td colspan="8" class="hms-table-empty-cell hms-table-empty-cell--crud">
+              <app-hms-crud-empty-state
+                icon="pi pi-wallet"
+                title="No sessions yet"
+                description="Open the branch day to start taking payments on this date."
+                [primaryLabel]="head ? '' : 'Open branch day'"
+                primaryIcon="pi pi-play"
+                (primaryAction)="showOpenHeadDialog()"
+              />
+            </td>
+          </tr>
+        </ng-template>
+      </p-table>
+    </div>
   </div>
 </app-surface-panel>
+
+<p-dialog
+  [(visible)]="openHeadDialog"
+  [modal]="true"
+  [draggable]="false"
+  [contentStyle]="{ overflow: 'hidden', padding: '0' }"
+  styleClass="hms-crud-dialog hms-dialog-s"
+>
+  <ng-template #header>
+    <div class="min-w-0">
+      <span class="p-dialog-title">Open branch day</span>
+      <p class="hms-dialog-subtitle">{{ businessDate | hmsDate }} · do this once each morning</p>
+    </div>
+  </ng-template>
+  <div class="hms-dialog-body">
+    <div class="hms-dialog-scroll">
+      <div class="hms-field-grid-2">
+        <div class="hms-field hms-span-full">
+          <label class="hms-field-label" for="head-float">Opening float ({{ formats.currencySymbol() }})</label>
+          <p-inputNumber
+            inputId="head-float"
+            [(ngModel)]="headOpeningFloat"
+            mode="decimal"
+            [minFractionDigits]="2"
+            styleClass="w-full"
+            inputStyleClass="w-full hms-input-money"
+          />
+        </div>
+        <div class="hms-field hms-span-full">
+          <label class="hms-field-label" for="head-notes">Notes</label>
+          <textarea pTextarea id="head-notes" class="w-full" rows="2" [(ngModel)]="headOpenNotes"></textarea>
+        </div>
+      </div>
+    </div>
+  </div>
+  <ng-template pTemplate="footer">
+    <button pButton type="button" label="Cancel" [text]="true" (click)="openHeadDialog = false"></button>
+    <button pButton type="button" label="Open branch day" icon="pi pi-check" class="hms-btn-primary" [loading]="saving" (click)="openHead()"></button>
+  </ng-template>
+</p-dialog>
+
+<p-dialog
+  [(visible)]="openSubDialog"
+  [modal]="true"
+  [draggable]="false"
+  [contentStyle]="{ overflow: 'hidden', padding: '0' }"
+  styleClass="hms-crud-dialog hms-dialog-s"
+>
+  <ng-template #header>
+    <div class="min-w-0">
+      <span class="p-dialog-title">Open my drawer</span>
+      <p class="hms-dialog-subtitle">Needed before recording cash payments on invoices</p>
+    </div>
+  </ng-template>
+  <div class="hms-dialog-body">
+    <div class="hms-dialog-scroll">
+      <div class="hms-field-grid-2">
+        <div class="hms-field hms-span-full">
+          <label class="hms-field-label" for="sub-float">Opening float ({{ formats.currencySymbol() }})</label>
+          <p-inputNumber
+            inputId="sub-float"
+            [(ngModel)]="subOpeningFloat"
+            mode="decimal"
+            [minFractionDigits]="2"
+            styleClass="w-full"
+            inputStyleClass="w-full hms-input-money"
+          />
+        </div>
+        <div class="hms-field hms-span-full">
+          <label class="hms-field-label" for="sub-notes">Notes</label>
+          <textarea pTextarea id="sub-notes" class="w-full" rows="2" [(ngModel)]="subOpenNotes"></textarea>
+        </div>
+      </div>
+    </div>
+  </div>
+  <ng-template pTemplate="footer">
+    <button pButton type="button" label="Cancel" [text]="true" (click)="openSubDialog = false"></button>
+    <button pButton type="button" label="Open drawer" icon="pi pi-check" class="hms-btn-primary" [loading]="saving" (click)="openSub()"></button>
+  </ng-template>
+</p-dialog>
+
+<p-dialog
+  [(visible)]="closeSubDialog"
+  [modal]="true"
+  [draggable]="false"
+  [contentStyle]="{ overflow: 'hidden', padding: '0' }"
+  styleClass="hms-crud-dialog hms-dialog-s"
+>
+  <ng-template #header>
+    <div class="min-w-0">
+      <span class="p-dialog-title">Close my drawer</span>
+      @if (mySub) {
+        <p class="hms-dialog-subtitle">{{ mySub.sessionNo }} · count the cash and enter the total</p>
+      }
+    </div>
+  </ng-template>
+  <div class="hms-dialog-body">
+    <div class="hms-dialog-scroll">
+      @if (mySub) {
+        <div class="cashier-close-kv">
+          <div class="hms-kv-row"><span>Opening float</span><span>{{ mySub.openingFloat | hmsMoney }}</span></div>
+          <div class="hms-kv-row"><span>Cash collected</span><span>{{ mySub.cashCollected | hmsMoney }}</span></div>
+          <div class="hms-kv-row">
+            <span>Expected in drawer</span><span>{{ mySub.openingFloat + mySub.cashCollected | hmsMoney }}</span>
+          </div>
+        </div>
+      }
+      <div class="hms-field-grid-2">
+        <div class="hms-field hms-span-full">
+          <label class="hms-field-label" for="sub-declared">Cash in drawer ({{ formats.currencySymbol() }})</label>
+          <p-inputNumber
+            inputId="sub-declared"
+            [(ngModel)]="subDeclaredCash"
+            mode="decimal"
+            [minFractionDigits]="2"
+            styleClass="w-full"
+            inputStyleClass="w-full hms-input-money"
+          />
+          <span class="cashier-variance" [class.cashier-bad]="subVariance < 0" [class.cashier-ok]="subVariance > 0">
+            Variance {{ subVariance | hmsMoney }}
+          </span>
+        </div>
+        <div class="hms-field hms-span-full">
+          <label class="hms-field-label" for="sub-close-notes">Notes</label>
+          <textarea pTextarea id="sub-close-notes" class="w-full" rows="2" [(ngModel)]="subCloseNotes"></textarea>
+        </div>
+      </div>
+    </div>
+  </div>
+  <ng-template pTemplate="footer">
+    <button pButton type="button" label="Cancel" [text]="true" (click)="closeSubDialog = false"></button>
+    <button pButton type="button" label="Close & remit" icon="pi pi-lock" class="hms-btn-warn" [loading]="saving" (click)="closeSub()"></button>
+  </ng-template>
+</p-dialog>
+
+<p-dialog
+  [(visible)]="closeHeadDialog"
+  [modal]="true"
+  [draggable]="false"
+  [contentStyle]="{ overflow: 'hidden', padding: '0' }"
+  styleClass="hms-crud-dialog hms-dialog-s"
+>
+  <ng-template #header>
+    <div class="min-w-0">
+      <span class="p-dialog-title">End branch day?</span>
+      <p class="hms-dialog-subtitle">Closes the branch account for {{ businessDate | hmsDate }}</p>
+    </div>
+  </ng-template>
+  <div class="hms-dialog-body">
+    <div class="hms-dialog-scroll">
+      <div class="hms-callout-warn cashier-panel__callout">All cashiers must close their drawers first.</div>
+      <div class="hms-field-grid-2">
+        <div class="hms-field hms-span-full">
+          <label class="hms-field-label" for="head-declared">Cash in branch account ({{ formats.currencySymbol() }})</label>
+          <p-inputNumber
+            inputId="head-declared"
+            [(ngModel)]="headDeclaredCash"
+            mode="decimal"
+            [minFractionDigits]="2"
+            styleClass="w-full"
+            inputStyleClass="w-full hms-input-money"
+          />
+        </div>
+        <div class="hms-field hms-span-full">
+          <label class="hms-field-label" for="head-close-notes">Notes</label>
+          <textarea pTextarea id="head-close-notes" class="w-full" rows="2" [(ngModel)]="headCloseNotes"></textarea>
+        </div>
+      </div>
+    </div>
+  </div>
+  <ng-template pTemplate="footer">
+    <button pButton type="button" label="Cancel" [text]="true" (click)="closeHeadDialog = false"></button>
+    <button pButton type="button" label="End branch day" icon="pi pi-power-off" class="hms-btn-danger" [loading]="saving" (click)="closeHead()"></button>
+  </ng-template>
+</p-dialog>

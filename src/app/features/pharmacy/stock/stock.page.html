@@ -1,92 +1,239 @@
 <app-surface-panel class="hms-crud-surface" title="Stock" subtitle="On-hand quantity by medicine (branch stock)">
   <div surfacePanelActions class="hms-crud-actions">
-    <input pInputText [(ngModel)]="searchInput" placeholder="Search…" (keyup.enter)="onLazyLoad({ first: 0, rows: pageSize })" />
-    <label class="flex items-center gap-2 text-sm">
-      <input type="checkbox" [(ngModel)]="lowStockOnly" (change)="onLazyLoad({ first: 0, rows: pageSize })" />
-      Low stock only
-    </label>
-    <button pButton type="button" icon="pi pi-search" [outlined]="true" (click)="onLazyLoad({ first: 0, rows: pageSize })"></button>
+    <button
+      pButton
+      type="button"
+      label="Export Excel"
+      icon="pi pi-file-excel"
+      class="hms-toolbar-chip"
+      [loading]="exporting"
+      [disabled]="totalCount === 0"
+      (click)="exportCsv()"
+    ></button>
   </div>
   <div class="hms-crud-body-spacer" aria-hidden="true"></div>
   <div class="hms-crud-panel-body">
-    <p-table
-      [value]="rows"
-      [lazy]="true"
-      [paginator]="showPaginator"
-      [alwaysShowPaginator]="false"
-      [rows]="tablePageSize"
-      [totalRecords]="totalCount"
-      [loading]="loading"
-      [showLoader]="false"
-      (onLazyLoad)="onLazyLoad($event)"
-      styleClass="p-datatable-sm hms-crud-table"
-    >
-      <ng-template pTemplate="header">
-        <tr>
-          <th>Code</th>
-          <th>Medicine</th>
-          <th>Unit</th>
-          <th>On hand</th>
-          <th>Reorder</th>
-          <th></th>
-        </tr>
-      </ng-template>
-      <ng-template pTemplate="body" let-row>
-        <tr>
-          <td class="font-mono text-sm">{{ row.medicineCode }}</td>
-          <td>{{ row.medicineName }}</td>
-          <td>{{ row.unit || '—' }}</td>
-          <td>
-            {{ row.qtyOnHand }}
-            @if (row.isLowStock) {
-              <p-tag value="Low" severity="warn" class="ml-2" />
+    <div class="hms-table-card">
+      <div class="hms-table-toolbar">
+        <span class="hms-search">
+          <i class="pi pi-search" aria-hidden="true"></i>
+          <input
+            pInputText
+            class="hms-toolbar-search"
+            aria-label="Search stock"
+            [(ngModel)]="searchInput"
+            placeholder="Medicine name or code…"
+            (keyup.enter)="reload()"
+          />
+        </span>
+        <app-hms-filter-chips
+          [chips]="chips"
+          [value]="lowStockOnly ? 'low' : 'all'"
+          (valueChange)="onChip($event)"
+          ariaLabel="Stock filter"
+        />
+        <span class="hms-toolbar-count">
+          {{ countText }}
+          @if (stockValueCost > 0) {
+            · {{ stockValueCost | number: '1.0-0' }} at cost
+            @if (expiredStockValue > 0) {
+              · <span class="stock-expiring">{{ expiredStockValue | number: '1.0-0' }} expired</span>
             }
-          </td>
-          <td>{{ row.reorderLevel ?? '—' }}</td>
-          <td class="text-right">
-            <button pButton type="button" label="Batches" class="p-button-text" (click)="openBatches(row)"></button>
-          </td>
-        </tr>
-      </ng-template>
-      <ng-template pTemplate="emptymessage">
-        <tr>
-          <td colspan="6" class="hms-table-empty-cell hms-table-empty-cell--crud">
-            <app-hms-crud-empty-state
-              icon="pi pi-box"
-              title="No stock yet"
-              description="Receive goods from Purchases to add inventory batches."
-            />
-          </td>
-        </tr>
-      </ng-template>
-    </p-table>
+          }
+        </span>
+      </div>
+      <p-table
+        [value]="rows"
+        [lazy]="true"
+        [paginator]="showPaginator"
+        [alwaysShowPaginator]="false"
+        [rows]="tablePageSize"
+        [(first)]="first"
+        [totalRecords]="totalCount"
+        [loading]="loading"
+        [showLoader]="false"
+        (onLazyLoad)="onLazyLoad($event)"
+        styleClass="p-datatable-sm hms-crud-table"
+      >
+        <ng-template #header>
+          <tr>
+            <th>Medicine</th>
+            <th>Unit</th>
+            <th class="hms-cell-num">Batches</th>
+            <th>Nearest expiry</th>
+            <th class="hms-cell-num">On hand</th>
+            <th class="hms-cell-num">Reorder</th>
+            <th class="hms-cell-num">Value</th>
+            <th>Status</th>
+            <th class="hms-cell-actions"></th>
+          </tr>
+        </ng-template>
+        <ng-template #body let-row>
+          <tr>
+            <td>
+              <span class="hms-cell-primary">{{ row.medicineName }}</span>
+              <span class="hms-cell-sub">{{ row.medicineCode }}</span>
+            </td>
+            <td>{{ row.unit || '—' }}</td>
+            @let agg = batchAgg.get(row.medicineId);
+            <td class="hms-cell-num">{{ batchesLoaded ? (agg?.count ?? 0) : '—' }}</td>
+            <td>
+              @if (agg?.nearestExpiry) {
+                <span [class.stock-expiring]="agg!.expiringSoon">{{ agg!.nearestExpiry | date: 'MM/yyyy' }}</span>
+              } @else {
+                —
+              }
+            </td>
+            <td class="hms-cell-num">{{ row.qtyOnHand | number: '1.0-2' }}</td>
+            <td class="hms-cell-num">{{ row.reorderLevel != null ? (row.reorderLevel | number: '1.0-2') : '—' }}</td>
+            <td class="hms-cell-num">{{ batchesLoaded && agg ? (agg.value | number: '1.0-0') : '—' }}</td>
+            <td>
+              @if (row.qtyOnHand <= 0) {
+                <p-tag value="Out of stock" severity="danger" />
+              } @else if (row.isLowStock) {
+                <p-tag value="Low" severity="warn" />
+              } @else {
+                <p-tag value="OK" severity="success" />
+              }
+            </td>
+            <td class="hms-cell-actions">
+              <button pButton type="button" label="Batches" class="hms-btn-row" (click)="openBatches(row)"></button>
+            </td>
+          </tr>
+        </ng-template>
+        <ng-template #loadingbody>
+          <app-hms-table-loading-body [cols]="9" />
+        </ng-template>
+        <ng-template #emptymessage>
+          <tr>
+            <td colspan="9" class="hms-table-empty-cell hms-table-empty-cell--crud">
+              @if (appliedSearch || lowStockOnly) {
+                <app-hms-crud-empty-state
+                  icon="pi pi-search"
+                  [title]="appliedSearch ? 'No stock matches “' + appliedSearch + '”' : 'No low-stock medicines'"
+                  [description]="appliedSearch ? 'Check the medicine name or code, or clear the filters.' : 'Every medicine is above its reorder level.'"
+                  secondaryLabel="Clear filters"
+                  (secondaryAction)="clearFilters()"
+                />
+              } @else {
+                <app-hms-crud-empty-state
+                  icon="pi pi-box"
+                  title="No stock yet"
+                  description="Receive goods from Stock Purchases to add inventory batches."
+                />
+              }
+            </td>
+          </tr>
+        </ng-template>
+      </p-table>
+    </div>
   </div>
 </app-surface-panel>
 
-<p-dialog [(visible)]="batchesOpen" [header]="'Batches — ' + selectedMedicineName" [modal]="true" [style]="{ width: '40rem' }">
-  <p-table [value]="batches" styleClass="p-datatable-sm">
-    <ng-template pTemplate="header">
-      <tr><th>Batch</th><th>Expiry</th><th>Qty</th><th>Sale</th><th></th></tr>
-    </ng-template>
-    <ng-template pTemplate="body" let-b>
-      <tr>
-        <td>{{ b.batchNumber }}</td>
-        <td>{{ b.expiryDate }}</td>
-        <td>{{ b.qtyOnHand }}</td>
-        <td>{{ b.salePrice }}</td>
-        <td><button pButton type="button" label="Adjust" class="p-button-text" (click)="openAdjust(b)"></button></td>
-      </tr>
-    </ng-template>
-  </p-table>
+<p-dialog
+  [(visible)]="batchesOpen"
+  [modal]="true"
+  [contentStyle]="{ overflow: 'hidden', padding: '0' }"
+  styleClass="hms-crud-dialog hms-dialog-m"
+>
+  <ng-template #header>
+    <div>
+      <span class="p-dialog-title">Batches — {{ selectedMedicineName }}</span>
+      <div class="hms-dialog-subtitle">
+        {{ batches.length }} {{ batches.length === 1 ? 'batch' : 'batches' }} · stock is dispensed from the earliest expiry first
+      </div>
+    </div>
+  </ng-template>
+  <div class="hms-dialog-body">
+    <div class="hms-dialog-scroll">
+      <p-table [value]="batches" styleClass="p-datatable-sm hms-crud-table">
+        <ng-template #header>
+          <tr>
+            <th>Batch</th>
+            <th>Expiry</th>
+            <th class="hms-cell-num">Qty</th>
+            <th class="hms-cell-num">Cost</th>
+            <th class="hms-cell-num">Sale</th>
+            <th class="hms-cell-actions"></th>
+          </tr>
+        </ng-template>
+        <ng-template #body let-b>
+          <tr>
+            <td class="hms-cell-mono">{{ b.batchNumber }}</td>
+            <td>{{ b.expiryDate | hmsDate }}</td>
+            <td class="hms-cell-num">{{ b.qtyOnHand | number: '1.0-2' }}</td>
+            <td class="hms-cell-num">{{ b.unitCost | number: '1.2-2' }}</td>
+            <td class="hms-cell-num">{{ b.salePrice | number: '1.2-2' }}</td>
+            <td class="hms-cell-actions">
+              <button pButton type="button" label="Adjust" class="hms-btn-row" (click)="openAdjust(b)"></button>
+            </td>
+          </tr>
+        </ng-template>
+        <ng-template #emptymessage>
+          <tr>
+            <td colspan="6" class="hms-table-empty-cell hms-table-empty-cell--crud">
+              <app-hms-crud-empty-state icon="pi pi-box" title="No batches" description="This medicine has no received batches." />
+            </td>
+          </tr>
+        </ng-template>
+      </p-table>
+    </div>
+  </div>
+  <ng-template #footer>
+    <button pButton type="button" label="Close" [text]="true" (click)="batchesOpen = false"></button>
+  </ng-template>
 </p-dialog>
 
-<p-dialog [(visible)]="adjustOpen" header="Adjust stock" [modal]="true" [style]="{ width: '24rem' }">
-  <div class="flex flex-col gap-3">
-    <p-inputNumber [(ngModel)]="adjustQty" [showButtons]="true" placeholder="Qty delta (+/-)" />
-    <input pInputText [(ngModel)]="adjustReason" placeholder="Reason" />
+<p-dialog
+  [(visible)]="adjustOpen"
+  [modal]="true"
+  [contentStyle]="{ overflow: 'hidden', padding: '0' }"
+  styleClass="hms-crud-dialog hms-dialog-s"
+>
+  <ng-template #header>
+    <div>
+      <span class="p-dialog-title">Adjust stock</span>
+      <div class="hms-dialog-subtitle">{{ selectedMedicineName }} · batch {{ adjustBatchNo }}</div>
+    </div>
+  </ng-template>
+  <div class="hms-dialog-body">
+    <div class="hms-dialog-scroll">
+      <div class="hms-field-grid-2">
+        <div class="hms-field hms-span-full">
+          <label class="hms-field-label hms-field-label--required" for="adj-qty">Qty change (+ / −)</label>
+          <p-inputNumber
+            inputId="adj-qty"
+            [(ngModel)]="adjustQty"
+            [showButtons]="true"
+            styleClass="w-full"
+            inputStyleClass="w-full"
+            [class.hms-invalid]="adjustTried && !adjustQty"
+          />
+          @if (adjustTried && !adjustQty) {
+            <p class="hms-field-error">Enter a non-zero quantity.</p>
+          }
+        </div>
+        <div class="hms-field hms-span-full">
+          <label class="hms-field-label hms-field-label--required" for="adj-reason">Reason</label>
+          <input
+            pInputText
+            id="adj-reason"
+            class="w-full"
+            [(ngModel)]="adjustReason"
+            name="adjReason"
+            placeholder="e.g. Damaged, count correction"
+            [class.hms-invalid]="adjustTried && !adjustReason.trim()"
+          />
+          @if (adjustTried && !adjustReason.trim()) {
+            <p class="hms-field-error">Reason is required.</p>
+          }
+        </div>
+      </div>
+    </div>
   </div>
-  <ng-template pTemplate="footer">
-    <button pButton type="button" label="Cancel" class="p-button-text" (click)="adjustOpen = false"></button>
-    <button pButton type="button" label="Save" [loading]="adjusting" (click)="saveAdjust()"></button>
+  <ng-template #footer>
+    <span class="hms-dialog-footer-note">* Required</span>
+    <button pButton type="button" label="Cancel" [text]="true" (click)="adjustOpen = false"></button>
+    <button pButton type="button" label="Save adjustment" icon="pi pi-check" [loading]="adjusting" (click)="saveAdjust()"></button>
   </ng-template>
 </p-dialog>

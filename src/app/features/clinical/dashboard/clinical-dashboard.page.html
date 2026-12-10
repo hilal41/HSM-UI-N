@@ -1,0 +1,186 @@
+<app-surface-panel class="hms-crud-surface" title="Clinical Dashboard" [subtitle]="subtitle">
+  <div surfacePanelActions class="hms-crud-actions">
+    <p-menu #rangeMenuRef [model]="rangeMenu" [popup]="true" appendTo="body" />
+    <button
+      pButton
+      type="button"
+      class="hms-toolbar-chip"
+      [label]="rangeLabel + ' ▾'"
+      aria-haspopup="menu"
+      aria-label="Change date range"
+      (click)="rangeMenuRef.toggle($event)"
+    ></button>
+    <button
+      pButton
+      type="button"
+      class="hms-toolbar-solid"
+      icon="pi pi-plus"
+      label="New registration"
+      routerLink="/app/clinical/patient-registration"
+    ></button>
+  </div>
+
+  <div class="cdash-stack">
+    @if (errorMessage && !loading) {
+      <div class="cdash-error hms-card" role="alert">
+        <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
+        <span>{{ errorMessage }}</span>
+      </div>
+    } @else {
+      <app-hms-stat-cards [stats]="stats" [loading]="loading" />
+    }
+
+    <div class="hms-table-card">
+      <div class="hms-table-toolbar">
+        <span class="hms-search">
+          <i class="pi pi-search" aria-hidden="true"></i>
+          <input
+            pInputText
+            class="hms-toolbar-search"
+            [(ngModel)]="search"
+            [placeholder]="breakdown === 'service' ? 'Search service…' : 'Search day…'"
+            aria-label="Search breakdown"
+          />
+        </span>
+        <app-hms-filter-chips
+          [chips]="breakdownChips"
+          [value]="breakdown"
+          (valueChange)="setBreakdown($event)"
+          ariaLabel="Breakdown"
+        />
+        <span class="hms-toolbar-count">{{ loading ? 'Loading…' : countText }}</span>
+      </div>
+
+      @if (breakdown === 'service') {
+        <p-table
+          [value]="filteredServices"
+          [loading]="loading"
+          [showLoader]="false"
+          [paginator]="filteredServices.length > 10"
+          [rows]="10"
+          styleClass="p-datatable-sm hms-crud-table"
+        >
+          <ng-template pTemplate="header">
+            <tr>
+              <th>Service</th>
+              <th class="hms-cell-num">Lines</th>
+              <th class="hms-cell-num">Gross</th>
+              <th class="hms-cell-num">Discount</th>
+              <th class="hms-cell-num">Net revenue</th>
+              <th>Load</th>
+            </tr>
+          </ng-template>
+          <ng-template pTemplate="loadingbody">
+            <app-hms-table-loading-body [rows]="6" [cols]="6" />
+          </ng-template>
+          <ng-template pTemplate="body" let-row>
+            <tr>
+              <td>
+                <div class="hms-cell-primary">{{ row.serviceName }}</div>
+                @if (row.serviceCode) {
+                  <div class="hms-cell-sub">{{ row.serviceCode }}</div>
+                }
+              </td>
+              <td class="hms-cell-num">{{ row.lineCount | number }}</td>
+              <td class="hms-cell-num">{{ row.totalAmount | number: '1.0-0' }}</td>
+              <td class="hms-cell-num">{{ row.discount | number: '1.0-0' }}</td>
+              <td class="hms-cell-num">{{ row.netAmount | number: '1.0-0' }}</td>
+              <td>
+                <span [class]="'hms-pill hms-pill--' + shareTone(row)">
+                  {{ shareLabel(row) }} · {{ sharePct(row) | number: '1.0-0' }}%
+                </span>
+              </td>
+            </tr>
+          </ng-template>
+          <ng-template pTemplate="emptymessage">
+            <tr>
+              <td colspan="6" class="hms-table-empty-cell hms-table-empty-cell--crud">
+                <app-hms-crud-empty-state
+                  icon="pi pi-briefcase"
+                  [title]="search.trim() ? 'No services match “' + search.trim() + '”' : 'No service activity'"
+                  [description]="
+                    search.trim()
+                      ? 'Check the spelling or clear the search.'
+                      : 'No services were billed in this period.'
+                  "
+                  [secondaryLabel]="search.trim() ? 'Clear search' : ''"
+                  (secondaryAction)="search = ''"
+                />
+              </td>
+            </tr>
+          </ng-template>
+        </p-table>
+      } @else {
+        <p-table
+          [value]="filteredDays"
+          [loading]="loading"
+          [showLoader]="false"
+          [paginator]="filteredDays.length > 10"
+          [rows]="10"
+          styleClass="p-datatable-sm hms-crud-table"
+        >
+          <ng-template pTemplate="header">
+            <tr>
+              <th>Day</th>
+              <th class="hms-cell-num">Visits</th>
+              <th class="hms-cell-num">Gross</th>
+              <th class="hms-cell-num">Discount</th>
+              <th class="hms-cell-num">Net revenue</th>
+              <th class="hms-cell-num">Received</th>
+            </tr>
+          </ng-template>
+          <ng-template pTemplate="loadingbody">
+            <app-hms-table-loading-body [rows]="6" [cols]="6" />
+          </ng-template>
+          <ng-template pTemplate="body" let-row>
+            <tr>
+              <td>
+                <div class="hms-cell-primary">{{ dayLabel(row.date) }}</div>
+                <div class="hms-cell-sub hms-cell-mono">{{ row.date.slice(0, 10) }}</div>
+              </td>
+              <td class="hms-cell-num">{{ row.visitCount | number }}</td>
+              <td class="hms-cell-num">{{ row.totalServiceAmount | number: '1.0-0' }}</td>
+              <td class="hms-cell-num">{{ row.totalDiscount | number: '1.0-0' }}</td>
+              <td class="hms-cell-num">{{ row.netAmount | number: '1.0-0' }}</td>
+              <td class="hms-cell-num">{{ row.totalReceived | number: '1.0-0' }}</td>
+            </tr>
+          </ng-template>
+          <ng-template pTemplate="emptymessage">
+            <tr>
+              <td colspan="6" class="hms-table-empty-cell hms-table-empty-cell--crud">
+                <app-hms-crud-empty-state
+                  icon="pi pi-calendar"
+                  title="No OPD visits"
+                  description="No OPD visits were recorded in this period."
+                />
+              </td>
+            </tr>
+          </ng-template>
+        </p-table>
+      }
+    </div>
+
+    <app-module-dashboard-charts
+      [loading]="loading"
+      [error]="errorMessage"
+      [series]="chartSeries"
+      ariaLabel="Clinical charts"
+    />
+
+    <section class="cdash-links hms-card" aria-label="Quick actions">
+      <h2 class="cdash-links__title">Quick actions</h2>
+      <div class="mod-dash-links">
+        @for (link of quickLinks; track link.route; let i = $index) {
+          <a class="mod-dash-link" [routerLink]="link.route" [style.animation-delay]="i * 40 + 'ms'">
+            <span class="mod-dash-link__icon" aria-hidden="true"><i [class]="link.icon"></i></span>
+            <span>
+              <div class="mod-dash-link__title">{{ link.title }}</div>
+              <div class="mod-dash-link__desc">{{ link.desc }}</div>
+            </span>
+            <i class="pi pi-arrow-right" aria-hidden="true"></i>
+          </a>
+        }
+      </div>
+    </section>
+  </div>
+</app-surface-panel>

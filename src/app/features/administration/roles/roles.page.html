@@ -5,90 +5,124 @@
       type="button"
       label="New role"
       icon="pi pi-plus"
-      severity="secondary"
       class="hms-toolbar-solid"
       (click)="openCreate()"
     ></button>
   </div>
 
-  <div class="hms-crud-body-spacer" aria-hidden="true"></div>
   <div class="hms-crud-panel-body">
-  @if (errorMessage) {
-    <p-message severity="error" [text]="errorMessage" styleClass="mb-4 w-full" />
-  }
-  <p-table
-    [showLoader]="false"
-    [value]="rows"
-    [loading]="loading"
-    [tableStyle]="{ 'min-width': '100%' }"
-    styleClass="p-datatable-sm hms-crud-table"
-    [paginator]="showPaginator"
-    [alwaysShowPaginator]="false"
-    [rows]="15"
-  >
-    <ng-template #header>
-      <tr>
-        <th>Name</th>
-        <th>Description</th>
-        <th>System</th>
-        <th class="w-32 text-end">Actions</th>
-      </tr>
-    </ng-template>
-    <ng-template #body let-row>
-      <tr>
-        <td class="font-medium text-slate-800">{{ row.name }}</td>
-        <td class="text-sm text-slate-600">{{ row.description ?? '—' }}</td>
-        <td>
-          <p-tag
-            [value]="row.isSystemRole ? 'System' : 'Custom'"
-            [severity]="row.isSystemRole ? 'success' : 'secondary'"
+    @if (errorMessage) {
+      <p-message severity="error" [text]="errorMessage" styleClass="mb-2 w-full" />
+    }
+
+    <div class="hms-table-card">
+      <div class="hms-table-toolbar">
+        <span class="hms-search">
+          <i class="pi pi-search" aria-hidden="true"></i>
+          <input
+            pInputText
+            class="hms-toolbar-search"
+            [(ngModel)]="search"
+            (ngModelChange)="applyFilters()"
+            placeholder="Role…"
+            aria-label="Search roles"
           />
-        </td>
-        <td class="text-end">
-          <div class="flex justify-end gap-1">
-            <button
-              pButton
-              type="button"
-              icon="pi pi-pencil"
-              [text]="true"
-              severity="secondary"
-              (click)="openEdit(row)"
-              title="Edit role"
-              aria-label="Edit role"
-            ></button>
-            <button
-              pButton
-              type="button"
-              icon="pi pi-trash"
-              [text]="true"
-              severity="danger"
-              [disabled]="row.isSystemRole"
-              (click)="confirmDelete(row)"
-              title="Delete role"
-              aria-label="Delete role"
-            ></button>
-          </div>
-        </td>
-      </tr>
-    </ng-template>
-    <ng-template #emptymessage>
-      <tr>
-        <td colspan="4" class="hms-table-empty-cell hms-table-empty-cell--crud">
-          <app-hms-crud-empty-state
-            icon="pi pi-shield"
-            title="No roles yet"
-            description="Define permission sets for doctors, nurses, cashiers, and admin staff."
-            [actionable]="true"
-            actionLabel="Click to add a role"
-            (action)="openCreate()"
-          />
-        </td>
-      </tr>
-    </ng-template>
-    <ng-template pTemplate="loadingbody" let-columns>
-      <app-hms-table-loading-body [cols]="columns?.length || 4" />
-    </ng-template>
-  </p-table>
+        </span>
+        <app-hms-filter-chips
+          [chips]="typeChips"
+          [value]="typeFilter"
+          (valueChange)="onTypeFilter($event)"
+          ariaLabel="Filter roles by type"
+        />
+        <span class="hms-toolbar-count">{{ filteredRows.length }} role{{ filteredRows.length === 1 ? '' : 's' }}</span>
+      </div>
+
+      <p-table
+        [showLoader]="false"
+        [value]="filteredRows"
+        [loading]="loading"
+        [tableStyle]="{ 'min-width': '100%' }"
+        styleClass="p-datatable-sm hms-crud-table"
+        [paginator]="showPaginator"
+        [alwaysShowPaginator]="false"
+        [rows]="15"
+      >
+        <ng-template #header>
+          <tr>
+            <th>Role</th>
+            <th>Type</th>
+            <th class="hms-cell-actions">Actions</th>
+          </tr>
+        </ng-template>
+        <ng-template #body let-row>
+          <tr>
+            <td>
+              <div class="hms-cell-primary">{{ row.name }}</div>
+              <div class="hms-cell-sub">{{ row.description || 'No description' }}</div>
+            </td>
+            <td>
+              @if (row.isSystemRole) {
+                <span class="hms-pill hms-pill--info">System</span>
+              } @else {
+                <span class="hms-pill hms-pill--muted">Custom</span>
+              }
+            </td>
+            <td class="hms-cell-actions">
+              <button
+                pButton
+                type="button"
+                icon="pi pi-pencil"
+                [text]="true"
+                severity="secondary"
+                (click)="openEdit(row)"
+                pTooltip="Edit role"
+                tooltipPosition="top"
+                aria-label="Edit role"
+              ></button>
+              <button
+                pButton
+                type="button"
+                icon="pi pi-trash"
+                [text]="true"
+                severity="secondary"
+                [disabled]="row.isSystemRole"
+                (click)="confirmDelete(row)"
+                [pTooltip]="row.isSystemRole ? 'System roles cannot be deleted' : 'Delete role'"
+                tooltipPosition="top"
+                aria-label="Delete role"
+              ></button>
+            </td>
+          </tr>
+        </ng-template>
+        <ng-template #emptymessage>
+          <tr>
+            <td colspan="3" class="hms-table-empty-cell hms-table-empty-cell--crud">
+              @if (hasActiveFilter) {
+                <app-hms-crud-empty-state
+                  icon="pi pi-search"
+                  [title]="search.trim() ? 'No roles match “' + search.trim() + '”' : 'No roles match this filter'"
+                  description="Try a different search or clear filters."
+                  secondaryLabel="Clear filters"
+                  secondaryIcon="pi pi-filter-slash"
+                  (secondaryAction)="clearFilters()"
+                />
+              } @else {
+                <app-hms-crud-empty-state
+                  icon="pi pi-shield"
+                  title="No roles yet"
+                  description="Define permission sets for doctors, nurses, cashiers, and admin staff."
+                  primaryLabel="New role"
+                  primaryIcon="pi pi-plus"
+                  (primaryAction)="openCreate()"
+                />
+              }
+            </td>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="loadingbody">
+          <app-hms-table-loading-body [cols]="3" />
+        </ng-template>
+      </p-table>
+    </div>
   </div>
 </app-surface-panel>
-

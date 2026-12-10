@@ -1,0 +1,257 @@
+<app-surface-panel class="hms-crud-surface" title="Staff" subtitle="Staff registry linked to hospital user accounts">
+  <div surfacePanelActions class="hms-crud-actions">
+    <button
+      pButton
+      type="button"
+      label="Export CSV"
+      icon="pi pi-download"
+      class="hms-toolbar-chip"
+      [disabled]="loading || rows.length === 0"
+      (click)="exportCsv()"
+    ></button>
+    @if (menuPerms.can('hr.staff', 'create')) {
+      <button
+        pButton
+        type="button"
+        label="Add staff"
+        icon="pi pi-plus"
+        class="hms-toolbar-solid"
+        (click)="openCreate()"
+      ></button>
+    }
+  </div>
+
+  <div class="hms-crud-body-spacer" aria-hidden="true"></div>
+  <div class="hms-crud-panel-body">
+    @if (errorMessage) {
+      <p-message severity="error" [text]="errorMessage" styleClass="mb-2 w-full" />
+    }
+    <div class="hms-table-card">
+      <div class="hms-table-toolbar">
+        <span class="hms-search">
+          <i class="pi pi-search" aria-hidden="true"></i>
+          <input
+            pInputText
+            type="search"
+            class="hms-toolbar-search"
+            placeholder="Name, user, department, designation…"
+            aria-label="Search staff"
+            [(ngModel)]="search"
+            (ngModelChange)="onFilterChange()"
+          />
+        </span>
+        <app-hms-filter-chips
+          [chips]="statusChips"
+          [value]="statusFilter"
+          (valueChange)="statusFilter = $event; onFilterChange()"
+          ariaLabel="Filter staff by status"
+        />
+        <span class="hms-toolbar-count">{{ countText }}</span>
+      </div>
+      <p-table
+        [showLoader]="false"
+        [value]="filteredRows"
+        [paginator]="showPaginator"
+        [alwaysShowPaginator]="false"
+        [rows]="tablePageSize"
+        [first]="first"
+        [loading]="loading"
+        [rowsPerPageOptions]="[10, 20, 50]"
+        (onPage)="onPage($event)"
+        styleClass="p-datatable-sm hms-crud-table"
+      >
+        <ng-template #header>
+          <tr>
+            <th>Name</th>
+            <th>Department</th>
+            <th>Designation</th>
+            <th style="width: 110px">Joined</th>
+            <th style="width: 150px">User account</th>
+            <th style="width: 110px">Status</th>
+            <th class="hms-cell-actions" style="width: 90px">Actions</th>
+          </tr>
+        </ng-template>
+        <ng-template #body let-row>
+          <tr>
+            <td>
+              <span class="hms-cell-primary">{{ row.fullName ?? row.userName }}</span>
+              <span class="hms-cell-sub">{{ row.email }}</span>
+            </td>
+            <td>{{ row.hrDepartmentName ?? '—' }}</td>
+            <td>
+              {{ row.jobTitle ?? '—' }}
+              <span class="hms-cell-sub">{{ employmentLabel(row.employmentType) }}</span>
+            </td>
+            <td>{{ row.hireDate ? (row.hireDate | date: 'MMM y') : '—' }}</td>
+            <td class="hms-cell-mono">{{ row.userName }}</td>
+            <td>
+              <p-tag [value]="statusLabel(row.status)" [severity]="statusSeverity(row.status)" />
+            </td>
+            <td class="hms-cell-actions">
+              @if (menuPerms.can('hr.staff', 'edit')) {
+                <button
+                  pButton
+                  type="button"
+                  icon="pi pi-pencil"
+                  [text]="true"
+                  severity="secondary"
+                  (click)="openEdit(row)"
+                  [attr.aria-label]="'Edit ' + (row.fullName ?? row.userName)"
+                ></button>
+              }
+              @if (menuPerms.can('hr.staff', 'delete')) {
+                <button
+                  pButton
+                  type="button"
+                  icon="pi pi-trash"
+                  [text]="true"
+                  severity="secondary"
+                  (click)="confirmDelete(row)"
+                  [attr.aria-label]="'Delete ' + (row.fullName ?? row.userName)"
+                ></button>
+              }
+            </td>
+          </tr>
+        </ng-template>
+        <ng-template #emptymessage>
+          <tr>
+            <td colspan="7" class="hms-table-empty-cell hms-table-empty-cell--crud">
+              @if (hasFilters && rows.length > 0) {
+                <app-hms-crud-empty-state
+                  icon="pi pi-search"
+                  [title]="search.trim() ? 'No staff match “' + search.trim() + '”' : 'No staff with this status'"
+                  description="Try a different name or department, or clear the filters."
+                  secondaryLabel="Clear filters"
+                  (secondaryAction)="clearFilters()"
+                />
+              } @else {
+                <app-hms-crud-empty-state
+                  icon="pi pi-users"
+                  title="No staff profiles yet"
+                  description="Link existing hospital users to HR staff records."
+                  [primaryLabel]="menuPerms.can('hr.staff', 'create') ? 'Add staff' : ''"
+                  primaryIcon="pi pi-plus"
+                  (primaryAction)="openCreate()"
+                />
+              }
+            </td>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="loadingbody">
+          <app-hms-table-loading-body [cols]="7" />
+        </ng-template>
+      </p-table>
+    </div>
+  </div>
+</app-surface-panel>
+
+<p-dialog
+  [(visible)]="dialogOpen"
+  [modal]="true"
+  [draggable]="false"
+  [contentStyle]="{ overflow: 'hidden', padding: '0' }"
+  styleClass="hms-crud-dialog hms-dialog-l"
+  (onHide)="closeDialog()"
+>
+  <ng-template #header>
+    <div class="min-w-0">
+      <span class="p-dialog-title">{{ editingId == null ? 'Add staff' : 'Edit staff profile' }}</span>
+      <p class="hms-dialog-subtitle">
+        {{ editingId == null ? 'Link a hospital user account to an HR staff record' : editingName }}
+      </p>
+    </div>
+  </ng-template>
+  <div class="hms-dialog-body">
+    <div class="hms-dialog-scroll">
+      <div class="hms-field-grid-3">
+        <div class="hms-field hms-span-2">
+          <label class="hms-field-label hms-field-label--required" for="hr-s-user">User account</label>
+          <p-select
+            inputId="hr-s-user"
+            [(ngModel)]="formUserId"
+            name="hrSUser"
+            [options]="userOptions"
+            optionLabel="label"
+            optionValue="value"
+            [filter]="userOptions.length > 8"
+            [disabled]="editingId != null"
+            styleClass="w-full"
+            appendTo="body"
+            placeholder="Select user"
+          />
+        </div>
+        <div class="hms-field">
+          <label class="hms-field-label" for="hr-s-st">Status</label>
+          <p-select
+            inputId="hr-s-st"
+            [(ngModel)]="formStatus"
+            name="hrSSt"
+            [options]="statusOptions"
+            optionLabel="label"
+            optionValue="value"
+            styleClass="w-full"
+            appendTo="body"
+          />
+        </div>
+        <div class="hms-field">
+          <label class="hms-field-label" for="hr-s-dept">Department</label>
+          <p-select
+            inputId="hr-s-dept"
+            [(ngModel)]="formHrDepartmentId"
+            name="hrSDept"
+            [options]="departmentOptions"
+            optionLabel="label"
+            optionValue="value"
+            styleClass="w-full"
+            appendTo="body"
+          />
+        </div>
+        <div class="hms-field">
+          <label class="hms-field-label" for="hr-s-title">Designation</label>
+          <input pInputText id="hr-s-title" class="w-full" [(ngModel)]="formJobTitle" name="hrSTitle" />
+        </div>
+        <div class="hms-field">
+          <label class="hms-field-label" for="hr-s-emp">Employment type</label>
+          <p-select
+            inputId="hr-s-emp"
+            [(ngModel)]="formEmploymentType"
+            name="hrSEmp"
+            [options]="employmentTypeOptions"
+            optionLabel="label"
+            optionValue="value"
+            styleClass="w-full"
+            appendTo="body"
+          />
+        </div>
+        <div class="hms-field">
+          <label class="hms-field-label" for="hr-s-hire">Joined</label>
+          <p-datepicker
+            inputId="hr-s-hire"
+            [(ngModel)]="formHireDate"
+            name="hrSHire"
+            styleClass="w-full"
+            appendTo="body"
+            [showIcon]="true"
+          />
+        </div>
+        <div class="hms-field hms-span-full">
+          <label class="hms-field-label" for="hr-s-notes">Notes</label>
+          <textarea pTextarea id="hr-s-notes" [(ngModel)]="formNotes" name="hrSNotes" rows="2" class="w-full"></textarea>
+        </div>
+      </div>
+    </div>
+    <div class="hms-dialog-footer">
+      <span class="hms-dialog-footer-note">* Required</span>
+      <button pButton type="button" label="Cancel" [text]="true" (click)="closeDialog()"></button>
+      <button
+        pButton
+        type="button"
+        label="Save staff"
+        icon="pi pi-check"
+        class="hms-btn-primary"
+        [loading]="saving"
+        (click)="save()"
+      ></button>
+    </div>
+  </div>
+</p-dialog>

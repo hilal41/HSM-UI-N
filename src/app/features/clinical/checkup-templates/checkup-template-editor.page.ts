@@ -13,6 +13,8 @@ import type { CheckupTemplate, CreateCheckupTemplateRequest, Hospital } from '..
 import { AuthSessionService } from '../../../core/services/auth-session.service';
 import { apiErrorDetail } from '../../../core/utils/api-error';
 import { HmsBlockSkeletonComponent } from '../../../shared/components/hms-block-skeleton/hms-block-skeleton.component';
+import { HmsStatePanelComponent } from '../../../shared/components/hms-state-panel/hms-state-panel.component';
+import { SurfacePanelComponent } from '../../../shared/components/surface-panel/surface-panel.component';
 import { CheckupFormDesignerComponent } from './checkup-form-designer.component';
 import {
   emptyCheckupFormDoc,
@@ -20,11 +22,15 @@ import {
   serializeCheckupFormDoc,
   type CheckupFormDoc,
 } from './checkup-form-doc.model';
+import { HmsDatePipe } from '../../../shared/pipes/hms-date.pipe';
 
 @Component({
   selector: 'app-checkup-template-editor-page',
   imports: [
+    HmsDatePipe,
     FormsModule,
+    SurfacePanelComponent,
+    HmsStatePanelComponent,
     HmsBlockSkeletonComponent,
     CheckupFormDesignerComponent,
     MessageModule,
@@ -63,16 +69,34 @@ export class CheckupTemplateEditorPage implements OnInit {
   /** Route `new` vs `edit/:id` */
   isCreateMode = true;
 
+  /** Name as loaded (edit mode) — keeps the header stable while the name field is edited. */
+  loadedName = '';
+  lastEditedAt: string | null = null;
+
   get pageTitle(): string {
-    if (this.isCreateMode) return 'New Custom Template';
-    return this.editingBuiltIn ? 'Edit Library Template' : 'Edit Custom Template';
+    if (this.isCreateMode) return this.openedAsDuplicate ? 'New template — copy' : 'New template';
+    return this.loadedName ? `Edit template — ${this.loadedName}` : 'Edit template';
   }
 
   get pageSubtitle(): string {
-    if (this.editingBuiltIn) {
-      return 'Fixed code · edit name & layout, or Save as custom for a new code.';
+    return this.editingBuiltIn ? 'Clinical › Checkup templates › Library' : 'Clinical › Checkup templates';
+  }
+
+  get fieldStats(): { total: number; required: number } {
+    let total = 0;
+    let required = 0;
+    for (const sec of this.formDoc?.sections ?? []) {
+      for (const f of sec.fields ?? []) {
+        total++;
+        if (f.required) required++;
+      }
     }
-    return 'Builder left · live preview right · Save stores layout + print HTML.';
+    return { total, required };
+  }
+
+  get fieldsLabel(): string {
+    const { total, required } = this.fieldStats;
+    return required ? `${total} (${required} required)` : String(total);
   }
 
   /** Editor body: hidden while loading, or when edit-by-id failed completely. */
@@ -207,6 +231,8 @@ export class CheckupTemplateEditorPage implements OnInit {
         this.editingBuiltIn = !!row.isBuiltIn;
         this.formCode = row.code;
         this.formName = row.name;
+        this.loadedName = row.name;
+        this.lastEditedAt = row.updatedAt ?? row.createdAt ?? null;
         this.formDoc = parseCheckupFormDocFromSchemaJson(row.schemaJson);
         this.loading = false;
         this.cdr.markForCheck();

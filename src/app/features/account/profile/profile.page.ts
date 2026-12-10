@@ -1,32 +1,38 @@
 import { Component, inject, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { ChipModule } from 'primeng/chip';
 import { MessageModule } from 'primeng/message';
 import { TagModule } from 'primeng/tag';
 import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { SelectModule } from 'primeng/select';
+import { SelectButtonModule } from 'primeng/selectbutton';
 import { finalize } from 'rxjs';
 import { AuthApiService } from '../../../core/api/auth-api.service';
 import { MeApiService } from '../../../core/api/me-api.service';
-import type { Department, MeResponse, Module } from '../../../core/models/api-contracts';
+import type { Department, MeResponse, Module, User } from '../../../core/models/api-contracts';
 import { AuthSessionService } from '../../../core/services/auth-session.service';
+import {
+  NavLayoutPreferenceService,
+  type NavLayoutMode,
+} from '../../../core/services/nav-layout-preference.service';
 import { HmsBlockSkeletonComponent } from '../../../shared/components/hms-block-skeleton/hms-block-skeleton.component';
 import { SurfacePanelComponent } from '../../../shared/components/surface-panel/surface-panel.component';
 import { LANGUAGE_OPTIONS } from '../../../shared/utils/hospital-profile.utils';
+import { HmsDatePipe } from '../../../shared/pipes/hms-date.pipe';
 
 @Component({
   selector: 'app-profile-page',
   imports: [
+    HmsDatePipe,
     FormsModule,
     SurfacePanelComponent,
     HmsBlockSkeletonComponent,
-    ChipModule,
     TagModule,
     MessageModule,
     ButtonModule,
     SelectModule,
+    SelectButtonModule,
     RouterLink,
   ],
   templateUrl: './profile.page.html',
@@ -36,6 +42,7 @@ export class ProfilePage implements OnInit {
   private readonly meApi = inject(MeApiService);
   private readonly authApi = inject(AuthApiService);
   private readonly session = inject(AuthSessionService);
+  private readonly navLayout = inject(NavLayoutPreferenceService);
   private readonly messages = inject(MessageService);
 
   data: MeResponse | null = null;
@@ -48,11 +55,33 @@ export class ProfilePage implements OnInit {
   allowedModulesError: string | null = null;
 
   readonly languageOptions = LANGUAGE_OPTIONS;
+  readonly navLayoutOptions = this.navLayout.layoutOptions;
   formLanguage: string | null = 'en';
   formProfilePictureBase64: string | null = null;
   preferencesLoading = false;
   preferencesSaving = false;
   preferencesAvailable = false;
+  /** Full profile record (employee no, phone, sign-in dates) when the API allows reading it. */
+  profileUser: User | null = null;
+
+  get navLayoutMode(): NavLayoutMode {
+    return this.navLayout.layoutMode();
+  }
+
+  set navLayoutMode(mode: NavLayoutMode) {
+    this.onNavLayoutChange(mode);
+  }
+
+  onNavLayoutChange(mode: NavLayoutMode): void {
+    if (!mode || mode === this.navLayout.layoutMode()) return;
+    this.navLayout.setLayoutMode(mode);
+    this.messages.add({
+      severity: 'success',
+      summary: 'Navigation',
+      detail: mode === 'sidebar' ? 'Side bar navigation enabled.' : 'Top bar navigation enabled.',
+      life: 2500,
+    });
+  }
 
   get displayName(): string {
     const user = this.data?.user;
@@ -79,6 +108,27 @@ export class ProfilePage implements OnInit {
     const branchId = this.data?.activeBranchId ?? this.data?.user.activeBranchId;
     if (!branchId || !this.data?.branches.length) return null;
     return this.data.branches.find((b) => b.id === branchId)?.name ?? null;
+  }
+
+  get hospitalScopeLabel(): string {
+    if (this.data?.hospitalId) {
+      return `Hospital #${this.data.hospitalId}`;
+    }
+    return 'Platform (all hospitals)';
+  }
+
+  get branchNames(): string {
+    const names = this.data?.branches.map((b) => b.name) ?? [];
+    return names.length ? names.join(' · ') : '—';
+  }
+
+  get departmentNames(): string {
+    const names = this.data?.departments.map((d) => d.name) ?? [];
+    return names.length ? names.join(' · ') : '—';
+  }
+
+  get languageLabel(): string {
+    return this.languageOptions.find((o) => o.value === this.formLanguage)?.label ?? '—';
   }
 
   get moduleList(): Module[] {
@@ -152,6 +202,7 @@ export class ProfilePage implements OnInit {
       .pipe(finalize(() => (this.preferencesSaving = false)))
       .subscribe({
         next: (user) => {
+          this.profileUser = user;
           this.formLanguage = user.language ?? 'en';
           this.formProfilePictureBase64 = user.profilePictureBase64 ?? user.profilePictureUrl ?? null;
           this.preferencesAvailable = true;
@@ -200,6 +251,7 @@ export class ProfilePage implements OnInit {
       .pipe(finalize(() => (this.preferencesLoading = false)))
       .subscribe({
         next: (user) => {
+          this.profileUser = user;
           this.formLanguage = user.language ?? 'en';
           this.formProfilePictureBase64 = user.profilePictureBase64 ?? user.profilePictureUrl ?? null;
           this.preferencesAvailable = true;

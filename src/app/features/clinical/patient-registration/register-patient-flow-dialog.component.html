@@ -1,9 +1,8 @@
 <p-dialog
   [modal]="true"
-  [style]="{ width: 'min(96vw, calc(38rem * 1.4))' }"
-  [contentStyle]="{ overflow: 'hidden', padding: '0' }"
   [styleClass]="
-    'pr-flow-dialog hms-crud-dialog' + (mode === 'register' ? ' pr-flow-dialog--register' : '')
+    'pr-flow-dialog hms-crud-dialog hms-dialog-l' +
+    (mode === 'register' ? ' pr-flow-dialog--register' : ' pr-flow-dialog--search')
   "
   [visible]="visible"
   (visibleChange)="onVisibleChange($event)"
@@ -11,21 +10,22 @@
   [dismissableMask]="true"
 >
   <ng-template #header>
-    <div class="pr-flow-header" [class.pr-flow-header--register]="mode === 'register'">
+    <div class="pr-flow-header">
       @if (mode === 'search') {
-        <span class="pr-flow-header__title">Existing patient</span>
+        <span class="p-dialog-title">Existing patient</span>
+        <p class="hms-dialog-subtitle">
+          Search by name, phone, or reg no{{ branchName ? ' · ' + branchName : '' }}
+        </p>
       } @else {
-        <button
-          pButton
-          type="button"
-          label="Back to search"
-          icon="pi pi-arrow-left"
-          severity="secondary"
-          [text]="true"
-          class="pr-flow-header__back"
-          (click)="backToSearch()"
-        ></button>
-        <span class="pr-flow-header__title pr-flow-header__title--end">Register patient</span>
+        <span class="p-dialog-title">Register new patient</span>
+        <p class="hms-dialog-subtitle">
+          @if (branchName) {
+            {{ branchName }} ·
+          }
+          <button type="button" class="pr-flow-header__back" (click)="backToSearch()">
+            <i class="pi pi-arrow-left" aria-hidden="true"></i> Back to search
+          </button>
+        </p>
       }
     </div>
   </ng-template>

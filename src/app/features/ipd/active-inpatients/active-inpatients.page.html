@@ -1,0 +1,229 @@
+<app-surface-panel class="hms-crud-surface" title="Active Inpatients" subtitle="Charge, rounds, transfer, and discharge">
+  <div surfacePanelActions class="hms-crud-actions">
+    <button pButton type="button" label="Refresh" icon="pi pi-refresh" class="hms-toolbar-chip" [loading]="loading" (click)="load()"></button>
+    <button pButton type="button" label="Admissions desk" icon="pi pi-sign-in" class="hms-toolbar-solid" routerLink="/app/ipd/admissions"></button>
+  </div>
+
+  <div class="hms-crud-body-spacer" aria-hidden="true"></div>
+  <div class="hms-crud-panel-body">
+    @if (errorMessage) {
+      <p-message severity="error" [text]="errorMessage" styleClass="mb-2 w-full" />
+    }
+    <div class="hms-list-with-panel">
+      <div class="hms-table-card">
+        <div class="hms-table-toolbar">
+          <span class="hms-search">
+            <i class="pi pi-search" aria-hidden="true"></i>
+            <input
+              pInputText
+              type="search"
+              class="hms-toolbar-search"
+              placeholder="Patient or bed…"
+              aria-label="Search inpatients"
+              [(ngModel)]="search"
+            />
+          </span>
+          <app-hms-filter-chips [chips]="chips" [(value)]="chipFilter" ariaLabel="Inpatient filter" />
+          <span class="hms-toolbar-count">{{ countText }}</span>
+        </div>
+        <p-table
+          [showLoader]="false"
+          [value]="filteredRows"
+          [loading]="loading"
+          styleClass="p-datatable-sm hms-crud-table"
+          [paginator]="showPaginator"
+          [rows]="15"
+          dataKey="id"
+        >
+          <ng-template #header>
+            <tr>
+              <th style="width: 100px">Bed</th>
+              <th>Patient</th>
+              <th>Doctor</th>
+              <th class="hms-cell-num" style="width: 70px">Day</th>
+              <th class="hms-cell-num" style="width: 110px">Balance</th>
+              <th style="width: 120px">Rounds today</th>
+              <th class="hms-cell-actions" style="width: 100px"></th>
+            </tr>
+          </ng-template>
+          <ng-template #body let-row>
+            <tr
+              class="cursor-pointer"
+              [class.hms-row-selected]="selected?.id === row.id"
+              tabindex="0"
+              [attr.aria-selected]="selected?.id === row.id"
+              (click)="select(row)"
+              (keydown.enter)="select(row)"
+            >
+              <td>
+                <div class="hms-cell-mono">{{ row.bedNumber }}</div>
+                <div class="hms-cell-sub">{{ row.wardName }}</div>
+              </td>
+              <td>
+                <div class="hms-cell-primary">{{ row.patientName }}</div>
+                <div class="hms-cell-sub">
+                  {{ row.diagnosis ? row.diagnosis + ' · ' : '' }}{{ row.admissionNumber }}
+                </div>
+              </td>
+              <td>{{ row.doctorName }}</td>
+              <td class="hms-cell-num">{{ row.daysAdmitted }}</td>
+              <td class="hms-cell-num">{{ row.runningBalance | number: '1.2-2' }}</td>
+              <td>
+                <p-tag [value]="row.hasTodayVisit ? 'Done' : 'Pending'" [severity]="row.hasTodayVisit ? 'success' : 'warn'" />
+              </td>
+              <td class="hms-cell-actions">
+                <button pButton type="button" label="Round" class="hms-btn-row" (click)="$event.stopPropagation(); startRounds(row)"></button>
+              </td>
+            </tr>
+          </ng-template>
+          <ng-template #emptymessage>
+            <tr>
+              <td colspan="7" class="hms-table-empty-cell hms-table-empty-cell--crud">
+                @if (rows.length && !filteredRows.length) {
+                  <app-hms-crud-empty-state
+                    icon="pi pi-search"
+                    title="No inpatients match"
+                    description="Check the patient name or bed, or remove a filter."
+                    secondaryLabel="Clear filters"
+                    (secondaryAction)="clearFilters()"
+                  />
+                } @else {
+                  <app-hms-crud-empty-state
+                    icon="pi pi-users"
+                    title="No active inpatients"
+                    description="Admitted patients appear here for charges, rounds, transfer and discharge."
+                    primaryLabel="Admissions desk"
+                    primaryIcon="pi pi-sign-in"
+                    (primaryAction)="goToAdmissions()"
+                  />
+                }
+              </td>
+            </tr>
+          </ng-template>
+          <ng-template pTemplate="loadingbody">
+            <app-hms-table-loading-body [cols]="7" />
+          </ng-template>
+        </p-table>
+      </div>
+
+      <aside class="hms-panel-card" aria-label="Selected inpatient">
+        @if (selected; as s) {
+          <h2 class="hms-panel-card__title">{{ s.patientName }}</h2>
+          <p class="hms-panel-card__note">
+            {{ s.bedNumber }} · Day {{ s.daysAdmitted }} · {{ s.doctorName }}
+          </p>
+          <div class="hms-kv-row"><span>Admission</span><span class="hms-cell-mono">{{ s.admissionNumber }}</span></div>
+          @if (s.patientNumber) {
+            <div class="hms-kv-row"><span>MRN</span><span class="hms-cell-mono">{{ s.patientNumber }}</span></div>
+          }
+          <div class="hms-kv-row"><span>Department</span><span>{{ s.departmentName }}</span></div>
+          <div class="hms-kv-row"><span>Ward / bed</span><span>{{ s.wardName }} · {{ s.bedNumber }}</span></div>
+          <div class="hms-kv-row"><span>Admitted</span><span>{{ s.admissionDate | hmsDate }}</span></div>
+          @if (s.expectedDischargeDate) {
+            <div class="hms-kv-row"><span>Expected discharge</span><span>{{ s.expectedDischargeDate | hmsDate }}</span></div>
+          }
+          @if (s.diagnosis) {
+            <div class="hms-kv-row"><span>Diagnosis</span><span>{{ s.diagnosis }}</span></div>
+          }
+          @if (s.runningInvoiceNo) {
+            <div class="hms-kv-row"><span>Running invoice</span><span class="hms-cell-mono">{{ s.runningInvoiceNo }}</span></div>
+          }
+          <div class="hms-kv-row">
+            <span>Balance</span>
+            <span [style.color]="s.runningBalance > 0 ? '#b45309' : '#047857'">{{ s.runningBalance | number: '1.2-2' }}</span>
+          </div>
+
+          <div class="inpatient-panel-actions">
+            <button pButton type="button" label="Add charge" icon="pi pi-plus" class="hms-btn-secondary" (click)="openCharge(s)"></button>
+            <button pButton type="button" label="Rounds" icon="pi pi-heart" class="hms-btn-secondary" (click)="startRounds(s)"></button>
+            <button pButton type="button" label="Transfer" icon="pi pi-arrow-right-arrow-left" class="hms-btn-secondary" (click)="openTransfer(s)"></button>
+          </div>
+          <button pButton type="button" label="Discharge" icon="pi pi-sign-out" class="hms-aside-cta w-full" (click)="openDischarge(s)"></button>
+        } @else {
+          <h2 class="hms-panel-card__title">No inpatient selected</h2>
+          <p class="hms-panel-card__note">Select a row to post charges, start rounds, transfer bed or discharge.</p>
+        }
+      </aside>
+    </div>
+  </div>
+</app-surface-panel>
+
+<p-dialog [(visible)]="chargeOpen" [modal]="true" styleClass="hms-crud-dialog hms-dialog-s">
+  <ng-template #header>
+    <div>
+      <div class="p-dialog-title">Add charge</div>
+      <div class="hms-dialog-subtitle">{{ selected?.patientName }} · posts to the running tab, no upfront payment</div>
+    </div>
+  </ng-template>
+  <div class="hms-dialog-body">
+    <div class="hms-dialog-scroll">
+      <div class="hms-field">
+        <label class="hms-field-label hms-field-label--required" for="chg-svc">IPD / Test service</label>
+        <p-select inputId="chg-svc" [(ngModel)]="chargeServiceId" [options]="ipdServices" optionLabel="title" optionValue="id" [filter]="true" styleClass="w-full" appendTo="body" />
+      </div>
+    </div>
+    <div class="hms-dialog-footer">
+      <button pButton type="button" label="Cancel" [text]="true" (click)="chargeOpen = false"></button>
+      <button pButton type="button" label="Post charge" icon="pi pi-check" [loading]="saving" (click)="submitCharge()"></button>
+    </div>
+  </div>
+</p-dialog>
+
+<p-dialog [(visible)]="transferOpen" [modal]="true" styleClass="hms-crud-dialog hms-dialog-s">
+  <ng-template #header>
+    <div>
+      <div class="p-dialog-title">Transfer bed</div>
+      <div class="hms-dialog-subtitle">{{ selected?.patientName }} · currently {{ selected?.wardName }} · {{ selected?.bedNumber }}</div>
+    </div>
+  </ng-template>
+  <div class="hms-dialog-body">
+    <div class="hms-dialog-scroll">
+      <div class="hms-field-grid-2">
+        <div class="hms-field">
+          <label class="hms-field-label hms-field-label--required" for="trf-ward">Ward</label>
+          <p-select inputId="trf-ward" [(ngModel)]="transferWardId" [options]="transferWards" optionLabel="name" optionValue="id" styleClass="w-full" appendTo="body" (onChange)="onTransferWardChange()" />
+        </div>
+        <div class="hms-field">
+          <label class="hms-field-label hms-field-label--required" for="trf-bed">Bed</label>
+          <p-select inputId="trf-bed" [(ngModel)]="transferBedId" [options]="transferBeds" optionLabel="bedNumber" optionValue="id" placeholder="Available bed" styleClass="w-full" appendTo="body" />
+        </div>
+      </div>
+    </div>
+    <div class="hms-dialog-footer">
+      <button pButton type="button" label="Cancel" [text]="true" (click)="transferOpen = false"></button>
+      <button pButton type="button" label="Transfer" icon="pi pi-check" [loading]="saving" (click)="submitTransfer()"></button>
+    </div>
+  </div>
+</p-dialog>
+
+<p-dialog [(visible)]="dischargeOpen" [modal]="true" styleClass="hms-crud-dialog hms-dialog-m">
+  <ng-template #header>
+    <div>
+      <div class="p-dialog-title">Discharge — {{ selected?.patientName }}</div>
+      <div class="hms-dialog-subtitle">{{ selected?.bedNumber }} · Day {{ selected?.daysAdmitted }} · {{ selected?.doctorName }}</div>
+    </div>
+  </ng-template>
+  <div class="hms-dialog-body">
+    <div class="hms-dialog-scroll">
+      @if (selected && selected.runningBalance > 0) {
+        <div class="hms-callout-warn mb-3">
+          Outstanding balance <b>{{ selected.runningBalance | number: '1.2-2' }}</b> — collect at the cashier after discharge.
+        </div>
+      }
+      <div class="hms-field-grid-2">
+        <div class="hms-field hms-span-full">
+          <label class="hms-field-label" for="dis-summary">Discharge summary</label>
+          <textarea id="dis-summary" pTextarea rows="3" class="w-full" [(ngModel)]="dischargeSummary"></textarea>
+        </div>
+        <div class="hms-field hms-span-full">
+          <label class="hms-field-label" for="dis-instr">Instructions</label>
+          <textarea id="dis-instr" pTextarea rows="2" class="w-full" [(ngModel)]="dischargeInstructions"></textarea>
+        </div>
+      </div>
+    </div>
+    <div class="hms-dialog-footer">
+      <button pButton type="button" label="Cancel" [text]="true" (click)="dischargeOpen = false"></button>
+      <button pButton type="button" label="Discharge" icon="pi pi-check" [loading]="saving" (click)="submitDischarge()"></button>
+    </div>
+  </div>
+</p-dialog>

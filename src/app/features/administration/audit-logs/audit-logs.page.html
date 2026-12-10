@@ -4,7 +4,7 @@
   subtitle="Platform activity across hospitals, users, and configuration"
 >
   <div surfacePanelActions class="hms-crud-actions">
-    <div class="flex items-center gap-3 rounded-lg border border-[var(--hms-color-border)] bg-[var(--hms-color-surface)] px-3 py-2">
+    <label class="al-toggle" for="al-audit-enabled">
       <p-toggleswitch
         inputId="al-audit-enabled"
         [ngModel]="auditLogsEnabled"
@@ -12,114 +12,185 @@
         name="alAuditEnabled"
         [disabled]="auditToggleLoading || auditToggleSaving"
       />
-      <label for="al-audit-enabled" class="cursor-pointer text-sm font-medium text-[var(--hms-color-text)]">
-        Audit logging {{ auditLogsEnabled ? 'On' : 'Off' }}
-      </label>
-    </div>
+      <span>Audit logging {{ auditLogsEnabled ? 'On' : 'Off' }}</span>
+    </label>
   </div>
-  <div class="hms-crud-body-spacer" aria-hidden="true"></div>
-  <div class="hms-crud-panel-body">
+
+  <div class="hms-crud-panel-body al-stack">
     @if (!auditLogsEnabled && !auditToggleLoading) {
-      <p-message
-        severity="warn"
-        text="Audit logging is off. New activity will not be recorded. Existing logs remain available below."
-        styleClass="mb-4 w-full"
-      />
+      <div class="hms-callout-warn">
+        Audit logging is off. New activity will not be recorded. Existing logs remain available below.
+      </div>
     }
     @if (errorMessage) {
-      <p-message severity="error" [text]="errorMessage" styleClass="mb-4 w-full" />
+      <p-message severity="error" [text]="errorMessage" styleClass="w-full" />
     }
 
-    <div class="mb-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
-      <div class="flex min-w-[10rem] flex-1 flex-col gap-1">
-        <label class="hms-field-label" for="al-entity">Entity type</label>
-        <input
-          pInputText
-          id="al-entity"
-          class="w-full"
-          [(ngModel)]="filterEntityType"
-          name="alEntity"
-          placeholder="e.g. Hospital"
+    <div class="hms-table-card">
+      <div class="hms-table-toolbar">
+        <span class="hms-search">
+          <i class="pi pi-search" aria-hidden="true"></i>
+          <input
+            pInputText
+            class="hms-toolbar-search"
+            [(ngModel)]="filterEntityType"
+            name="alEntity"
+            placeholder="Entity type (e.g. Hospital)…"
+            aria-label="Filter by entity type"
+            (keydown.enter)="applyFilters()"
+          />
+        </span>
+        <app-hms-filter-chips
+          [chips]="datePresetChips"
+          [value]="datePreset"
+          (valueChange)="onDatePreset($event)"
+          ariaLabel="Date range"
         />
+        @if (datePreset === 'custom') {
+          <p-datepicker
+            inputId="al-from"
+            [(ngModel)]="filterDateFrom"
+            name="alFrom"
+            [showIcon]="true"
+            dateFormat="dd/mm/yy"
+            placeholder="From"
+            styleClass="al-date"
+            appendTo="body"
+          />
+          <p-datepicker
+            inputId="al-to"
+            [(ngModel)]="filterDateTo"
+            name="alTo"
+            [showIcon]="true"
+            dateFormat="dd/mm/yy"
+            placeholder="To"
+            styleClass="al-date"
+            appendTo="body"
+          />
+        }
+        <button pButton type="button" label="Apply" icon="pi pi-filter" class="hms-btn-row" (click)="applyFilters()"></button>
+        @if (hasActiveFilter) {
+          <button pButton type="button" label="Clear" class="hms-btn-row" (click)="clearFilters()"></button>
+        }
+        <span class="hms-toolbar-count">{{ countText }}</span>
       </div>
-      <div class="flex flex-col gap-1">
-        <label class="hms-field-label" for="al-from">From</label>
-        <p-datepicker
-          inputId="al-from"
-          [(ngModel)]="filterDateFrom"
-          name="alFrom"
-          [showIcon]="true"
-          dateFormat="dd/mm/yy"
-          styleClass="w-full"
-          appendTo="body"
-        />
-      </div>
-      <div class="flex flex-col gap-1">
-        <label class="hms-field-label" for="al-to">To</label>
-        <p-datepicker
-          inputId="al-to"
-          [(ngModel)]="filterDateTo"
-          name="alTo"
-          [showIcon]="true"
-          dateFormat="dd/mm/yy"
-          styleClass="w-full"
-          appendTo="body"
-        />
-      </div>
-      <div class="flex gap-2">
-        <button pButton type="button" label="Apply" icon="pi pi-filter" (click)="applyFilters()"></button>
-        <button pButton type="button" label="Clear" severity="secondary" [outlined]="true" (click)="clearFilters()"></button>
-      </div>
-    </div>
 
-    <p-table
-      [showLoader]="false"
-      [value]="rows"
-      [lazy]="true"
-      [paginator]="showPaginator"
-      [alwaysShowPaginator]="false"
-      [rows]="tablePageSize"
-      [totalRecords]="totalCount"
-      [loading]="loading"
-      [rowsPerPageOptions]="[10, 20, 50]"
-      (onLazyLoad)="onLazyLoad($event)"
-      [tableStyle]="{ 'min-width': '100%' }"
-      styleClass="p-datatable-sm hms-crud-table"
-    >
-      <ng-template #header>
-        <tr>
-          <th>When</th>
-          <th>User</th>
-          <th>Action</th>
-          <th>Entity type</th>
-          <th>Entity id</th>
-          <th>IP</th>
-        </tr>
-      </ng-template>
-      <ng-template #body let-row>
-        <tr>
-          <td class="whitespace-nowrap text-sm text-slate-600">{{ row.createdAt | date: 'medium' }}</td>
-          <td class="text-sm">{{ row.userName ?? '—' }}</td>
-          <td class="font-mono text-xs">{{ row.action }}</td>
-          <td class="text-sm">{{ row.entityType }}</td>
-          <td class="font-mono text-xs text-slate-500">{{ row.entityId ?? '—' }}</td>
-          <td class="font-mono text-xs text-slate-500">{{ row.ipAddress ?? '—' }}</td>
-        </tr>
-      </ng-template>
-      <ng-template #emptymessage>
-        <tr>
-          <td colspan="6" class="hms-table-empty-cell hms-table-empty-cell--crud">
-            <app-hms-crud-empty-state
-              icon="pi pi-history"
-              [title]="hasActiveFilter ? 'No matching audit entries' : 'No audit entries yet'"
-              [description]="hasActiveFilter ? 'Try adjusting entity type or date filters.' : 'System activity will appear here as users make changes.'"
-            />
-          </td>
-        </tr>
-      </ng-template>
-      <ng-template pTemplate="loadingbody" let-columns>
-        <app-hms-table-loading-body [cols]="columns?.length || 6" />
-      </ng-template>
-    </p-table>
+      <p-table
+        #dt
+        [showLoader]="false"
+        [value]="rows"
+        [lazy]="true"
+        [paginator]="showPaginator"
+        [alwaysShowPaginator]="false"
+        [rows]="tablePageSize"
+        [totalRecords]="totalCount"
+        [loading]="loading"
+        [rowsPerPageOptions]="[10, 20, 50]"
+        (onLazyLoad)="onLazyLoad($event)"
+        [tableStyle]="{ 'min-width': '100%' }"
+        styleClass="p-datatable-sm hms-crud-table"
+      >
+        <ng-template #header>
+          <tr>
+            <th>Time</th>
+            <th>User</th>
+            <th>Action</th>
+            <th>Entity</th>
+            <th>IP</th>
+            <th class="hms-cell-actions"></th>
+          </tr>
+        </ng-template>
+        <ng-template #body let-row>
+          <tr>
+            <td class="hms-cell-mono al-time">
+              {{ row.createdAt | hmsDate: 'timeSeconds' }}
+              <div class="hms-cell-sub">{{ row.createdAt | hmsDate }}</div>
+            </td>
+            <td class="hms-cell-primary">{{ row.userName ?? '—' }}</td>
+            <td class="hms-cell-mono">{{ row.action }}</td>
+            <td>
+              {{ row.entityType }}
+              @if (row.entityId) {
+                <span class="hms-cell-mono al-entity-id">#{{ row.entityId }}</span>
+              }
+            </td>
+            <td class="hms-cell-mono">{{ row.ipAddress ?? '—' }}</td>
+            <td class="hms-cell-actions">
+              @if (hasChanges(row)) {
+                <button
+                  pButton
+                  type="button"
+                  icon="pi pi-eye"
+                  [text]="true"
+                  severity="secondary"
+                  pTooltip="View changes"
+                  tooltipPosition="top"
+                  aria-label="View changes"
+                  (click)="openDetail(row)"
+                ></button>
+              }
+            </td>
+          </tr>
+        </ng-template>
+        <ng-template #emptymessage>
+          <tr>
+            <td colspan="6" class="hms-table-empty-cell hms-table-empty-cell--crud">
+              @if (hasActiveFilter) {
+                <app-hms-crud-empty-state
+                  icon="pi pi-search"
+                  title="No matching audit entries"
+                  description="Try adjusting the entity type or date range."
+                  secondaryLabel="Clear filters"
+                  secondaryIcon="pi pi-filter-slash"
+                  (secondaryAction)="clearFilters()"
+                />
+              } @else {
+                <app-hms-crud-empty-state
+                  icon="pi pi-history"
+                  title="No audit entries yet"
+                  description="System activity will appear here as users make changes."
+                />
+              }
+            </td>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="loadingbody">
+          <app-hms-table-loading-body [cols]="6" />
+        </ng-template>
+      </p-table>
+    </div>
   </div>
 </app-surface-panel>
+
+<p-dialog [(visible)]="detailOpen" [modal]="true" styleClass="hms-crud-dialog hms-dialog-m">
+  <ng-template #header>
+    <div class="min-w-0">
+      <span class="p-dialog-title">{{ detailRow?.action }}</span>
+      @if (detailRow) {
+        <div class="hms-dialog-subtitle">
+          {{ detailRow.entityType }}{{ detailRow.entityId ? ' #' + detailRow.entityId : '' }} ·
+          {{ detailRow.userName ?? 'System' }} · {{ detailRow.createdAt | hmsDate: 'datetime' }}
+        </div>
+      }
+    </div>
+  </ng-template>
+  <div class="hms-dialog-body">
+    <div class="hms-dialog-scroll">
+      @if (detailRow) {
+        <div class="hms-field-grid-2">
+          <div class="hms-field">
+            <span class="hms-field-label">Before</span>
+            <pre class="al-json">{{ prettyJson(detailRow.oldValues) }}</pre>
+          </div>
+          <div class="hms-field">
+            <span class="hms-field-label">After</span>
+            <pre class="al-json">{{ prettyJson(detailRow.newValues) }}</pre>
+          </div>
+        </div>
+      }
+    </div>
+  </div>
+  <ng-template #footer>
+    <button pButton type="button" label="Close" [text]="true" (click)="detailOpen = false"></button>
+  </ng-template>
+</p-dialog>

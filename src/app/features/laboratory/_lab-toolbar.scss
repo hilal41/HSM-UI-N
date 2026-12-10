@@ -65,3 +65,28 @@
   height: 0.75rem;
   font-size: 0.7rem;
 }
+
+@media (max-width: 960px) {
+  :host ::ng-deep .lt-toolbar-select.p-select,
+  :host ::ng-deep .lt-toolbar-select--narrow.p-select {
+    width: 100%;
+    min-width: 0;
+    flex: 1 1 calc(50% - 0.35rem);
+  }
+
+  :host ::ng-deep .lt-toolbar-date.p-datepicker {
+    width: 100%;
+    min-width: 0;
+    flex: 1 1 calc(50% - 0.35rem);
+  }
+}
+
+@media (max-width: 640px) {
+  :host ::ng-deep .lt-toolbar-select.p-select,
+  :host ::ng-deep .lt-toolbar-select--narrow.p-select,
+  :host ::ng-deep .lt-toolbar-date.p-datepicker {
+    flex: 1 1 100%;
+    width: 100%;
+    max-width: 100%;
+  }
+}

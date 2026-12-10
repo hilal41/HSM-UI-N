@@ -1,0 +1,125 @@
+<app-surface-panel class="hms-crud-surface" title="IPD Dashboard" subtitle="Inpatient overview for this branch">
+  <div surfacePanelActions class="hms-crud-actions">
+    <button pButton type="button" label="Active inpatients" icon="pi pi-users" class="hms-toolbar-chip" routerLink="/app/ipd/active-inpatients"></button>
+    <button
+      pButton
+      type="button"
+      label="New admission"
+      icon="pi pi-plus"
+      class="hms-toolbar-solid"
+      routerLink="/app/ipd/admissions"
+      [queryParams]="{ admit: 1 }"
+    ></button>
+  </div>
+
+  <div class="hms-crud-body-spacer" aria-hidden="true"></div>
+  <div class="hms-crud-panel-body">
+    <div class="hms-stack">
+      @if (errorMessage && !loading) {
+        <app-hms-state-panel
+          kind="error"
+          title="Couldn't load the IPD dashboard"
+          [message]="errorMessage"
+          primaryLabel="Retry"
+          primaryIcon="pi pi-refresh"
+          (primaryAction)="load()"
+        />
+      } @else {
+        <app-hms-stat-cards [stats]="stats" [loading]="loading" />
+
+        <div class="hms-table-card">
+          <div class="hms-table-toolbar">
+            <span class="hms-search">
+              <i class="pi pi-search" aria-hidden="true"></i>
+              <input
+                pInputText
+                type="search"
+                class="hms-toolbar-search"
+                [placeholder]="groupBy === 'ward' ? 'Ward…' : 'Department…'"
+                aria-label="Search occupancy"
+                [(ngModel)]="search"
+              />
+            </span>
+            <app-hms-filter-chips [chips]="groupChips" [(value)]="groupBy" ariaLabel="Group occupancy" />
+            <span class="hms-toolbar-count">{{ countText }}</span>
+          </div>
+          <p-table [showLoader]="false" [value]="filteredRows" [loading]="loading" styleClass="p-datatable-sm hms-crud-table">
+            <ng-template #header>
+              <tr>
+                <th>{{ groupBy === 'ward' ? 'Ward' : 'Department' }}</th>
+                @if (groupBy === 'ward') {
+                  <th>Department</th>
+                }
+                <th class="hms-cell-num" style="width: 100px">Beds</th>
+                <th class="hms-cell-num" style="width: 100px">Occupied</th>
+                <th class="hms-cell-num" style="width: 100px">Available</th>
+                <th class="hms-cell-num" style="width: 110px">Unavailable</th>
+                <th style="width: 120px">Occupancy</th>
+              </tr>
+            </ng-template>
+            <ng-template #body let-row>
+              <tr>
+                <td>
+                  <div class="hms-cell-primary">{{ row.name }}</div>
+                  @if (row.sub) {
+                    <div class="hms-cell-sub">{{ row.sub }}</div>
+                  }
+                </td>
+                @if (groupBy === 'ward') {
+                  <td>{{ row.department || '—' }}</td>
+                }
+                <td class="hms-cell-num">{{ row.beds }}</td>
+                <td class="hms-cell-num">{{ row.occupied }}</td>
+                <td class="hms-cell-num">{{ row.available }}</td>
+                <td class="hms-cell-num">{{ row.unavailable }}</td>
+                <td>
+                  @if (row.beds > 0) {
+                    <span class="hms-pill" [ngClass]="occupancyPillClass(row.percent)">{{ row.percent }}%</span>
+                  } @else {
+                    <span class="hms-pill hms-pill--muted">No beds</span>
+                  }
+                </td>
+              </tr>
+            </ng-template>
+            <ng-template #emptymessage>
+              <tr>
+                <td [attr.colspan]="groupBy === 'ward' ? 7 : 6" class="hms-table-empty-cell hms-table-empty-cell--crud">
+                  @if (tableError) {
+                    <app-hms-crud-empty-state
+                      icon="pi pi-exclamation-circle"
+                      title="Couldn't load ward occupancy"
+                      description="Ward or admission data could not be loaded. Try again."
+                      primaryLabel="Retry"
+                      primaryIcon="pi pi-refresh"
+                      (primaryAction)="load()"
+                    />
+                  } @else if (rows.length && search.trim()) {
+                    <app-hms-crud-empty-state
+                      icon="pi pi-search"
+                      [title]="'Nothing matches “' + search.trim() + '”'"
+                      description="Check the spelling of the ward or department."
+                      secondaryLabel="Clear search"
+                      (secondaryAction)="search = ''"
+                    />
+                  } @else {
+                    <app-hms-crud-empty-state
+                      icon="pi pi-building"
+                      title="No wards yet"
+                      description="Set up wards and beds to see occupancy here."
+                      primaryLabel="Set up wards"
+                      primaryIcon="pi pi-plus"
+                      (primaryAction)="goToWards()"
+                    />
+                  }
+                </td>
+              </tr>
+            </ng-template>
+            <ng-template pTemplate="loadingbody">
+              <app-hms-table-loading-body [cols]="7" />
+            </ng-template>
+          </p-table>
+        </div>
+      }
+    </div>
+  </div>
+</app-surface-panel>

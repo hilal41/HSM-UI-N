@@ -5,6 +5,7 @@ import {
   ElementRef,
   HostListener,
   inject,
+  input,
   OnInit,
   Renderer2,
   signal,
@@ -19,7 +20,7 @@ import { AuthApiService } from '../../../core/api/auth-api.service';
 import { MeApiService } from '../../../core/api/me-api.service';
 import { AuthSessionService } from '../../../core/services/auth-session.service';
 import { MenuAccessService } from '../../../core/services/menu-access.service';
-import { userDisplayName } from '../../utils/user-display.utils';
+import { userDisplayName, userInitials } from '../../utils/user-display.utils';
 import { BranchSwitcherComponent } from '../branch-switcher/branch-switcher.component';
 import { SessionBootstrapService } from '../../../core/services/session-bootstrap.service';
 
@@ -28,6 +29,9 @@ import { SessionBootstrapService } from '../../../core/services/session-bootstra
   imports: [NgStyle, BranchSwitcherComponent, RouterLink],
   templateUrl: './account-menu.component.html',
   styleUrl: './account-menu.component.scss',
+  host: {
+    '[class.account-menu--drawer]': 'appearance() === "drawer"',
+  },
 })
 export class AccountMenuComponent implements OnInit {
   private readonly session = inject(AuthSessionService);
@@ -47,6 +51,11 @@ export class AccountMenuComponent implements OnInit {
 
   private dropdownPortaled = false;
 
+  /** `avatar` = top-bar trigger + popover; `drawer` = inline user row + links + Sign out (mobile nav). */
+  readonly appearance = input<'avatar' | 'drawer'>('avatar');
+  /** Show the branch select inside the popover (the shell shows a header branch pill instead). */
+  readonly showBranch = input(true);
+
   readonly menuOpen = signal(false);
   readonly panelStyle = signal<Record<string, string>>({});
   readonly profilePicture = signal<string | null>(null);
@@ -56,6 +65,7 @@ export class AccountMenuComponent implements OnInit {
   readonly accountLinks = this.menuAccess.accountMenuItems;
 
   readonly displayName = computed(() => userDisplayName(this.session.user()));
+  readonly initials = computed(() => userInitials(this.session.user()));
   readonly roleLabel = computed(() => {
     if (this.session.isPlatformUser()) return 'Developer';
     return this.session.user()?.roleName ?? '—';

@@ -1,0 +1,33 @@
+@import '../../../shared/components/module-dashboard-shell/module-dashboard-links.shared.scss';
+
+.cdash-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.cdash-stack > .hms-table-card {
+  flex: 0 0 auto;
+}
+
+.cdash-error {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--hms-color-danger, #b91c1c);
+}
+
+.cdash-links {
+  padding: 12px 14px;
+}
+
+.cdash-links__title {
+  margin: 0 0 10px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--hms-color-text, #0f172a);
+}

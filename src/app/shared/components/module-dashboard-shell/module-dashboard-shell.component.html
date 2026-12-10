@@ -1,0 +1,28 @@
+<div class="mod-dash-root">
+  <header class="mod-dash-welcome hms-card" [attr.aria-label]="title() + ' overview'">
+    <div class="mod-dash-welcome__brand">
+      <span class="mod-dash-welcome__icon" aria-hidden="true"><i [class]="icon()"></i></span>
+      <div class="mod-dash-welcome__main">
+        <h1 class="mod-dash-welcome__title">{{ title() }}</h1>
+        <p class="mod-dash-welcome__sub">{{ subtitle() }}</p>
+      </div>
+    </div>
+    <div class="mod-dash-welcome__aside">
+      <ng-content select="[modDashHeaderAside]" />
+    </div>
+  </header>
+
+  <ng-content select="[modDashLedger]" />
+
+  <ng-content select="[modDashStats]" />
+
+  <ng-content select="[modDashCharts]" />
+
+  <section class="mod-dash-panel hms-card" aria-label="Quick actions">
+    <header class="mod-dash-panel__head">
+      <h2 class="mod-dash-panel__title">Quick actions</h2>
+      <p class="mod-dash-panel__desc">Jump to common tasks in this module</p>
+    </header>
+    <ng-content select="[modDashLinks]" />
+  </section>
+</div>

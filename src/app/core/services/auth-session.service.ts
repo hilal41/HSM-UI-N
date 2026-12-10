@@ -1,4 +1,5 @@
 import { computed, Injectable, signal } from '@angular/core';
+import { resolveBranchTimeZone } from '../../shared/utils/branch-calendar-date.util';
 import type { BranchSummary, LoginResponse, UserSummary } from '../models/api-contracts';
 
 const STORAGE_ACCESS = 'hms_access_token';
@@ -39,6 +40,9 @@ export class AuthSessionService {
     const id = this.activeBranchIdSignal();
     return this.branchesSignal().find((b) => b.id === id) ?? null;
   });
+
+  /** IANA zone of the active branch — the calendar every "today" and business date is judged in. */
+  readonly branchTimeZone = computed(() => resolveBranchTimeZone(this.activeBranch()?.timeZoneId));
 
   constructor() {
     this.restoreFromStorage();

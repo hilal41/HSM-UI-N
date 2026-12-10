@@ -1,59 +1,263 @@
 <app-surface-panel class="hms-crud-surface" title="Sales History" subtitle="Completed pharmacy sales">
   <div surfacePanelActions class="hms-crud-actions">
-    <input pInputText [(ngModel)]="searchInput" placeholder="Sale no / patient…" (keyup.enter)="onLazyLoad({ first: 0, rows: pageSize })" />
-    <button pButton type="button" icon="pi pi-search" [outlined]="true" (click)="onLazyLoad({ first: 0, rows: pageSize })"></button>
+    <button
+      pButton
+      type="button"
+      label="Export Excel"
+      icon="pi pi-file-excel"
+      class="hms-toolbar-chip"
+      [loading]="exporting"
+      [disabled]="totalCount === 0"
+      (click)="exportCsv()"
+    ></button>
   </div>
   <div class="hms-crud-body-spacer" aria-hidden="true"></div>
   <div class="hms-crud-panel-body">
-    <p-table
-      [value]="rows"
-      [lazy]="true"
-      [paginator]="showPaginator"
-      [alwaysShowPaginator]="false"
-      [rows]="tablePageSize"
-      [totalRecords]="totalCount"
-      [loading]="loading"
-      [showLoader]="false"
-      (onLazyLoad)="onLazyLoad($event)"
-      styleClass="p-datatable-sm hms-crud-table"
-    >
-      <ng-template pTemplate="header">
-        <tr><th>Sale</th><th>Date</th><th>Type</th><th>Patient</th><th>Total</th><th></th></tr>
-      </ng-template>
-      <ng-template pTemplate="body" let-row>
-        <tr>
-          <td class="font-mono text-sm">{{ row.saleNo }}</td>
-          <td>{{ row.saleDate | date: 'short' }}</td>
-          <td>{{ row.saleType }}</td>
-          <td>{{ row.patientName || '—' }}</td>
-          <td>{{ row.total }}</td>
-          <td class="text-right">
-            <button pButton type="button" label="View" class="p-button-text" (click)="openDetail(row)"></button>
-          </td>
-        </tr>
-      </ng-template>
-      <ng-template pTemplate="emptymessage">
-        <tr>
-          <td colspan="6" class="hms-table-empty-cell hms-table-empty-cell--crud">
-            <app-hms-crud-empty-state
-              icon="pi pi-shopping-cart"
-              title="No sales yet"
-              description="Completed dispensary sales will appear here."
-            />
-          </td>
-        </tr>
-      </ng-template>
-    </p-table>
+    <div class="hms-table-card">
+      <div class="hms-table-toolbar">
+        <span class="hms-search">
+          <i class="pi pi-search" aria-hidden="true"></i>
+          <input
+            pInputText
+            class="hms-toolbar-search"
+            aria-label="Search sales"
+            [(ngModel)]="searchInput"
+            placeholder="Sale no / patient…"
+            (keyup.enter)="applySearch()"
+          />
+        </span>
+        @if (searchInput.trim() || appliedSearch) {
+          <button pButton type="button" label="Search" class="hms-btn-row" (click)="applySearch()"></button>
+        }
+        <span class="hms-toolbar-count">{{ countText }}</span>
+      </div>
+      <p-table
+        [value]="rows"
+        [lazy]="true"
+        [paginator]="showPaginator"
+        [alwaysShowPaginator]="false"
+        [rows]="tablePageSize"
+        [(first)]="first"
+        [totalRecords]="totalCount"
+        [loading]="loading"
+        [showLoader]="false"
+        (onLazyLoad)="onLazyLoad($event)"
+        styleClass="p-datatable-sm hms-crud-table"
+      >
+        <ng-template #header>
+          <tr>
+            <th>Sale no</th>
+            <th>Time</th>
+            <th>Customer</th>
+            <th class="hms-cell-num">Lines</th>
+            <th class="hms-cell-num">Amount</th>
+            <th>Type</th>
+            <th>Status</th>
+            <th class="hms-cell-actions"></th>
+          </tr>
+        </ng-template>
+        <ng-template #body let-row>
+          <tr>
+            <td class="hms-cell-mono">{{ row.saleNo }}</td>
+            <td>
+              {{ row.saleDate | hmsDate: 'time' }}
+              <span class="hms-cell-sub">{{ row.saleDate | hmsDate }}</span>
+            </td>
+            <td><span class="hms-cell-primary">{{ row.patientName || 'Walk-in' }}</span></td>
+            <td class="hms-cell-num">{{ row.lines?.length ?? '—' }}</td>
+            <td class="hms-cell-num">{{ row.total | number: '1.2-2' }}</td>
+            <td>
+              <p-tag [severity]="isRx(row) ? 'info' : 'secondary'" [value]="isRx(row) ? 'Rx' : 'Walk-in'" />
+            </td>
+            <td><p-tag [severity]="statusSeverity(row.status)" [value]="row.status" /></td>
+            <td class="hms-cell-actions">
+              <button pButton type="button" label="Receipt" class="hms-btn-row" (click)="openDetail(row)"></button>
+              @if (canVoid(row)) {
+                <button
+                  pButton
+                  type="button"
+                  icon="pi pi-times"
+                  [text]="true"
+                  severity="danger"
+                  (click)="askVoid(row, $event)"
+                  [attr.aria-label]="'Cancel sale ' + row.saleNo"
+                ></button>
+              }
+            </td>
+          </tr>
+        </ng-template>
+        <ng-template #loadingbody>
+          <app-hms-table-loading-body [cols]="8" />
+        </ng-template>
+        <ng-template #emptymessage>
+          <tr>
+            <td colspan="8" class="hms-table-empty-cell hms-table-empty-cell--crud">
+              @if (appliedSearch) {
+                <app-hms-crud-empty-state
+                  icon="pi pi-search"
+                  [title]="'No sales match “' + appliedSearch + '”'"
+                  description="Check the sale number or patient name, or clear the search."
+                  secondaryLabel="Clear search"
+                  (secondaryAction)="clearSearch()"
+                />
+              } @else {
+                <app-hms-crud-empty-state
+                  icon="pi pi-shopping-cart"
+                  title="No sales yet"
+                  description="Completed dispensary sales will appear here."
+                />
+              }
+            </td>
+          </tr>
+        </ng-template>
+      </p-table>
+    </div>
   </div>
 </app-surface-panel>
 
-<p-dialog [(visible)]="detailOpen" [header]="detail?.saleNo || 'Sale'" [modal]="true" [style]="{ width: '32rem' }" (onHide)="detail = null">
-  @if (detail) {
-    <ul class="text-sm">
-      @for (l of detail.lines; track l.id) {
-        <li>{{ l.medicineName }} · {{ l.batchNumber }} · {{ l.qty }} × {{ l.unitPrice }} = {{ l.lineTotal }}</li>
+<p-dialog
+  [(visible)]="detailOpen"
+  [modal]="true"
+  [contentStyle]="{ overflow: 'hidden', padding: '0' }"
+  styleClass="hms-crud-dialog hms-dialog-m"
+  (onHide)="detail = null"
+>
+  <ng-template #header>
+    <div>
+      <span class="p-dialog-title">Receipt {{ detail?.saleNo }}</span>
+      @if (detail) {
+        <div class="hms-dialog-subtitle">
+          {{ detail.saleDate | hmsDate: 'datetime' }} · {{ detail.patientName || 'Walk-in' }} ·
+          {{ isRx(detail) ? 'Rx' : 'Walk-in' }}
+        </div>
       }
-    </ul>
-    <p class="mt-3"><strong>Total:</strong> {{ detail.total }}</p>
+    </div>
+  </ng-template>
+  @if (detail) {
+    <div class="hms-dialog-body">
+      <div class="hms-dialog-scroll">
+        <p-table [value]="detail.lines" styleClass="p-datatable-sm hms-crud-table">
+          <ng-template #header>
+            <tr>
+              <th>Medicine</th>
+              <th class="hms-cell-num">Qty</th>
+              <th class="hms-cell-num">Price</th>
+              <th class="hms-cell-num">Amount</th>
+            </tr>
+          </ng-template>
+          <ng-template #body let-l>
+            <tr>
+              <td>
+                <span class="hms-cell-primary">{{ l.medicineName }}</span>
+                <span class="hms-cell-sub">Batch {{ l.batchNumber }}</span>
+              </td>
+              <td class="hms-cell-num">{{ l.qty | number: '1.0-2' }}</td>
+              <td class="hms-cell-num">{{ l.unitPrice | number: '1.2-2' }}</td>
+              <td class="hms-cell-num">{{ l.lineTotal | number: '1.2-2' }}</td>
+            </tr>
+          </ng-template>
+        </p-table>
+        <div class="sale-totals">
+          <div class="hms-kv-row"><span>Subtotal</span><span>{{ detail.subTotal | number: '1.2-2' }}</span></div>
+          <div class="hms-kv-row"><span>Discount</span><span>{{ detail.discount | number: '1.2-2' }}</span></div>
+          <div class="hms-kv-row"><span>Tax</span><span>{{ detail.tax | number: '1.2-2' }}</span></div>
+          <div class="hms-kv-row sale-totals__grand"><span>Total</span><span>{{ detail.total | number: '1.2-2' }}</span></div>
+          <div class="hms-kv-row"><span>Paid</span><span>{{ detail.paidAmount | number: '1.2-2' }}</span></div>
+          @if (detail.balanceAmount > 0) {
+            <div class="hms-kv-row sale-owed">
+              <span>On khata{{ detail.customerName ? ' — ' + detail.customerName : '' }}</span>
+              <span>{{ detail.balanceAmount | number: '1.2-2' }}</span>
+            </div>
+          }
+          @for (p of detail.payments ?? []; track p.id) {
+            <div class="hms-kv-row sale-payment" [class.sale-payment--reversed]="p.amount < 0">
+              <span>
+                {{ paymentLabel(p.method) }}
+                @if (p.referenceNo) {
+                  · {{ p.referenceNo }}
+                }
+                @if (p.changeAmount) {
+                  · change {{ p.changeAmount | number: '1.2-2' }}
+                }
+              </span>
+              <span>{{ p.amount | number: '1.2-2' }}</span>
+            </div>
+          }
+          @if (detail.cashierName) {
+            <div class="hms-kv-row"><span>Cashier</span><span>{{ detail.cashierName }}</span></div>
+          }
+          @if (isCancelled(detail)) {
+            <p class="sale-cancelled">
+              Cancelled{{ detail.cancelReason ? ' — ' + detail.cancelReason : '' }}. Stock was returned and the
+              payment reversed.
+            </p>
+          }
+        </div>
+        @if (detail.notes) {
+          <p class="sale-notes">{{ detail.notes }}</p>
+        }
+      </div>
+    </div>
   }
+  <ng-template #footer>
+    <button pButton type="button" label="Close" [text]="true" (click)="detailOpen = false"></button>
+    <button
+      pButton
+      type="button"
+      label="Print receipt"
+      icon="pi pi-print"
+      class="hms-btn-secondary"
+      (click)="printReceipt()"
+    ></button>
+  </ng-template>
+</p-dialog>
+
+<!-- Voiding a sale rung up by mistake. The sale stays on record as Cancelled. -->
+<p-dialog
+  [visible]="voidTarget !== null"
+  (visibleChange)="voidTarget = $event ? voidTarget : null"
+  [modal]="true"
+  [contentStyle]="{ overflow: 'hidden', padding: '0' }"
+  styleClass="hms-crud-dialog hms-dialog-s"
+>
+  <ng-template #header>
+    <div>
+      <span class="p-dialog-title">Cancel sale {{ voidTarget?.saleNo }}?</span>
+      <div class="hms-dialog-subtitle">
+        Stock goes back to the batch it came from and the payment is reversed through today's drawer.
+      </div>
+    </div>
+  </ng-template>
+  <div class="hms-dialog-body">
+    <div class="hms-dialog-scroll">
+      <div class="hms-field">
+        <label class="hms-field-label hms-field-label--required" for="void-reason">Why is it being cancelled?</label>
+        <input
+          pInputText
+          id="void-reason"
+          class="w-full"
+          [(ngModel)]="voidReason"
+          name="voidReason"
+          placeholder="e.g. Rung up twice by mistake"
+        />
+        <p class="hms-field-hint">
+          If the customer is bringing medicine back, use Returns instead — that keeps the sale and refunds only
+          what came back.
+        </p>
+      </div>
+    </div>
+  </div>
+  <ng-template #footer>
+    <button pButton type="button" label="Keep the sale" [text]="true" (click)="voidTarget = null"></button>
+    <button
+      pButton
+      type="button"
+      label="Cancel the sale"
+      icon="pi pi-times"
+      severity="danger"
+      [loading]="voiding"
+      [disabled]="!voidReason.trim()"
+      (click)="confirmVoid()"
+    ></button>
+  </ng-template>
 </p-dialog>

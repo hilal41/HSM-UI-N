@@ -1,56 +1,302 @@
-<div class="phrmy-dash-root">
-  <header class="phrmy-dash-welcome hms-card" aria-label="Pharmacy overview">
-    <div class="phrmy-dash-welcome__brand">
-      <span class="phrmy-dash-welcome__icon" aria-hidden="true"><i class="pi pi-shopping-cart"></i></span>
-      <div class="phrmy-dash-welcome__main">
-        <h1 class="phrmy-dash-welcome__title">Pharmacy</h1>
-        <p class="phrmy-dash-welcome__sub">Today at a glance</p>
-      </div>
-    </div>
-  </header>
-
-  <div class="dash-stat-grid" aria-label="Pharmacy metrics">
-    @if (loading) {
-      @for (i of [0, 1, 2, 3]; track i) {
-        <app-dashboard-stat-card [loading]="true" [delay]="i * 40 + 'ms'" />
-      }
-    } @else if (errorMessage) {
-      <article class="dash-panel dash-inline-error hms-card" role="alert">
-        <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
-        <span>{{ errorMessage }}</span>
-      </article>
-    } @else {
-      @for (card of statCards; track card.key; let i = $index) {
-        <app-dashboard-stat-card [card]="card" [delay]="i * 40 + 'ms'" />
-      }
-    }
+<app-surface-panel class="hms-crud-surface" title="Pharmacy Dashboard" [subtitle]="subtitle()">
+  <div surfacePanelActions class="hms-crud-actions">
+    <p-menu #periodMenuRef [model]="periodMenu" [popup]="true" appendTo="body" />
+    <button
+      pButton
+      type="button"
+      class="hms-toolbar-chip"
+      [label]="periodLabel() + ' ▾'"
+      aria-haspopup="menu"
+      aria-label="Change sales period"
+      (click)="periodMenuRef.toggle($event)"
+    ></button>
+    <button
+      pButton
+      type="button"
+      class="hms-toolbar-solid"
+      icon="pi pi-inbox"
+      label="Open Rx queue"
+      routerLink="/app/pharmacy/rx-queue"
+    ></button>
   </div>
 
-  <section class="phrmy-dash-panel hms-card" aria-label="Pharmacy shortcuts">
-    <header class="phrmy-dash-panel__head">
-      <h2 class="phrmy-dash-panel__title">Quick actions</h2>
-      <p class="phrmy-dash-panel__desc">Jump to dispensing, inventory, purchases, and reports</p>
-    </header>
+  <div class="pdash-stack">
+    @if (errorMessage && !loading) {
+      <div class="pdash-error hms-card" role="alert">
+        <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
+        <span>{{ errorMessage }}</span>
+        <button pButton type="button" label="Retry" class="hms-btn-row" (click)="loadDashboard()"></button>
+      </div>
+    } @else {
+      <app-hms-stat-cards [stats]="stats" [loading]="loading" />
+    }
 
-    <div class="phrmy-links-list">
-      @for (link of quickLinks; track link.route; let i = $index) {
-        <a
-          class="phrmy-link-item"
-          [routerLink]="link.route"
-          [style.animation-delay]="i * 40 + 'ms'"
-        >
-          <span class="phrmy-link-item__icon" aria-hidden="true">
-            <i [class]="link.icon"></i>
+    <div class="hms-table-card">
+      <div class="hms-table-toolbar">
+        @if (view !== 'days') {
+          <span class="hms-search">
+            <i class="pi pi-search" aria-hidden="true"></i>
+            <input
+              pInputText
+              class="hms-toolbar-search"
+              [(ngModel)]="search"
+              placeholder="Medicine…"
+              aria-label="Search medicine"
+            />
           </span>
-          <span class="phrmy-link-item__text">
-            <span class="phrmy-link-item__title">{{ link.title }}</span>
-            <span class="phrmy-link-item__desc">{{ link.desc }}</span>
-          </span>
-          <span class="phrmy-link-item__arrow" aria-hidden="true">
-            <i class="pi pi-arrow-right"></i>
-          </span>
-        </a>
+        }
+        <app-hms-filter-chips [chips]="viewChips" [value]="view" (valueChange)="setView($any($event))" ariaLabel="Breakdown" />
+        <span class="hms-toolbar-count">{{ countText }}</span>
+      </div>
+
+      @switch (view) {
+        @case ('days') {
+          <p-table
+            [value]="dayRows"
+            [loading]="loading"
+            [showLoader]="false"
+            [paginator]="dayRows.length > 10"
+            [rows]="10"
+            styleClass="p-datatable-sm hms-crud-table"
+          >
+            <ng-template #header>
+              <tr>
+                <th>Day</th>
+                <th class="hms-cell-num">Sales</th>
+                <th class="hms-cell-num">Revenue</th>
+                <th>Share of period</th>
+              </tr>
+            </ng-template>
+            <ng-template #body let-row>
+              <tr>
+                <td>
+                  <span class="hms-cell-primary">{{ row.date | date: 'EEE d MMM' }}</span>
+                  <span class="hms-cell-sub hms-cell-mono">{{ row.date.slice(0, 10) }}</span>
+                </td>
+                <td class="hms-cell-num">{{ row.saleCount | number }}</td>
+                <td class="hms-cell-num">{{ row.total | number: '1.2-2' }}</td>
+                <td>
+                  <span class="hms-pill" [class.hms-pill--ok]="share(row) >= 20" [class.hms-pill--muted]="share(row) < 20">
+                    {{ share(row) | number: '1.0-0' }}%
+                  </span>
+                </td>
+              </tr>
+            </ng-template>
+            <ng-template #loadingbody><app-hms-table-loading-body [rows]="6" [cols]="4" /></ng-template>
+            <ng-template #emptymessage>
+              <tr>
+                <td colspan="4" class="hms-table-empty-cell hms-table-empty-cell--crud">
+                  <app-hms-crud-empty-state icon="pi pi-chart-bar" title="No sales yet" description="No pharmacy sales were completed in this period." />
+                </td>
+              </tr>
+            </ng-template>
+          </p-table>
+        }
+        @case ('low') {
+          <p-table
+            [value]="lowRows"
+            [loading]="alertsLoading"
+            [showLoader]="false"
+            [paginator]="lowRows.length > 10"
+            [rows]="10"
+            styleClass="p-datatable-sm hms-crud-table"
+          >
+            <ng-template #header>
+              <tr>
+                <th>Medicine</th>
+                <th>Unit</th>
+                <th class="hms-cell-num">On hand</th>
+                <th class="hms-cell-num">Reorder</th>
+                <th>Stock health</th>
+              </tr>
+            </ng-template>
+            <ng-template #body let-row>
+              <tr>
+                <td>
+                  <span class="hms-cell-primary">{{ row.medicineName }}</span>
+                  <span class="hms-cell-sub">{{ row.medicineCode }}</span>
+                </td>
+                <td>{{ row.unit || '—' }}</td>
+                <td class="hms-cell-num">{{ row.qtyOnHand | number: '1.0-2' }}</td>
+                <td class="hms-cell-num">{{ row.reorderLevel != null ? (row.reorderLevel | number: '1.0-2') : '—' }}</td>
+                <td>
+                  @if (row.qtyOnHand <= 0) {
+                    <span class="hms-pill hms-pill--bad">Out of stock</span>
+                  } @else {
+                    <span class="hms-pill hms-pill--warn">Below reorder level</span>
+                  }
+                </td>
+              </tr>
+            </ng-template>
+            <ng-template #loadingbody><app-hms-table-loading-body [rows]="6" [cols]="5" /></ng-template>
+            <ng-template #emptymessage>
+              <tr>
+                <td colspan="5" class="hms-table-empty-cell hms-table-empty-cell--crud">
+                  <app-hms-crud-empty-state
+                    icon="pi pi-check-circle"
+                    [title]="search.trim() ? 'No medicines match “' + search.trim() + '”' : 'All stocked up'"
+                    [description]="search.trim() ? 'Check the spelling or clear the search.' : 'No medicine is below its reorder level.'"
+                    [secondaryLabel]="search.trim() ? 'Clear search' : ''"
+                    (secondaryAction)="search = ''"
+                  />
+                </td>
+              </tr>
+            </ng-template>
+          </p-table>
+        }
+        @case ('expiring') {
+          <p-table
+            [value]="expiringRows"
+            [loading]="alertsLoading"
+            [showLoader]="false"
+            [paginator]="expiringRows.length > 10"
+            [rows]="10"
+            styleClass="p-datatable-sm hms-crud-table"
+          >
+            <ng-template #header>
+              <tr>
+                <th>Medicine</th>
+                <th>Batch</th>
+                <th>Expiry</th>
+                <th class="hms-cell-num">Qty</th>
+                <th class="hms-cell-num">Value</th>
+                <th>Stock health</th>
+              </tr>
+            </ng-template>
+            <ng-template #body let-row>
+              @let days = daysLeft(row.expiryDate);
+              <tr>
+                <td><span class="hms-cell-primary">{{ row.medicineName }}</span></td>
+                <td class="hms-cell-mono">{{ row.batchNumber }}</td>
+                <td>{{ row.expiryDate | date: 'MM/yyyy' }}</td>
+                <td class="hms-cell-num">{{ row.qtyOnHand | number: '1.0-2' }}</td>
+                <td class="hms-cell-num">{{ row.qtyOnHand * row.unitCost | number: '1.2-2' }}</td>
+                <td>
+                  @if (days < 0) {
+                    <span class="hms-pill hms-pill--bad">Expired</span>
+                  } @else {
+                    <span class="hms-pill" [class.hms-pill--warn]="days <= 30" [class.hms-pill--info]="days > 30">
+                      {{ days }} days left
+                    </span>
+                  }
+                </td>
+              </tr>
+            </ng-template>
+            <ng-template #loadingbody><app-hms-table-loading-body [rows]="6" [cols]="6" /></ng-template>
+            <ng-template #emptymessage>
+              <tr>
+                <td colspan="6" class="hms-table-empty-cell hms-table-empty-cell--crud">
+                  <app-hms-crud-empty-state
+                    icon="pi pi-calendar"
+                    [title]="search.trim() ? 'No batches match “' + search.trim() + '”' : 'Nothing expiring'"
+                    [description]="search.trim() ? 'Check the spelling or clear the search.' : 'No batches with stock expire in the next 90 days.'"
+                    [secondaryLabel]="search.trim() ? 'Clear search' : ''"
+                    (secondaryAction)="search = ''"
+                  />
+                </td>
+              </tr>
+            </ng-template>
+          </p-table>
+        }
+        @case ('top') {
+          <p-table
+            [value]="topRows"
+            [loading]="loading"
+            [showLoader]="false"
+            [paginator]="topRows.length > 10"
+            [rows]="10"
+            styleClass="p-datatable-sm hms-crud-table"
+          >
+            <ng-template #header>
+              <tr>
+                <th>Medicine</th>
+                <th class="hms-cell-num">Units sold</th>
+                <th class="hms-cell-num">Revenue</th>
+                <th>Share of sales</th>
+              </tr>
+            </ng-template>
+            <ng-template #body let-row>
+              <tr>
+                <td><span class="hms-cell-primary">{{ row.medicineName }}</span></td>
+                <td class="hms-cell-num">{{ row.qty | number: '1.0-2' }}</td>
+                <td class="hms-cell-num">{{ row.revenue | number: '1.2-2' }}</td>
+                <td>
+                  <div class="dash-bar" role="img" [attr.aria-label]="(row.revenue | number: '1.0-0') + ' of sales'">
+                    <span [style.width.%]="business?.periodSalesTotal ? (row.revenue / business!.periodSalesTotal) * 100 : 0"></span>
+                  </div>
+                </td>
+              </tr>
+            </ng-template>
+            <ng-template #loadingbody><app-hms-table-loading-body [rows]="6" [cols]="4" /></ng-template>
+            <ng-template #emptymessage>
+              <tr>
+                <td colspan="4" class="hms-table-empty-cell hms-table-empty-cell--crud">
+                  <app-hms-crud-empty-state
+                    icon="pi pi-chart-bar"
+                    title="No sales in this period"
+                    description="Fast movers appear once medicines have been sold."
+                  />
+                </td>
+              </tr>
+            </ng-template>
+          </p-table>
+        }
       }
     </div>
-  </section>
-</div>
+
+    @if (business) {
+      <section class="dash-business" aria-label="Stock and money">
+        <div class="dash-business__item">
+          <span class="dash-business__label">Stock at cost</span>
+          <strong>{{ business.stockValueCost | number: '1.2-2' }}</strong>
+          <span class="dash-business__note">
+            worth {{ business.stockValueSale | number: '1.0-0' }} at sale price
+            @if (stockMargin > 0) {
+              · {{ stockMargin | number: '1.0-0' }} margin in stock
+            }
+          </span>
+        </div>
+        <div class="dash-business__item">
+          <span class="dash-business__label">Money taken</span>
+          <strong>{{ business.ledger.totalReceived | number: '1.2-2' }}</strong>
+          <span class="dash-business__note">{{ paymentMixText }}</span>
+        </div>
+        <div class="dash-business__item">
+          <span class="dash-business__label">Refunds</span>
+          <strong>{{ business.periodReturnsTotal | number: '1.2-2' }}</strong>
+          <span class="dash-business__note">returned by customers this period</span>
+        </div>
+        @if ((business.expiredStockValue ?? 0) > 0) {
+          <div class="dash-business__item dash-business__item--warn">
+            <span class="dash-business__label">Expired on the shelf</span>
+            <strong>{{ business.expiredStockValue | number: '1.2-2' }}</strong>
+            <span class="dash-business__note">write it off or return it to the supplier</span>
+          </div>
+        }
+      </section>
+    }
+
+    <app-module-dashboard-charts
+      [loading]="loading"
+      [error]="errorMessage"
+      [series]="chartSeries"
+      ariaLabel="Pharmacy charts"
+    />
+
+    <section class="pdash-links hms-card" aria-label="Quick actions">
+      <h2 class="pdash-links__title">Quick actions</h2>
+      <div class="mod-dash-links">
+        @for (link of quickLinks; track link.route; let i = $index) {
+          <a class="mod-dash-link" [routerLink]="link.route" [style.animation-delay]="i * 40 + 'ms'">
+            <span class="mod-dash-link__icon" aria-hidden="true"><i [class]="link.icon"></i></span>
+            <span>
+              <div class="mod-dash-link__title">{{ link.title }}</div>
+              <div class="mod-dash-link__desc">{{ link.desc }}</div>
+            </span>
+            <i class="pi pi-arrow-right" aria-hidden="true"></i>
+          </a>
+        }
+      </div>
+    </section>
+  </div>
+</app-surface-panel>

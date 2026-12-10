@@ -1,29 +1,46 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
-import { CardModule } from 'primeng/card';
 import { InputTextModule } from 'primeng/inputtext';
 import { MessageModule } from 'primeng/message';
 import { finalize } from 'rxjs';
+import { ApplicationConfigurationApiService } from '../../../core/api/application-configuration-api.service';
 import { AuthApiService } from '../../../core/api/auth-api.service';
+import { APP_LOGO_URL, APP_PRODUCT_NAME } from '../../../core/brand/app-brand';
 
 @Component({
   selector: 'app-forgot-password-page',
   imports: [
     FormsModule,
     RouterLink,
-    CardModule,
     InputTextModule,
     ButtonModule,
     MessageModule,
   ],
   templateUrl: './forgot-password.page.html',
+  styleUrl: './forgot-password.page.scss',
 })
-export class ForgotPasswordPage {
+export class ForgotPasswordPage implements OnInit {
   private readonly authApi = inject(AuthApiService);
+  private readonly configApi = inject(ApplicationConfigurationApiService);
+
+  /** Product name from public application settings (same source as the Login page). */
+  appName = APP_PRODUCT_NAME;
+  readonly logoUrl = APP_LOGO_URL;
+
+  readonly isLocalDev =
+    typeof window !== 'undefined' &&
+    (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
 
   email = '';
+
+  ngOnInit(): void {
+    this.configApi.getPublicSettings().subscribe({
+      next: (settings) => (this.appName = settings?.appName?.trim() || APP_PRODUCT_NAME),
+      error: () => undefined,
+    });
+  }
   loading = false;
   infoMessage: string | null = null;
   debugToken: string | null = null;

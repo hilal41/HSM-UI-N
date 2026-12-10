@@ -1,0 +1,38 @@
+@use '../platform-navy' as *;
+
+:host {
+  @include admin-page-host;
+}
+
+.lp-modules {
+  max-width: 28rem;
+  color: #475569;
+}
+
+.lp-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #0f172a;
+  cursor: pointer;
+}
+
+.lp-toggle--block {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.lp-toggle__title {
+  display: block;
+}
+
+.lp-toggle__desc {
+  display: block;
+  font-size: 12px;
+  font-weight: 400;
+  color: #64748b;
+}

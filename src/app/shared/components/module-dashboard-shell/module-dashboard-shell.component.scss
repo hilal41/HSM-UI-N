@@ -1,0 +1,155 @@
+@import '../../../features/dashboard/dashboard-stat.shared.scss';
+
+:host {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+}
+
+.mod-dash-root {
+  --dash-stat-cols: 1;
+  --dash-stat-card-height: 6.1rem;
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--hms-card-gap) * 1.15);
+  min-width: 0;
+}
+
+@media (min-width: 640px) {
+  .mod-dash-root {
+    --dash-stat-cols: 2;
+  }
+}
+
+@media (min-width: 900px) {
+  .mod-dash-root {
+    --dash-stat-cols: 3;
+  }
+}
+
+@media (min-width: 1100px) {
+  .mod-dash-root {
+    --dash-stat-cols: 4;
+  }
+}
+
+.mod-dash-welcome {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--hms-page-gutter);
+  padding: var(--hms-card-padding);
+  animation: dash-rise-in 0.45s ease both;
+}
+
+.mod-dash-welcome__brand {
+  display: flex;
+  align-items: center;
+  gap: var(--hms-page-gutter);
+  min-width: 0;
+}
+
+.mod-dash-welcome__aside {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.45rem;
+  flex-shrink: 0;
+  margin-left: auto;
+  max-width: 100%;
+}
+
+.mod-dash-welcome__icon {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 10px;
+  font-size: 0.95rem;
+  color: var(--hms-color-primary);
+  background: var(--hms-color-primary-soft);
+  border: 1px solid var(--hms-color-primary-border);
+}
+
+.mod-dash-welcome__title {
+  margin: 0.1rem 0 0;
+  font-size: 0.88rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+  color: var(--hms-color-text);
+}
+
+.mod-dash-welcome__sub {
+  margin: 0.12rem 0 0;
+  font-size: 0.68rem;
+  line-height: 1.2;
+  color: var(--hms-color-text-muted);
+  max-width: 36rem;
+}
+
+.mod-dash-panel {
+  padding: var(--hms-card-padding);
+  border-radius: var(--hms-radius-card);
+  box-shadow: var(--hms-shadow-card);
+}
+
+.mod-dash-panel__head {
+  margin: 0 0 var(--hms-card-gap);
+  padding-bottom: 0.35rem;
+  border-bottom: 1px solid var(--hms-color-border-soft);
+}
+
+.mod-dash-panel__title {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.mod-dash-panel__desc {
+  margin: 0.25rem 0 0;
+  font-size: 0.72rem;
+  color: var(--hms-color-text-muted);
+}
+
+/* Stat grid is projected from module pages — pierce encapsulation so flex column math applies */
+:host ::ng-deep .dash-stat-grid,
+:host ::ng-deep .dash-stat-grid--financial {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--hms-card-gap);
+  align-items: stretch;
+}
+
+:host ::ng-deep .dash-stat-grid > app-dashboard-stat-card,
+:host ::ng-deep .dash-stat-grid--financial > app-dashboard-stat-card,
+:host ::ng-deep .dash-stat-grid > .dash-inline-error,
+:host ::ng-deep .dash-stat-grid--financial > .dash-inline-error {
+  flex: 0 0
+    calc((100% - (var(--dash-stat-cols) - 1) * var(--hms-card-gap)) / var(--dash-stat-cols));
+  width: calc((100% - (var(--dash-stat-cols) - 1) * var(--hms-card-gap)) / var(--dash-stat-cols));
+  max-width: calc((100% - (var(--dash-stat-cols) - 1) * var(--hms-card-gap)) / var(--dash-stat-cols));
+  min-width: 0;
+}
+
+:host ::ng-deep .dash-stat-grid > .dash-inline-error,
+:host ::ng-deep .dash-stat-grid--financial > .dash-inline-error {
+  flex: 1 1 100%;
+  width: 100%;
+  max-width: 100%;
+}
+
+:host ::ng-deep .dash-stat-grid app-dashboard-stat-card,
+:host ::ng-deep .dash-stat-grid--financial app-dashboard-stat-card {
+  display: block;
+  height: 100%;
+  min-width: 0;
+}
+
+@import './module-dashboard-links.shared.scss';

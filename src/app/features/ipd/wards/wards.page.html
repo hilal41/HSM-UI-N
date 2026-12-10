@@ -1,0 +1,161 @@
+<app-surface-panel class="hms-crud-surface" title="IPD Wards" subtitle="Ward units under clinical departments">
+  <div surfacePanelActions class="hms-crud-actions">
+    <p-select
+      [(ngModel)]="filterDepartmentId"
+      [options]="departments"
+      optionLabel="name"
+      optionValue="id"
+      placeholder="All departments"
+      [showClear]="true"
+      appendTo="body"
+      ariaLabel="Filter by department"
+      (onChange)="load()"
+    />
+    <button pButton type="button" label="Add ward" icon="pi pi-plus" class="hms-toolbar-solid" (click)="openCreate()"></button>
+  </div>
+
+  <div class="hms-crud-body-spacer" aria-hidden="true"></div>
+  <div class="hms-crud-panel-body">
+    @if (errorMessage) {
+      <p-message severity="error" [text]="errorMessage" styleClass="mb-2 w-full" />
+    }
+    <div class="hms-table-card">
+      <div class="hms-table-toolbar">
+        <span class="hms-search">
+          <i class="pi pi-search" aria-hidden="true"></i>
+          <input
+            pInputText
+            type="search"
+            class="hms-toolbar-search"
+            placeholder="Ward name…"
+            aria-label="Search wards"
+            [(ngModel)]="search"
+          />
+        </span>
+        <app-hms-filter-chips [chips]="statusChips" [(value)]="statusFilter" ariaLabel="Ward status" />
+        <span class="hms-toolbar-count">{{ countText }}</span>
+      </div>
+      <p-table
+        [showLoader]="false"
+        [value]="filteredRows"
+        [loading]="loading"
+        styleClass="p-datatable-sm hms-crud-table"
+        [paginator]="showPaginator"
+        [rows]="10"
+      >
+        <ng-template #header>
+          <tr>
+            <th style="width: 90px">Code</th>
+            <th>Ward</th>
+            <th>Department</th>
+            <th class="hms-cell-num" style="width: 100px">Beds</th>
+            <th class="hms-cell-num" style="width: 110px">Available</th>
+            <th style="width: 110px">Status</th>
+            <th class="hms-cell-actions" style="width: 90px">Actions</th>
+          </tr>
+        </ng-template>
+        <ng-template #body let-row>
+          <tr>
+            <td class="hms-cell-mono">{{ row.wardCode }}</td>
+            <td>
+              <div class="hms-cell-primary">{{ row.name }}</div>
+              @if (row.description) {
+                <div class="hms-cell-sub">{{ row.description }}</div>
+              }
+            </td>
+            <td>{{ row.departmentName ?? '—' }}</td>
+            <td class="hms-cell-num">{{ row.bedCount }}</td>
+            <td class="hms-cell-num">{{ row.availableBedCount }}</td>
+            <td><p-tag [value]="row.status" [severity]="row.status === 'Active' ? 'success' : 'secondary'" /></td>
+            <td class="hms-cell-actions">
+              <button pButton type="button" icon="pi pi-pencil" [text]="true" severity="secondary" aria-label="Edit ward" (click)="openEdit(row)"></button>
+              <button pButton type="button" icon="pi pi-trash" [text]="true" severity="secondary" aria-label="Delete ward" (click)="confirmDelete(row)"></button>
+            </td>
+          </tr>
+        </ng-template>
+        <ng-template #emptymessage>
+          <tr>
+            <td colspan="7" class="hms-table-empty-cell hms-table-empty-cell--crud">
+              @if (rows.length && !filteredRows.length) {
+                <app-hms-crud-empty-state
+                  icon="pi pi-search"
+                  [title]="search.trim() ? 'No wards match “' + search.trim() + '”' : 'No wards match this filter'"
+                  description="Check the spelling or ward code, or remove a filter."
+                  secondaryLabel="Clear filters"
+                  primaryLabel="Add ward"
+                  primaryIcon="pi pi-plus"
+                  (secondaryAction)="clearFilters()"
+                  (primaryAction)="openCreate()"
+                />
+              } @else {
+                <app-hms-crud-empty-state
+                  icon="pi pi-building"
+                  title="No wards yet"
+                  description="Create wards under clinical departments to organize inpatient beds."
+                  primaryLabel="Add ward"
+                  primaryIcon="pi pi-plus"
+                  (primaryAction)="openCreate()"
+                />
+              }
+            </td>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="loadingbody" let-columns>
+          <app-hms-table-loading-body [cols]="7" />
+        </ng-template>
+      </p-table>
+    </div>
+  </div>
+</app-surface-panel>
+
+<p-dialog [(visible)]="dialogOpen" [modal]="true" styleClass="hms-crud-dialog hms-dialog-m">
+  <ng-template #header>
+    <div>
+      <div class="p-dialog-title">{{ editingId == null ? 'Add ward' : 'Edit ward' }}</div>
+      <div class="hms-dialog-subtitle">
+        {{ editingId == null ? 'New ward unit under a clinical department' : formName || 'Ward unit' }}
+      </div>
+    </div>
+  </ng-template>
+  <div class="hms-dialog-body">
+    <div class="hms-dialog-scroll">
+      <div class="hms-field-grid-2">
+        @if (editingId == null) {
+          <div class="hms-field hms-span-full">
+            <label class="hms-field-label hms-field-label--required" for="ward-dept">Department</label>
+            <p-select inputId="ward-dept" [(ngModel)]="formDepartmentId" [options]="departments" optionLabel="name" optionValue="id" placeholder="Select department" styleClass="w-full" appendTo="body" />
+          </div>
+        }
+        <div class="hms-field">
+          <label class="hms-field-label hms-field-label--required" for="ward-code">Code</label>
+          <input id="ward-code" pInputText class="w-full hms-input-code" [(ngModel)]="formCode" />
+        </div>
+        <div class="hms-field">
+          <label class="hms-field-label hms-field-label--required" for="ward-name">Name</label>
+          <input id="ward-name" pInputText class="w-full" [(ngModel)]="formName" />
+        </div>
+        <div class="hms-field hms-span-full">
+          <label class="hms-field-label" for="ward-desc">Description</label>
+          <textarea id="ward-desc" pTextarea rows="2" class="w-full" [(ngModel)]="formDescription"></textarea>
+        </div>
+        <div class="hms-field">
+          <label class="hms-field-label" for="ward-sort">Sort order</label>
+          <p-inputNumber inputId="ward-sort" [(ngModel)]="formSortOrder" [useGrouping]="false" styleClass="w-full" />
+        </div>
+        <div class="hms-field">
+          <label class="hms-field-label" for="ward-status">Status</label>
+          <p-select inputId="ward-status" [(ngModel)]="formStatus" [options]="statusOptions" optionLabel="label" optionValue="value" styleClass="w-full" appendTo="body" />
+        </div>
+      </div>
+    </div>
+    <div class="hms-dialog-footer">
+      @if (editingRow) {
+        <button type="button" class="hms-dialog-footer-note hms-dialog-footer-note--danger" (click)="confirmDelete(editingRow)">Delete ward</button>
+      } @else {
+        <span class="hms-dialog-footer-note">* Required</span>
+      }
+      <button pButton type="button" label="Cancel" [text]="true" (click)="dialogOpen = false"></button>
+      <button pButton type="button" label="Save ward" icon="pi pi-check" [loading]="saving" (click)="save()"></button>
+    </div>
+  </div>
+</p-dialog>

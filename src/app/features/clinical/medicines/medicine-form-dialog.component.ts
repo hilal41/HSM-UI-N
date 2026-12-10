@@ -88,6 +88,12 @@ export class MedicineFormDialogComponent {
   controlledDrugClass = '';
   purchaseUnit = '';
   saleUnit = '';
+  /**
+   * Pack sizes convert what a human types. Stock, prices and every movement are kept in the base
+   * unit — the smallest thing the shop sells — so a box received and a tablet sold agree.
+   */
+  purchasePackSize: number | null = null;
+  salePackSize: number | null = null;
 
   constructor() {
     effect(() => {
@@ -157,6 +163,8 @@ export class MedicineFormDialogComponent {
       controlledDrugClass: this.controlledDrugClass.trim() || null,
       purchaseUnit: this.purchaseUnit.trim() || null,
       saleUnit: this.saleUnit.trim() || null,
+      purchasePackSize: this.purchasePackSize && this.purchasePackSize > 0 ? this.purchasePackSize : null,
+      salePackSize: this.salePackSize && this.salePackSize > 0 ? this.salePackSize : null,
       isActive: this.isActive,
     } satisfies Omit<CreateMedicineRequest, 'hospitalId'>;
 
@@ -195,6 +203,8 @@ export class MedicineFormDialogComponent {
       this.controlledDrugClass = '';
       this.purchaseUnit = '';
       this.saleUnit = '';
+      this.purchasePackSize = null;
+      this.salePackSize = null;
       return;
     }
 
@@ -223,5 +233,7 @@ export class MedicineFormDialogComponent {
     this.controlledDrugClass = rec.controlledDrugClass ?? '';
     this.purchaseUnit = rec.purchaseUnit ?? '';
     this.saleUnit = rec.saleUnit ?? '';
+    this.purchasePackSize = rec.purchasePackSize ?? null;
+    this.salePackSize = rec.salePackSize ?? null;
   }
 }

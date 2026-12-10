@@ -4,162 +4,188 @@
   subtitle="Catalog for prescribing and inventory"
 >
   <div surfacePanelActions class="hms-crud-actions">
-    <div class="flex min-w-0 max-w-full flex-1 items-center gap-2 sm:max-w-md sm:flex-initial">
-      <input
-        pInputText
-        type="search"
-        class="hms-toolbar-search hms-toolbar-search--grow min-w-0"
-        [(ngModel)]="searchInput"
-        name="medSearch"
-        placeholder="Search name, code, generic…"
-        aria-label="Search medicines"
-        (keyup.enter)="applySearch()"
-      />
-      <button
-        pButton
-        type="button"
-        icon="pi pi-search"
-        severity="secondary"
-        [outlined]="true"
-        class="hms-toolbar-chip"
-        (click)="applySearch()"
-        aria-label="Search"
-      ></button>
-    </div>
-    <div class="flex shrink-0 flex-wrap items-center justify-end gap-2">
-      <input
-        #medImport
-        type="file"
-        accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-        class="sr-only"
-        tabindex="-1"
-        (change)="onImportFileSelected($event)"
-      />
-      <button
-        pButton
-        type="button"
-        label="Export Excel"
-        icon="pi pi-download"
-        severity="secondary"
-        [outlined]="true"
-        class="hms-toolbar-chip"
-        [loading]="exportingExcel"
-        [disabled]="exportingExcel"
-        (click)="exportExcel()"
-      ></button>
-      <button
-        pButton
-        type="button"
-        label="Import Excel"
-        icon="pi pi-upload"
-        severity="secondary"
-        [outlined]="true"
-        class="hms-toolbar-chip"
-        [loading]="importingExcel"
-        [disabled]="importingExcel"
-        (click)="openImportPicker()"
-      ></button>
-      <button
-        pButton
-        type="button"
-        label="New medicine"
-        icon="pi pi-plus"
-        severity="secondary"
-        class="hms-toolbar-solid"
-        (click)="openCreate()"
-      ></button>
-    </div>
+    <input
+      #medImport
+      type="file"
+      accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+      class="sr-only"
+      tabindex="-1"
+      (change)="onImportFileSelected($event)"
+    />
+    <button
+      pButton
+      type="button"
+      label="Export Excel"
+      icon="pi pi-download"
+      class="hms-toolbar-chip"
+      [loading]="exportingExcel"
+      [disabled]="exportingExcel"
+      (click)="exportExcel()"
+    ></button>
+    <button
+      pButton
+      type="button"
+      label="Import Excel"
+      icon="pi pi-upload"
+      class="hms-toolbar-chip"
+      [loading]="importingExcel"
+      [disabled]="importingExcel"
+      (click)="openImportPicker()"
+    ></button>
+    <button
+      pButton
+      type="button"
+      label="Add medicine"
+      icon="pi pi-plus"
+      class="hms-toolbar-solid"
+      (click)="openCreate()"
+    ></button>
   </div>
 
   <div class="hms-crud-body-spacer" aria-hidden="true"></div>
   <div class="hms-crud-panel-body">
-  @if (errorMessage) {
-    <p-message severity="error" [text]="errorMessage" styleClass="mb-4 w-full" />
-  }
+    @if (errorMessage) {
+      <p-message severity="error" [text]="errorMessage" styleClass="mb-2 w-full" />
+    }
 
-  <p-table
-    [showLoader]="false"
-    [value]="rows"
-    [lazy]="true"
-    [paginator]="showPaginator"
-    [alwaysShowPaginator]="false"
-    [rows]="tablePageSize"
-    [totalRecords]="totalCount"
-    [loading]="loading"
-    [rowsPerPageOptions]="[10, 20, 50]"
-    (onLazyLoad)="onLazyLoad($event)"
-    [tableStyle]="{ 'min-width': '100%' }"
-    styleClass="p-datatable-sm hms-crud-table"
-  >
-    <ng-template #header>
-      <tr>
-        <th>Code</th>
-        <th>Name</th>
-        <th>Category</th>
-        <th>Form</th>
-        <th>Active</th>
-        <th class="w-36 text-end">Actions</th>
-      </tr>
-    </ng-template>
-    <ng-template #body let-row>
-      <tr>
-        <td class="font-mono text-xs">{{ row.code }}</td>
-        <td>
-          <div class="font-medium text-slate-900">{{ row.medicineName }}</div>
-          @if (row.genericName) {
-            <div class="text-xs text-slate-500">{{ row.genericName }}</div>
-          }
-        </td>
-        <td class="text-sm">{{ row.category }}</td>
-        <td class="text-sm">{{ row.form }}</td>
-        <td>
-          @if (row.isActive) {
-            <p-tag value="Active" severity="success" styleClass="text-xs" />
-          } @else {
-            <p-tag value="Inactive" severity="secondary" styleClass="text-xs" />
-          }
-        </td>
-        <td class="text-end">
-          <button
-            pButton
-            type="button"
-            icon="pi pi-pencil"
-            [text]="true"
-            severity="secondary"
-            class="mr-1"
-            (click)="openEdit(row)"
-            aria-label="Edit"
-          ></button>
-          <button
-            pButton
-            type="button"
-            icon="pi pi-trash"
-            [text]="true"
-            severity="danger"
-            (click)="confirmDelete(row)"
-            aria-label="Delete"
-          ></button>
-        </td>
-      </tr>
-    </ng-template>
-    <ng-template #emptymessage>
-      <tr>
-        <td colspan="6" class="hms-table-empty-cell hms-table-empty-cell--crud">
-          <app-hms-crud-empty-state
-            icon="pi pi-plus-circle"
-            [title]="hasActiveFilter ? 'No matching medicines' : 'No medicines yet'"
-            [description]="hasActiveFilter ? 'Try a different search or clear filters.' : 'Add medicines for prescriptions, dispensing, and inventory.'"
-            [actionable]="!hasActiveFilter"
-            actionLabel="Click to add a medicine"
-            (action)="openCreate()"
+    <div class="hms-table-card">
+      <div class="hms-table-toolbar">
+        <span class="hms-search">
+          <i class="pi pi-search" aria-hidden="true"></i>
+          <input
+            pInputText
+            type="search"
+            class="hms-toolbar-search"
+            [ngModel]="searchInput"
+            (ngModelChange)="onSearchChange($event)"
+            (keyup.enter)="applySearch()"
+            name="medSearch"
+            placeholder="Name, generic, code…"
+            aria-label="Search medicines"
           />
-        </td>
-      </tr>
-    </ng-template>
-    <ng-template pTemplate="loadingbody" let-columns>
-      <app-hms-table-loading-body [cols]="columns?.length || 6" />
-    </ng-template>
-  </p-table>
+        </span>
+        <app-hms-filter-chips
+          ariaLabel="Filter by status"
+          [chips]="statusChips"
+          [value]="statusFilter"
+          (valueChange)="onStatusChange($event)"
+        />
+        <span class="hms-toolbar-count">{{ countText }}</span>
+      </div>
+
+      <p-table
+        #table
+        [showLoader]="false"
+        [value]="rows"
+        [lazy]="true"
+        [paginator]="showPaginator"
+        [alwaysShowPaginator]="false"
+        [rows]="tablePageSize"
+        [totalRecords]="totalCount"
+        [loading]="loading"
+        [rowsPerPageOptions]="[10, 20, 50]"
+        (onLazyLoad)="onLazyLoad($event)"
+        [tableStyle]="{ 'min-width': '100%' }"
+        styleClass="p-datatable-sm hms-crud-table"
+      >
+        <ng-template #header>
+          <tr>
+            <th>Medicine</th>
+            <th>Generic</th>
+            <th style="width: 130px">Form</th>
+            <th>Manufacturer</th>
+            <th class="hms-cell-num" style="width: 100px">MRP</th>
+            <th style="width: 110px">Status</th>
+            <th class="hms-cell-actions" style="width: 90px">Actions</th>
+          </tr>
+        </ng-template>
+        <ng-template #body let-row>
+          <tr>
+            <td>
+              <span class="hms-cell-primary">{{ row.medicineName }}</span>
+              <span class="hms-cell-sub">
+                <span class="hms-cell-mono">{{ row.code }}</span>{{ row.strength ? ' · ' + row.strength : '' }}
+              </span>
+            </td>
+            <td>{{ row.genericName || '—' }}</td>
+            <td>
+              {{ row.form || '—' }}
+              @if (row.category) {
+                <span class="hms-cell-sub">{{ row.category }}</span>
+              }
+            </td>
+            <td>{{ row.manufacturer || row.brand || '—' }}</td>
+            <td class="hms-cell-num">
+              @if (row.salePrice != null) {
+                {{ row.salePrice | number: '1.2-2' }}
+              } @else {
+                <span class="hms-cell-muted">—</span>
+              }
+            </td>
+            <td>
+              @if (row.isActive) {
+                <p-tag value="Active" severity="success" />
+              } @else {
+                <p-tag value="Inactive" severity="secondary" />
+              }
+            </td>
+            <td class="hms-cell-actions">
+              <button
+                pButton
+                type="button"
+                icon="pi pi-pencil"
+                [text]="true"
+                severity="secondary"
+                (click)="openEdit(row)"
+                aria-label="Edit medicine"
+              ></button>
+              <button
+                pButton
+                type="button"
+                icon="pi pi-trash"
+                [text]="true"
+                severity="secondary"
+                (click)="confirmDelete(row)"
+                aria-label="Delete medicine"
+              ></button>
+            </td>
+          </tr>
+        </ng-template>
+        <ng-template #emptymessage>
+          <tr>
+            <td colspan="7" class="hms-table-empty-cell hms-table-empty-cell--crud">
+              @if (hasActiveFilter) {
+                <app-hms-crud-empty-state
+                  icon="pi pi-search"
+                  [title]="noMatchTitle"
+                  description="Check the spelling, generic name, or code, or remove a filter."
+                  secondaryLabel="Clear filters"
+                  (secondaryAction)="clearFilters()"
+                  primaryLabel="Add medicine"
+                  primaryIcon="pi pi-plus"
+                  (primaryAction)="openCreate()"
+                />
+              } @else {
+                <app-hms-crud-empty-state
+                  icon="pi pi-plus-circle"
+                  title="No medicines yet"
+                  description="Add your first medicine for prescribing, dispensing, and inventory. You can also import a list from Excel."
+                  secondaryLabel="Import Excel"
+                  secondaryIcon="pi pi-upload"
+                  (secondaryAction)="openImportPicker()"
+                  primaryLabel="Add medicine"
+                  primaryIcon="pi pi-plus"
+                  (primaryAction)="openCreate()"
+                />
+              }
+            </td>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="loadingbody" let-columns>
+          <app-hms-table-loading-body [cols]="columns?.length || 7" />
+        </ng-template>
+      </p-table>
+    </div>
   </div>
 </app-surface-panel>
 

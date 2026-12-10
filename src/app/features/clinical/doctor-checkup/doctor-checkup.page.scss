@@ -1,115 +1,48 @@
-/* Page-only: compact doctor checkup toolbar (shared CRUD shell is in styles.css). */
+/* Page-only styles for the OPD queue (shared board-2 classes live in styles.css). */
 .dc-toolbar {
   align-items: center;
-  gap: 0.22rem;
+}
+
+.dc-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
 }
 
 .dc-date-range-slot {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 0.45rem;
-  flex: 0 0 auto;
-}
-
-.dc-date-range-slot--open {
-  padding: 0;
+  gap: 6px;
 }
 
 :host ::ng-deep .dc-date {
-  width: 6.9rem;
-}
-
-:host ::ng-deep .dc-status-select.p-select {
-  width: 8.7rem;
-  min-height: 1.55rem;
-  border-radius: 999px !important;
-  border: 1px solid var(--hms-color-border-input) !important;
-  background: linear-gradient(180deg, var(--hms-color-surface), var(--hms-color-primary-light)) !important;
-  box-shadow: 0 1px 2px rgb(15 23 42 / 0.05);
-}
-
-:host ::ng-deep .dc-status-select .p-select-label {
-  padding: 0.18rem 0.35rem 0.18rem 0.58rem !important;
-  font-size: 0.67rem !important;
-  font-weight: 650;
-  color: var(--hms-color-text) !important;
-  line-height: 1.25 !important;
-}
-
-:host ::ng-deep .dc-status-select .p-select-dropdown {
-  width: 1.45rem;
-  color: var(--hms-color-text-muted);
-}
-
-:host ::ng-deep .dc-status-select .p-select-dropdown-icon {
-  font-size: 0.64rem;
+  width: 8.5rem;
 }
 
 :host ::ng-deep .dc-date .p-inputtext,
 :host ::ng-deep .dc-date .p-datepicker-input {
-  min-height: 1.55rem !important;
+  height: 32px;
   border-radius: 999px !important;
-  border: 1px solid var(--hms-color-border-input) !important;
-  padding-block: 0.1rem !important;
-  padding-inline: 0.45rem 1.6rem !important;
-  font-size: 0.64rem !important;
-  color: var(--hms-color-text) !important;
+  font-size: 12.5px !important;
 }
 
-:host ::ng-deep .dc-date .p-datepicker-dropdown {
-  width: 1.45rem !important;
-  min-width: 1.45rem !important;
-}
-
-:host ::ng-deep .dc-date .p-datepicker-dropdown .p-icon,
-:host ::ng-deep .dc-date .p-datepicker-dropdown-icon {
-  width: 0.7rem;
-  height: 0.7rem;
-  font-size: 0.65rem;
-}
-
-.dc-toolbar-search {
-  width: 10.2rem;
-  min-width: 8.5rem;
-  min-height: 1.55rem;
-  border-radius: 999px;
-  padding-inline: 0.55rem;
-  font-size: 0.66rem;
-}
-
-:host ::ng-deep .dc-toolbar button.hms-toolbar-chip.p-button {
-  min-height: 1.55rem !important;
-  padding-block: 0.08rem !important;
-  padding-inline: 0.48rem !important;
-  font-size: 0.62rem !important;
-}
-
-:host ::ng-deep .dc-toolbar button.hms-toolbar-chip.p-button .p-button-icon {
-  font-size: 0.66rem !important;
-}
-
-:host ::ng-deep .dc-toolbar button.hms-toolbar-chip--icon.p-button {
-  min-width: 1.55rem !important;
-  width: 1.55rem;
-  padding-inline: 0 !important;
-}
-
-.dc-checkup-status {
-  display: inline-flex;
-  align-items: center;
-  border-radius: 999px;
-  border: 1px solid rgb(251 146 60 / 0.45);
-  background: rgb(255 247 237 / 0.95);
-  color: #9a3412;
-  padding: 0.15rem 0.45rem;
-  font-size: 0.68rem;
-  font-weight: 700;
-  line-height: 1.2;
+.dc-wait {
+  font-size: 13px;
+  color: var(--hms-color-text-secondary, #475569);
   white-space: nowrap;
 }
 
-.dc-checkup-status--checked {
-  border-color: rgb(34 197 94 / 0.45);
-  background: rgb(240 253 244 / 0.95);
-  color: #166534;
+.dc-wait--long {
+  font-weight: 600;
+  color: var(--hms-color-danger, #b91c1c);
+}
+
+.dc-pills {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
 }

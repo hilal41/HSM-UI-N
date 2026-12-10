@@ -1,61 +1,193 @@
 <app-surface-panel class="hms-crud-surface" title="Lab Reports" subtitle="Pending, completed, daily volume">
-  <div surfacePanelActions class="hms-crud-actions">
-    <button pButton type="button" [outlined]="tab !== 'pending'" label="Pending" (click)="loadPending()"></button>
-    <button pButton type="button" [outlined]="tab !== 'completed'" label="Completed" (click)="loadCompleted()"></button>
-    <button pButton type="button" [outlined]="tab !== 'volume'" label="Daily volume" (click)="loadVolume()"></button>
-    @if (tab === 'completed' || tab === 'volume') {
-      <input pInputText type="date" [(ngModel)]="from" />
-      <input pInputText type="date" [(ngModel)]="to" />
-      <button
-        pButton
-        type="button"
-        icon="pi pi-refresh"
-        [outlined]="true"
-        (click)="tab === 'completed' ? loadCompleted() : loadVolume()"
-      ></button>
-    }
+  <div surfacePanelActions class="hms-crud-actions lab-toolbar">
+    <p-datepicker
+      [(ngModel)]="fromDate"
+      name="labRepFrom"
+      dateFormat="yy-mm-dd"
+      [showIcon]="true"
+      iconDisplay="input"
+      appendTo="body"
+      styleClass="lt-toolbar-date"
+      ariaLabel="From date"
+      (ngModelChange)="onRangeChange()"
+    />
+    <p-datepicker
+      [(ngModel)]="toDate"
+      name="labRepTo"
+      dateFormat="yy-mm-dd"
+      [showIcon]="true"
+      iconDisplay="input"
+      appendTo="body"
+      styleClass="lt-toolbar-date"
+      ariaLabel="To date"
+      (ngModelChange)="onRangeChange()"
+    />
+    <button pButton type="button" label="Refresh" icon="pi pi-refresh" class="hms-toolbar-chip" (click)="loadAll()"></button>
+    <button pButton type="button" label="Open worklist" icon="pi pi-list" class="hms-toolbar-solid" routerLink="/app/laboratory/worklist"></button>
   </div>
+
   <div class="hms-crud-body-spacer" aria-hidden="true"></div>
   <div class="hms-crud-panel-body">
-    @if (tab === 'pending') {
-      <p class="mb-3 text-sm">Total pending: <strong>{{ pending.totalPending }}</strong></p>
-      <p-table [value]="pendingRows" styleClass="p-datatable-sm hms-crud-table">
-        <ng-template pTemplate="header"><tr><th>Status</th><th>Count</th></tr></ng-template>
-        <ng-template pTemplate="body" let-r>
-          <tr><td>{{ r.status }}</td><td>{{ r.count }}</td></tr>
-        </ng-template>
-      </p-table>
-    }
-    @if (tab === 'completed') {
-      <p-table [value]="completed" styleClass="p-datatable-sm hms-crud-table">
-        <ng-template pTemplate="header">
-          <tr><th>Released</th><th>Order</th><th>Patient</th><th>Test</th><th>Branch</th></tr>
-        </ng-template>
-        <ng-template pTemplate="body" let-r>
-          <tr>
-            <td>{{ r.releasedAt | date: 'short' }}</td>
-            <td>{{ r.orderNumber }}</td>
-            <td>{{ r.patientName }}<span class="text-muted-color"> {{ r.patientNumber }}</span></td>
-            <td>{{ r.testName }}</td>
-            <td>{{ r.branchName }}</td>
-          </tr>
-        </ng-template>
-      </p-table>
-    }
-    @if (tab === 'volume') {
-      <p-table [value]="volume" styleClass="p-datatable-sm hms-crud-table">
-        <ng-template pTemplate="header">
-          <tr><th>Date</th><th>Orders</th><th>Lines</th><th>Released</th></tr>
-        </ng-template>
-        <ng-template pTemplate="body" let-r>
-          <tr>
-            <td>{{ r.date }}</td>
-            <td>{{ r.orderCount }}</td>
-            <td>{{ r.lineCount }}</td>
-            <td>{{ r.releasedCount }}</td>
-          </tr>
-        </ng-template>
-      </p-table>
-    }
+    <div class="hms-stack">
+      <app-hms-stat-cards [stats]="stats" [loading]="statsLoading" />
+
+      <div class="hms-table-card">
+        <div class="hms-table-toolbar">
+          @if (tab === 'completed') {
+            <span class="hms-search">
+              <i class="pi pi-search" aria-hidden="true"></i>
+              <input
+                pInputText
+                type="search"
+                class="hms-toolbar-search"
+                placeholder="Order, patient…"
+                aria-label="Search completed results"
+                [(ngModel)]="search"
+              />
+            </span>
+          }
+          <app-hms-filter-chips [chips]="tabChips" [value]="tab" (valueChange)="selectTab($event)" ariaLabel="Report" />
+          <span class="hms-toolbar-count">{{ countText }}</span>
+        </div>
+
+        @if (tab === 'pending') {
+          <p-table [showLoader]="false" [value]="pendingRows" [loading]="loadingPending" styleClass="p-datatable-sm hms-crud-table">
+            <ng-template pTemplate="header">
+              <tr>
+                <th>Stage</th>
+                <th class="hms-cell-num" style="width: 120px">Tests</th>
+                <th style="width: 140px">Share</th>
+              </tr>
+            </ng-template>
+            <ng-template pTemplate="body" let-r>
+              <tr>
+                <td><span class="hms-pill" [ngClass]="stagePill(r.status)">{{ r.status }}</span></td>
+                <td class="hms-cell-num">{{ r.count }}</td>
+                <td class="hms-cell-muted">{{ share(r.count, pending.totalPending) }}%</td>
+              </tr>
+            </ng-template>
+            <ng-template pTemplate="emptymessage">
+              <tr>
+                <td colspan="3" class="hms-table-empty-cell hms-table-empty-cell--crud">
+                  <app-hms-crud-empty-state
+                    icon="pi pi-check-circle"
+                    title="All caught up"
+                    description="No lab tests are pending. New orders appear on the worklist automatically."
+                    primaryLabel="Open worklist"
+                    primaryIcon="pi pi-list"
+                    (primaryAction)="goToWorklist()"
+                  />
+                </td>
+              </tr>
+            </ng-template>
+            <ng-template pTemplate="loadingbody">
+              <app-hms-table-loading-body [cols]="3" />
+            </ng-template>
+          </p-table>
+        }
+
+        @if (tab === 'completed') {
+          <p-table
+            [showLoader]="false"
+            [value]="filteredCompleted"
+            [loading]="loadingCompleted"
+            [paginator]="filteredCompleted.length > 15"
+            [rows]="15"
+            styleClass="p-datatable-sm hms-crud-table"
+          >
+            <ng-template pTemplate="header">
+              <tr>
+                <th style="width: 130px">Order</th>
+                <th>Patient</th>
+                <th>Test</th>
+                <th>Branch</th>
+                <th style="width: 160px">Released</th>
+              </tr>
+            </ng-template>
+            <ng-template pTemplate="body" let-r>
+              <tr>
+                <td class="hms-cell-mono">{{ r.orderNumber }}</td>
+                <td>
+                  <div class="hms-cell-primary">{{ r.patientName }}</div>
+                  @if (r.patientNumber) {
+                    <div class="hms-cell-sub">{{ r.patientNumber }}</div>
+                  }
+                </td>
+                <td>{{ r.testName }}</td>
+                <td>{{ r.branchName || '—' }}</td>
+                <td>{{ r.releasedAt | hmsDate: 'datetime' }}</td>
+              </tr>
+            </ng-template>
+            <ng-template pTemplate="emptymessage">
+              <tr>
+                <td colspan="5" class="hms-table-empty-cell hms-table-empty-cell--crud">
+                  @if (completed.length && search.trim()) {
+                    <app-hms-crud-empty-state
+                      icon="pi pi-search"
+                      [title]="'No results match “' + search.trim() + '”'"
+                      description="Check the order number or patient name."
+                      secondaryLabel="Clear search"
+                      (secondaryAction)="search = ''"
+                    />
+                  } @else {
+                    <app-hms-crud-empty-state
+                      icon="pi pi-file"
+                      title="No released results in this period"
+                      description="Change the date range to see results released on other days."
+                    />
+                  }
+                </td>
+              </tr>
+            </ng-template>
+            <ng-template pTemplate="loadingbody">
+              <app-hms-table-loading-body [cols]="5" />
+            </ng-template>
+          </p-table>
+        }
+
+        @if (tab === 'volume') {
+          <p-table [showLoader]="false" [value]="volume" [loading]="loadingVolume" styleClass="p-datatable-sm hms-crud-table">
+            <ng-template pTemplate="header">
+              <tr>
+                <th>Date</th>
+                <th class="hms-cell-num" style="width: 120px">Orders</th>
+                <th class="hms-cell-num" style="width: 120px">Tests</th>
+                <th class="hms-cell-num" style="width: 120px">Released</th>
+                <th style="width: 140px">Released share</th>
+              </tr>
+            </ng-template>
+            <ng-template pTemplate="body" let-r>
+              <tr>
+                <td class="hms-cell-primary">{{ r.date }}</td>
+                <td class="hms-cell-num">{{ r.orderCount }}</td>
+                <td class="hms-cell-num">{{ r.lineCount }}</td>
+                <td class="hms-cell-num">{{ r.releasedCount }}</td>
+                <td>
+                  @if (r.lineCount > 0) {
+                    <span class="hms-pill hms-pill--info">{{ share(r.releasedCount, r.lineCount) }}%</span>
+                  } @else {
+                    <span class="hms-pill hms-pill--muted">—</span>
+                  }
+                </td>
+              </tr>
+            </ng-template>
+            <ng-template pTemplate="emptymessage">
+              <tr>
+                <td colspan="5" class="hms-table-empty-cell hms-table-empty-cell--crud">
+                  <app-hms-crud-empty-state
+                    icon="pi pi-chart-bar"
+                    title="No lab volume in this period"
+                    description="Change the date range to see daily order volume."
+                  />
+                </td>
+              </tr>
+            </ng-template>
+            <ng-template pTemplate="loadingbody">
+              <app-hms-table-loading-body [cols]="5" />
+            </ng-template>
+          </p-table>
+        }
+      </div>
+    </div>
   </div>
 </app-surface-panel>

@@ -111,7 +111,7 @@
       <ng-template pTemplate="body" let-row>
         <tr>
           <td class="font-mono text-sm">{{ row.orderNumber }}</td>
-          <td class="text-sm">{{ row.createdAt | date: 'short' }}</td>
+          <td class="text-sm">{{ row.createdAt | hmsDate: 'datetime' }}</td>
           <td>
             {{ row.patientName }}
             <div class="text-xs text-slate-500">{{ row.patientNumber }}</div>
@@ -145,7 +145,7 @@
         <tr>
           <td colspan="9" class="hms-table-empty-cell hms-table-empty-cell--crud">
             <app-hms-crud-empty-state
-              icon="pi pi-flask"
+              icon="pi pi-wave-pulse"
               [title]="hasActiveFilter ? 'No matching lab orders' : 'No lab orders for this period'"
               [description]="hasActiveFilter ? 'Widen the date range or clear status, priority, and TAT filters.' : 'Orders from patient visits will appear here for processing.'"
             />
@@ -156,14 +156,23 @@
   </div>
 </app-surface-panel>
 
-<p-dialog [(visible)]="detailOpen" header="Lab order" [modal]="true" [style]="{ width: 'min(95vw, 42rem)' }">
+<p-dialog
+  [(visible)]="detailOpen"
+  header="Lab order"
+  [modal]="true"
+  [style]="{ width: 'min(95vw, 42rem)' }"
+  [contentStyle]="{ overflow: 'hidden', padding: '0' }"
+  styleClass="hms-crud-dialog"
+>
+  <div class="hms-dialog-body">
+    <div class="hms-dialog-scroll">
   @if (detailLoading) {
     <p>Loading…</p>
   } @else if (selectedOrder) {
     <div class="flex flex-wrap justify-between gap-2 mb-3">
       <div class="text-sm">
         <strong>{{ selectedOrder.patientName }}</strong> · {{ selectedOrder.orderNumber }}
-        <div class="text-slate-500">{{ selectedOrder.createdAt | date: 'medium' }}</div>
+        <div class="text-slate-500">{{ selectedOrder.createdAt | hmsDate: 'datetime' }}</div>
         @if (selectedOrder.orderedByDoctorName) {
           <div class="text-slate-500">Ordered by {{ selectedOrder.orderedByDoctorName }}</div>
         }
@@ -245,10 +254,10 @@
                     <button pButton type="button" label="Result" class="p-button-sm" (click)="openResult(line)"></button>
                   }
                   @if (line.status === 'ResultEntered') {
-                    <button pButton type="button" label="Verify" class="p-button-sm p-button-success" (click)="verify(line)"></button>
+                    <button pButton type="button" label="Verify" class="p-button-sm p-button-success" (click)="openReview(line)"></button>
                   }
                   @if (line.status === 'Verified') {
-                    <button pButton type="button" label="Release" class="p-button-sm p-button-success" (click)="release(line)"></button>
+                    <button pButton type="button" label="Release" class="p-button-sm p-button-success" (click)="openReview(line)"></button>
                   }
                 </td>
               </tr>
@@ -272,7 +281,7 @@
                   @if (ev.oldStatus || ev.newStatus) {
                     <span class="text-slate-600"> · {{ ev.oldStatus ?? '—' }} → {{ ev.newStatus ?? '—' }}</span>
                   }
-                  <div class="text-xs text-slate-500">{{ ev.createdAt | date: 'medium' }} · {{ ev.userName ?? 'System' }}</div>
+                  <div class="text-xs text-slate-500">{{ ev.createdAt | hmsDate: 'datetime' }} · {{ ev.userName ?? 'System' }}</div>
                 </li>
               }
             </ul>
@@ -281,29 +290,231 @@
       </p-tabpanels>
     </p-tabs>
   }
+    </div>
+  </div>
 </p-dialog>
 
-<p-dialog [(visible)]="resultDialogOpen" header="Enter result" [modal]="true" [style]="{ width: 'min(95vw, 32rem)' }">
-  @if (resultLine) {
-    <p class="text-sm mb-2 font-medium">{{ resultLine.testName }}</p>
-  }
-  @if (isPanelResult) {
-    <div class="space-y-2 max-h-80 overflow-auto mb-2">
-      @for (param of resultPanelValues; track param.code) {
-        <div class="grid grid-cols-[1fr_6rem] gap-2 items-center">
-          <label class="text-xs text-slate-600">{{ param.name }}</label>
-          <input pInputText class="w-full" [(ngModel)]="param.value" [placeholder]="param.unit ?? 'Value'" />
+<p-dialog
+  [(visible)]="resultDialogOpen"
+  [modal]="true"
+  [contentStyle]="{ overflow: 'hidden', padding: '0' }"
+  styleClass="hms-crud-dialog hms-dialog-l"
+>
+  <ng-template #header>
+    <div class="min-w-0">
+      <div class="p-dialog-title">
+        Enter results{{ selectedOrder ? ' — ' + selectedOrder.orderNumber : '' }}{{ resultLine ? ' · ' + resultLine.testName : '' }}
+      </div>
+      @if (selectedOrder) {
+        <div class="hms-dialog-subtitle">
+          {{ selectedOrder.patientName }}{{ selectedOrder.patientNumber ? ' · ' + selectedOrder.patientNumber : '' }}
+          @if (resultLine?.specimenCollectedAt) {
+            · Collected {{ resultLine?.specimenCollectedAt | hmsDate: 'datetime' }}
+          }
         </div>
       }
     </div>
-  } @else {
-    <input pInputText class="w-full mb-2" [(ngModel)]="resultValue" placeholder="Result value" />
-  }
-  <input pInputText class="w-full" [(ngModel)]="resultNotes" placeholder="Notes (optional)" />
+  </ng-template>
+  <div class="hms-dialog-body">
+    <div class="hms-dialog-scroll">
+      <div class="hms-editor-layout">
+        <section class="hms-form-card" aria-label="Result values">
+          <h3 class="hms-form-card-title">
+            {{ resultLine?.testName }}
+            @if (isPanelResult) {
+              — {{ resultPanelValues.length }} parameter{{ resultPanelValues.length === 1 ? '' : 's' }}
+            }
+          </h3>
+          <div class="hms-field-grid-2">
+            @if (isPanelResult) {
+              @for (param of resultPanelValues; track param.code) {
+                <div class="hms-field">
+                  <label class="hms-field-label" [attr.for]="'lr-' + param.code">
+                    {{ param.name }}{{ param.unit ? ' (' + param.unit + ')' : '' }}
+                  </label>
+                  <input
+                    pInputText
+                    class="w-full"
+                    [id]="'lr-' + param.code"
+                    [(ngModel)]="param.value"
+                    [placeholder]="param.unit ?? 'Value'"
+                  />
+                  @if (param.referenceRange || entryFlag(param.value, param.referenceRange)) {
+                    <p class="hms-field-hint">
+                      @if (param.referenceRange) {
+                        Ref {{ param.referenceRange }}
+                      }
+                      @if (entryFlag(param.value, param.referenceRange); as f) {
+                        <span class="hms-pill hms-pill--warn">{{ f === 'High' ? '↑ High' : '↓ Low' }}</span>
+                      }
+                    </p>
+                  }
+                </div>
+              }
+            } @else {
+              <div class="hms-field hms-span-full">
+                <label class="hms-field-label hms-field-label--required" for="lr-value">
+                  Result{{ resultLine?.testUnit ? ' (' + resultLine?.testUnit + ')' : '' }}
+                </label>
+                <input
+                  pInputText
+                  id="lr-value"
+                  class="w-full"
+                  [(ngModel)]="resultValue"
+                  [placeholder]="resultLine?.testUnit ?? 'Result value'"
+                />
+                @if (resultLine?.testReferenceRange || entryFlag(resultValue, resultLine?.testReferenceRange)) {
+                  <p class="hms-field-hint">
+                    @if (resultLine?.testReferenceRange) {
+                      Ref {{ resultLine?.testReferenceRange }}{{ resultLine?.testUnit ? ' ' + resultLine?.testUnit : '' }}
+                    }
+                    @if (entryFlag(resultValue, resultLine?.testReferenceRange); as f) {
+                      <span class="hms-pill hms-pill--warn">{{ f === 'High' ? '↑ High' : '↓ Low' }}</span>
+                    }
+                  </p>
+                }
+              </div>
+            }
+            <div class="hms-field hms-span-full">
+              <label class="hms-field-label" for="lr-notes">Comments</label>
+              <input pInputText id="lr-notes" class="w-full" [(ngModel)]="resultNotes" placeholder="Notes (optional)" />
+            </div>
+          </div>
+        </section>
+
+        <aside class="hms-aside-card" aria-label="Order">
+          <h3 class="hms-aside-card__title">Order</h3>
+          @if (selectedOrder) {
+            <div class="hms-kv-row"><span>Priority</span><span>{{ selectedOrder.priority }}</span></div>
+            <div class="hms-kv-row"><span>Ordered by</span><span>{{ selectedOrder.orderedByDoctorName || '—' }}</span></div>
+          }
+          <div class="hms-kv-row">
+            <span>Sample</span><span class="hms-cell-mono">{{ resultLine?.accessionNumber || '—' }}</span>
+          </div>
+          <div class="hms-kv-row"><span>Test code</span><span class="hms-cell-mono">{{ resultLine?.testCode }}</span></div>
+          <div class="hms-kv-row"><span>Status</span><span>{{ resultLine?.status }}</span></div>
+          <div class="hms-kv-row">
+            <span>Out of range</span>
+            <span [style.color]="entryFlagCount > 0 ? '#b45309' : null">{{ entryFlagCount }}</span>
+          </div>
+          @if (isPanelResult) {
+            <p class="hms-field-hint mt-2">
+              Only filled parameters are saved. Flags here compare against the reference range; the saved result is flagged by the server.
+            </p>
+          }
+        </aside>
+      </div>
+    </div>
+  </div>
   <ng-template pTemplate="footer">
+    <span class="hms-dialog-footer-note">After saving, the result waits for verification.</span>
     <button pButton type="button" label="Cancel" class="p-button-text" (click)="resultDialogOpen = false"></button>
-    <button pButton type="button" label="Save" [loading]="resultSaving" (click)="saveResult()"></button>
+    <button pButton type="button" label="Save & send for verification" icon="pi pi-check" [loading]="resultSaving" (click)="saveResult()"></button>
   </ng-template>
 </p-dialog>
 
-<p-confirmDialog />
+<p-dialog
+  [(visible)]="reviewOpen"
+  [modal]="true"
+  [contentStyle]="{ overflow: 'hidden', padding: '0' }"
+  styleClass="hms-crud-dialog hms-dialog-l"
+>
+  <ng-template #header>
+    <div class="min-w-0">
+      <div class="p-dialog-title">
+        {{ reviewLine?.status === 'Verified' ? 'Release result' : 'Verify results' }}{{ selectedOrder ? ' — ' + selectedOrder.orderNumber : '' }}{{ reviewLine ? ' · ' + reviewLine.testName : '' }}
+      </div>
+      @if (selectedOrder) {
+        <div class="hms-dialog-subtitle">
+          {{ selectedOrder.patientName }}{{ selectedOrder.patientNumber ? ' · ' + selectedOrder.patientNumber : '' }}
+          · {{ reviewLine?.status === 'Verified' ? 'Verified — awaiting release by a second user' : 'Awaiting verification' }}
+        </div>
+      }
+    </div>
+  </ng-template>
+  <div class="hms-dialog-body">
+    <div class="hms-dialog-scroll">
+      @if (reviewLine) {
+        <div class="hms-editor-layout">
+          <div class="hms-stack">
+            <div class="hms-table-card">
+              <p-table [value]="reviewRows" styleClass="p-datatable-sm hms-crud-table">
+                <ng-template pTemplate="header">
+                  <tr>
+                    <th>Parameter</th>
+                    <th class="hms-cell-num">Result</th>
+                    <th>Reference</th>
+                    <th style="width: 110px">Flag</th>
+                  </tr>
+                </ng-template>
+                <ng-template pTemplate="body" let-r>
+                  <tr>
+                    <td class="hms-cell-primary">{{ r.name }}</td>
+                    <td class="hms-cell-num">{{ r.value || '—' }}{{ r.unit ? ' ' + r.unit : '' }}</td>
+                    <td class="hms-cell-muted">{{ r.referenceRange || '—' }}</td>
+                    <td>
+                      @if (r.flag && r.flag !== 'Normal') {
+                        <p-tag [value]="r.flag" [severity]="flagSeverity(r.flag)" />
+                      } @else {
+                        <span class="hms-pill hms-pill--ok">Normal</span>
+                      }
+                    </td>
+                  </tr>
+                </ng-template>
+                <ng-template pTemplate="emptymessage">
+                  <tr><td colspan="4" class="hms-cell-muted">No result values recorded.</td></tr>
+                </ng-template>
+              </p-table>
+            </div>
+            @if (reviewLine.result?.notes) {
+              <div class="hms-form-card">
+                <h3 class="hms-form-card-title">Technologist comment</h3>
+                <p class="m-0 text-sm">{{ reviewLine.result?.notes }}</p>
+              </div>
+            }
+          </div>
+
+          <aside class="hms-stack" aria-label="Verification">
+            @if (reviewCriticalCount > 0) {
+              <div class="hms-callout-warn">
+                <b>{{ reviewCriticalCount }} critical value{{ reviewCriticalCount === 1 ? '' : 's' }}</b> — notify the ordering doctor
+                {{ selectedOrder?.orderedByDoctorName ? '(' + selectedOrder?.orderedByDoctorName + ')' : '' }} per lab policy.
+              </div>
+            }
+            <div class="hms-aside-card">
+              <h3 class="hms-aside-card__title">Verification</h3>
+              <div class="hms-kv-row"><span>Status</span><span>{{ reviewLine.status }}</span></div>
+              <div class="hms-kv-row"><span>Sample</span><span class="hms-cell-mono">{{ reviewLine.accessionNumber || '—' }}</span></div>
+              @if (reviewLine.specimenCollectedAt) {
+                <div class="hms-kv-row"><span>Collected</span><span>{{ reviewLine.specimenCollectedAt | hmsDate: 'datetime' }}</span></div>
+              }
+              @if (reviewLine.result?.verifiedAt) {
+                <div class="hms-kv-row"><span>Verified</span><span>{{ reviewLine.result?.verifiedAt | hmsDate: 'datetime' }}</span></div>
+              }
+              <div class="hms-kv-row">
+                <span>Flags</span>
+                <span [style.color]="reviewFlagCount > 0 ? '#b45309' : '#047857'">
+                  {{ reviewFlagCount > 0 ? reviewFlagCount + ' abnormal' : 'None' }}
+                </span>
+              </div>
+            </div>
+          </aside>
+        </div>
+      }
+    </div>
+  </div>
+  <ng-template pTemplate="footer">
+    @if (reviewLine?.status === 'ResultEntered') {
+      <button pButton type="button" label="Edit result" icon="pi pi-pencil" class="hms-btn-secondary" style="margin-right: auto" (click)="editFromReview()"></button>
+    }
+    <button pButton type="button" label="Cancel" class="p-button-text" (click)="reviewOpen = false"></button>
+    <button
+      pButton
+      type="button"
+      [label]="reviewLine?.status === 'Verified' ? 'Release' : 'Verify'"
+      icon="pi pi-check"
+      [loading]="reviewSaving"
+      (click)="confirmReview()"
+    ></button>
+  </ng-template>
+</p-dialog>

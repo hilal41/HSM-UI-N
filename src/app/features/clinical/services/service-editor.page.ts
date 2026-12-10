@@ -1,3 +1,4 @@
+import { DecimalPipe } from '@angular/common';
 import { Component, inject, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -10,7 +11,6 @@ import { InputTextModule } from 'primeng/inputtext';
 import { MessageModule } from 'primeng/message';
 import { SelectModule } from 'primeng/select';
 import { TableModule } from 'primeng/table';
-import { TagModule } from 'primeng/tag';
 import { finalize, of, switchMap } from 'rxjs';
 import { ClinicalServicesApiService } from '../../../core/api/clinical-services-api.service';
 import { ClinicalDepartmentsApiService } from '../../../core/api/clinical-departments-api.service';
@@ -19,9 +19,11 @@ import { ServiceCategoriesApiService } from '../../../core/api/service-categorie
 import type { Department, SaveLabTestParameterRequest } from '../../../core/models/api-contracts';
 import { AuthSessionService } from '../../../core/services/auth-session.service';
 import { newClientId } from '../../../shared/utils/client-id.util';
+import { HmsCrudEmptyStateComponent } from '../../../shared/components/hms-crud-empty-state/hms-crud-empty-state.component';
 import { HmsBlockSkeletonComponent } from '../../../shared/components/hms-block-skeleton/hms-block-skeleton.component';
 import { SurfacePanelComponent } from '../../../shared/components/surface-panel/surface-panel.component';
 import { CLINICAL_CONSULTANCY_TYPE_OPTIONS } from './clinical-consultancy-types';
+import { HmsDatePipe } from '../../../shared/pipes/hms-date.pipe';
 
 interface LabParamRow {
   key: string;
@@ -37,6 +39,7 @@ interface LabParamRow {
 @Component({
   selector: 'app-service-editor-page',
   imports: [
+    HmsDatePipe,
     FormsModule,
     SurfacePanelComponent,
     HmsBlockSkeletonComponent,
@@ -48,7 +51,8 @@ interface LabParamRow {
     CheckboxModule,
     DatePickerModule,
     TableModule,
-    TagModule,
+    DecimalPipe,
+    HmsCrudEmptyStateComponent,
   ],
   templateUrl: './service-editor.page.html',
   styleUrl: './service-editor.page.scss',
@@ -78,10 +82,10 @@ export class ServiceEditorPage implements OnInit {
   formTitle = '';
   formConsultancyType = 'OPD';
   formCategoryId: number | null = null;
-  formDiscount = 0;
-  formPrice = 0;
+  formDiscount: number | null = 0;
+  formPrice: number | null = 0;
   formDoctorId: number | null = null;
-  formDoctorShare = 0;
+  formDoctorShare: number | null = 0;
   formClearDoctor = false;
   formReportingTime: Date | null = null;
   formClearReportingTime = false;
@@ -123,12 +127,24 @@ export class ServiceEditorPage implements OnInit {
     );
   }
 
+  /** Loaded record meta (edit mode) for the "Pricing & status" aside. */
+  loadedTitle = '';
+  loadedCode = '';
+  loadedLabTestId: number | null = null;
+  lastEditedAt: string | null = null;
+
+  get categoryLabel(): string {
+    return this.categoryOptions.find((o) => o.value === this.formCategoryId)?.label ?? '—';
+  }
+
   get pageTitle(): string {
-    return this.isCreateMode ? 'New Service' : 'Edit Service';
+    if (this.isCreateMode) return 'New service';
+    return this.loadedTitle ? `Edit service — ${this.loadedTitle}` : 'Edit service';
   }
 
   get pageSubtitle(): string {
-    return 'OPD, IPD, lab tests, and other billable services';
+    const code = this.isCreateMode ? 'New' : this.loadedCode;
+    return code ? `Clinical › Services › ${code}` : 'Clinical › Services';
   }
 
   ngOnInit(): void {
@@ -195,6 +211,10 @@ export class ServiceEditorPage implements OnInit {
         next: (row) => {
           this.formCode = row.code;
           this.formTitle = row.title;
+          this.loadedTitle = row.title;
+          this.loadedCode = row.code;
+          this.loadedLabTestId = row.labTestId ?? null;
+          this.lastEditedAt = row.updatedAt ?? row.createdAt ?? null;
           this.formConsultancyType = row.consultancyType || 'OPD';
           this.formCategoryId = row.serviceCategoryId;
           this.formDiscount = row.discount;
@@ -262,6 +282,16 @@ export class ServiceEditorPage implements OnInit {
       return;
     }
 
+    const price = this.formPrice;
+    if (price == null) {
+      this.messages.add({
+        severity: 'warn',
+        summary: 'Validation',
+        detail: 'Price is required.',
+      });
+      return;
+    }
+
     if (this.isTestService && this.labParamRows.some((r) => !r.code.trim() || !r.name.trim())) {
       this.messages.add({
         severity: 'warn',
@@ -279,9 +309,9 @@ export class ServiceEditorPage implements OnInit {
             title: this.formTitle.trim(),
             consultancyType: this.formConsultancyType,
             serviceCategoryId: this.formCategoryId,
-            discount: this.formDiscount,
-            price: this.formPrice,
-            doctorShare: this.isTestService ? 0 : this.formDoctorShare,
+            discount: this.formDiscount ?? 0,
+            price,
+            doctorShare: this.isTestService ? 0 : (this.formDoctorShare ?? 0),
             cptCode: this.formCptCode.trim() || null,
             departmentId: this.formDepartmentId,
             durationMinutes:
@@ -298,8 +328,8 @@ export class ServiceEditorPage implements OnInit {
             title: this.formTitle.trim(),
             consultancyType: this.formConsultancyType,
             serviceCategoryId: this.formCategoryId,
-            discount: this.formDiscount,
-            price: this.formPrice,
+            discount: this.formDiscount ?? 0,
+            price,
             cptCode: this.formCptCode.trim() || null,
             departmentId: this.formClearDepartment ? null : this.formDepartmentId,
             clearDepartment: this.formClearDepartment,
@@ -317,7 +347,7 @@ export class ServiceEditorPage implements OnInit {
               : {
                   doctorId: this.formClearDoctor ? null : this.formDoctorId,
                   clearDoctor: this.formClearDoctor,
-                  doctorShare: this.formDoctorShare,
+                  doctorShare: this.formDoctorShare ?? 0,
                 }),
           });
 

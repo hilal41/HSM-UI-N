@@ -2,22 +2,29 @@ import { Component, inject, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
-import { CheckboxModule } from 'primeng/checkbox';
 import { DialogModule } from 'primeng/dialog';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { InputTextModule } from 'primeng/inputtext';
 import { MessageModule } from 'primeng/message';
 import { SelectModule } from 'primeng/select';
 import { TableModule } from 'primeng/table';
-import { TagModule } from 'primeng/tag';
+import { ToggleSwitchModule } from 'primeng/toggleswitch';
+import { TooltipModule } from 'primeng/tooltip';
 import { finalize } from 'rxjs';
 import { MenusApiService } from '../../../core/api/menus-api.service';
 import { AuthSessionService } from '../../../core/services/auth-session.service';
 import type { AppMenuTree } from '../../../core/models/api-contracts';
 import { HmsCrudEmptyStateComponent } from '../../../shared/components/hms-crud-empty-state/hms-crud-empty-state.component';
 import { HmsTableLoadingBodyComponent } from '../../../shared/components/hms-table-loading-body/hms-table-loading-body.component';
+import {
+  HmsFilterChip,
+  HmsFilterChipsComponent,
+} from '../../../shared/components/hms-filter-chips/hms-filter-chips.component';
 import { SurfacePanelComponent } from '../../../shared/components/surface-panel/surface-panel.component';
 import { showCrudPaginator } from '../../../shared/utils/crud-page.state';
+
+type MenuRow = AppMenuTree & { level: number; pageCount: number };
+type MenuFilter = 'all' | 'modules' | 'pages' | 'inactive';
 
 interface ParentOption {
   label: string;
@@ -31,17 +38,19 @@ interface ParentOption {
     SurfacePanelComponent,
     HmsCrudEmptyStateComponent,
     HmsTableLoadingBodyComponent,
+    HmsFilterChipsComponent,
     TableModule,
-    TagModule,
+    TooltipModule,
     MessageModule,
     ButtonModule,
     DialogModule,
     InputTextModule,
     InputNumberModule,
-    CheckboxModule,
+    ToggleSwitchModule,
     SelectModule,
   ],
   templateUrl: './modules.page.html',
+  styleUrl: './modules.page.scss',
 })
 export class ModulesPage implements OnInit {
   private readonly api = inject(MenusApiService);
@@ -51,7 +60,10 @@ export class ModulesPage implements OnInit {
 
   readonly isPlatformUser = this.session.isPlatformUser;
 
-  rows: AppMenuTree[] = [];
+  rows: MenuRow[] = [];
+  filteredRows: MenuRow[] = [];
+  search = '';
+  filter: MenuFilter = 'all';
   menuTree: AppMenuTree[] = [];
   parentOptions: ParentOption[] = [{ label: 'None (top level)', value: null }];
   loading = false;
@@ -59,7 +71,54 @@ export class ModulesPage implements OnInit {
   errorMessage: string | null = null;
 
   get showPaginator(): boolean {
-    return showCrudPaginator(this.rows.length, 20);
+    return showCrudPaginator(this.filteredRows.length, 20);
+  }
+
+  get moduleCount(): number {
+    return this.rows.filter((r) => r.level === 0).length;
+  }
+
+  get pageCount(): number {
+    return this.rows.filter((r) => !!r.route?.trim()).length;
+  }
+
+  get chips(): HmsFilterChip<MenuFilter>[] {
+    return [
+      { label: 'All', value: 'all', count: this.rows.length },
+      { label: 'Modules', value: 'modules', count: this.moduleCount },
+      { label: 'Pages', value: 'pages', count: this.pageCount },
+      { label: 'Inactive', value: 'inactive', count: this.rows.filter((r) => !r.isActive).length },
+    ];
+  }
+
+  get hasActiveFilter(): boolean {
+    return this.search.trim().length > 0 || this.filter !== 'all';
+  }
+
+  onFilter(value: MenuFilter | null | undefined): void {
+    this.filter = value ?? 'all';
+    this.applyFilters();
+  }
+
+  clearFilters(): void {
+    this.search = '';
+    this.filter = 'all';
+    this.applyFilters();
+  }
+
+  applyFilters(): void {
+    const q = this.search.trim().toLowerCase();
+    this.filteredRows = this.rows.filter((r) => {
+      if (this.filter === 'modules' && r.level !== 0) return false;
+      if (this.filter === 'pages' && !r.route?.trim()) return false;
+      if (this.filter === 'inactive' && r.isActive) return false;
+      if (!q) return true;
+      return (
+        r.label.toLowerCase().includes(q) ||
+        r.code.toLowerCase().includes(q) ||
+        (r.route ?? '').toLowerCase().includes(q)
+      );
+    });
   }
 
   dialogOpen = false;
@@ -89,6 +148,7 @@ export class ModulesPage implements OnInit {
         next: (data) => {
           this.menuTree = data;
           this.rows = this.flattenMenus(data);
+          this.applyFilters();
           this.parentOptions = this.buildParentOptions(data);
         },
         error: () => (this.errorMessage = 'Unable to load menus.'),
@@ -187,9 +247,11 @@ export class ModulesPage implements OnInit {
   confirmDelete(row: AppMenuTree): void {
     this.confirm.confirm({
       header: 'Delete menu?',
-      message: `Delete "${row.label}"? This cannot be undone.`,
-      icon: 'pi pi-exclamation-triangle',
+      message: `Delete menu <b>${row.label.replace(/</g, '&lt;')}</b>? Roles and hospital licenses that reference it lose this page. This cannot be undone.`,
+      icon: 'pi pi-trash',
       acceptButtonStyleClass: 'p-button-danger',
+      acceptLabel: 'Delete menu',
+      rejectLabel: 'Cancel',
       accept: () => this.delete(row),
     });
   }
@@ -210,11 +272,19 @@ export class ModulesPage implements OnInit {
     });
   }
 
-  private flattenMenus(menus: AppMenuTree[], level = 0): AppMenuTree[] {
+  private flattenMenus(menus: AppMenuTree[], level = 0): MenuRow[] {
     return menus.flatMap((menu) => [
-      { ...menu, label: `${'— '.repeat(level)}${menu.label}` },
+      {
+        ...menu,
+        level,
+        pageCount: this.flattenTree(menu.children).filter((m) => !!m.route?.trim()).length,
+      },
       ...this.flattenMenus(menu.children, level + 1),
     ]);
+  }
+
+  private flattenTree(menus: AppMenuTree[]): AppMenuTree[] {
+    return menus.flatMap((m) => [m, ...this.flattenTree(m.children ?? [])]);
   }
 
   private findMenuById(menus: AppMenuTree[], id: number): AppMenuTree | null {

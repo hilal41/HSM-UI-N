@@ -7,55 +7,75 @@
     <button
       pButton
       type="button"
-      label="New user"
+      label="Add platform user"
       icon="pi pi-plus"
-      severity="secondary"
       class="hms-toolbar-solid"
       (click)="openCreate()"
     ></button>
   </div>
 
-  <div class="hms-crud-body-spacer" aria-hidden="true"></div>
   <div class="hms-crud-panel-body">
     @if (errorMessage) {
-      <p-message severity="error" [text]="errorMessage" styleClass="mb-4 w-full" />
+      <p-message severity="error" [text]="errorMessage" styleClass="mb-2 w-full" />
     }
-    <p-table
-      [showLoader]="false"
-      [value]="rows"
-      [lazy]="true"
-      [paginator]="showPaginator"
-      [alwaysShowPaginator]="false"
-      [rows]="tablePageSize"
-      [totalRecords]="totalCount"
-      [loading]="loading"
-      [rowsPerPageOptions]="[10, 20, 50]"
-      (onLazyLoad)="onLazyLoad($event)"
-      [tableStyle]="{ 'min-width': '100%' }"
-      styleClass="p-datatable-sm hms-crud-table"
-    >
-      <ng-template #header>
-        <tr>
-          <th>Name / Username</th>
-          <th>Email</th>
-          <th>Status</th>
-          <th class="text-end">Actions</th>
-        </tr>
-      </ng-template>
-      <ng-template #body let-row>
-        <tr>
-          <td>
-            <div class="font-medium text-slate-800">
-              {{ (row.firstName || row.lastName) ? ((row.firstName ?? '') + ' ' + (row.lastName ?? '')) : '—' }}
-            </div>
-            <div class="font-mono text-[0.7rem] text-slate-400">{{ row.userName }}</div>
-          </td>
-          <td class="text-sm">{{ row.email }}</td>
-          <td>
-            <p-tag [value]="row.isActive ? 'Active' : 'Inactive'" [severity]="row.isActive ? 'success' : 'secondary'" />
-          </td>
-          <td class="text-end">
-            <div class="flex flex-wrap justify-end gap-1">
+
+    <div class="hms-table-card">
+      <div class="hms-table-toolbar">
+        <span class="hms-search">
+          <i class="pi pi-search" aria-hidden="true"></i>
+          <input
+            pInputText
+            class="hms-toolbar-search"
+            [(ngModel)]="search"
+            placeholder="Name or email…"
+            aria-label="Search platform users on this page"
+          />
+        </span>
+        <app-hms-filter-chips [chips]="chips" [(value)]="allFilter" ariaLabel="Platform user filters" />
+        <span class="hms-toolbar-count">{{ countText }}</span>
+      </div>
+
+      <p-table
+        [showLoader]="false"
+        [value]="visibleRows"
+        [lazy]="true"
+        [paginator]="showPaginator"
+        [alwaysShowPaginator]="false"
+        [rows]="tablePageSize"
+        [totalRecords]="totalCount"
+        [loading]="loading"
+        [rowsPerPageOptions]="[10, 20, 50]"
+        (onLazyLoad)="onLazyLoad($event)"
+        [tableStyle]="{ 'min-width': '100%' }"
+        styleClass="p-datatable-sm hms-crud-table"
+      >
+        <ng-template #header>
+          <tr>
+            <th>User</th>
+            <th>Username</th>
+            <th>Last sign-in</th>
+            <th>Status</th>
+            <th class="hms-cell-actions">Actions</th>
+          </tr>
+        </ng-template>
+        <ng-template #body let-row>
+          <tr>
+            <td>
+              <div class="hms-cell-primary">{{ displayName(row) }}</div>
+              <div class="hms-cell-sub">{{ row.email }}</div>
+            </td>
+            <td class="hms-cell-mono">{{ row.userName }}</td>
+            <td>
+              @if (row.lastLoginAt) {
+                {{ row.lastLoginAt | hmsDate: 'datetime' }}
+              } @else {
+                <span class="hms-cell-muted">Never</span>
+              }
+            </td>
+            <td>
+              <p-tag [value]="row.isActive ? 'Active' : 'Inactive'" [severity]="row.isActive ? 'success' : 'secondary'" />
+            </td>
+            <td class="hms-cell-actions">
               <button
                 pButton
                 type="button"
@@ -63,8 +83,9 @@
                 [text]="true"
                 severity="secondary"
                 (click)="openEdit(row)"
-                title="Edit"
-                aria-label="Edit"
+                pTooltip="Edit platform user"
+                tooltipPosition="top"
+                aria-label="Edit platform user"
               ></button>
               @if (row.isActive) {
                 <button
@@ -72,100 +93,126 @@
                   type="button"
                   icon="pi pi-user-minus"
                   [text]="true"
-                  severity="danger"
+                  severity="secondary"
                   (click)="confirmDeactivate(row)"
-                  title="Deactivate"
-                  aria-label="Deactivate"
+                  pTooltip="Deactivate"
+                  tooltipPosition="top"
+                  aria-label="Deactivate platform user"
                 ></button>
               }
-            </div>
-          </td>
-        </tr>
-      </ng-template>
-      <ng-template #emptymessage>
-        <tr>
-          <td colspan="4" class="hms-table-empty-cell hms-table-empty-cell--crud">
-            <app-hms-crud-empty-state
-              icon="pi pi-users"
-              title="No platform users yet"
-              description="Add platform operators who manage hospitals and global settings."
-              [actionable]="true"
-              actionLabel="Click to add a platform user"
-              (action)="openCreate()"
-            />
-          </td>
-        </tr>
-      </ng-template>
-      <ng-template pTemplate="loadingbody" let-columns>
-        <app-hms-table-loading-body [cols]="columns?.length || 4" />
-      </ng-template>
-    </p-table>
+            </td>
+          </tr>
+        </ng-template>
+        <ng-template #emptymessage>
+          <tr>
+            <td colspan="5" class="hms-table-empty-cell hms-table-empty-cell--crud">
+              @if (search.trim()) {
+                <app-hms-crud-empty-state
+                  icon="pi pi-search"
+                  [title]="'No platform users match “' + search.trim() + '”'"
+                  description="Search covers the current page. Try a different term or clear the search."
+                  secondaryLabel="Clear search"
+                  secondaryIcon="pi pi-filter-slash"
+                  (secondaryAction)="search = ''"
+                />
+              } @else {
+                <app-hms-crud-empty-state
+                  icon="pi pi-users"
+                  title="No platform users yet"
+                  description="Add platform operators who manage hospitals and global settings."
+                  primaryLabel="Add platform user"
+                  primaryIcon="pi pi-plus"
+                  (primaryAction)="openCreate()"
+                />
+              }
+            </td>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="loadingbody">
+          <app-hms-table-loading-body [cols]="5" />
+        </ng-template>
+      </p-table>
+    </div>
   </div>
 </app-surface-panel>
 
 <p-dialog
-  [header]="editingId == null ? 'New platform user' : 'Edit platform user'"
   [(visible)]="dialogOpen"
   [modal]="true"
-  [style]="{ width: 'min(95vw, 32rem)' }"
-  [contentStyle]="{ overflow: 'hidden', padding: '0' }"
-  styleClass="hms-crud-dialog"
+  styleClass="hms-crud-dialog hms-dialog-m"
   (onHide)="closeDialog()"
 >
+  <ng-template #header>
+    <div class="min-w-0">
+      <span class="p-dialog-title">{{ editingId == null ? 'Add platform user' : 'Edit platform user' }}</span>
+      <div class="hms-dialog-subtitle">
+        {{ editingId == null ? 'Developer account for the platform console' : formUserName }}
+      </div>
+    </div>
+  </ng-template>
   <div class="hms-dialog-body">
     <div class="hms-dialog-scroll">
-      <div class="flex flex-col gap-3">
-        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <div class="flex flex-col gap-1">
-            <label class="hms-field-label" for="pu-fn">First name</label>
-            <input pInputText id="pu-fn" class="w-full" [(ngModel)]="formFirstName" name="puFn" />
-          </div>
-          <div class="flex flex-col gap-1">
-            <label class="hms-field-label" for="pu-ln">Last name</label>
-            <input pInputText id="pu-ln" class="w-full" [(ngModel)]="formLastName" name="puLn" />
-          </div>
-          <div class="flex flex-col gap-1">
-            <label class="hms-field-label" [class.hms-field-label--required]="editingId == null" for="pu-un">Username</label>
-            <input
-              pInputText
-              id="pu-un"
-              class="w-full"
-              [(ngModel)]="formUserName"
-              name="puUn"
-              [disabled]="editingId != null"
-            />
-          </div>
-          <div class="flex flex-col gap-1">
-            <label class="hms-field-label hms-field-label--required" for="pu-em">Email</label>
-            <input pInputText id="pu-em" type="email" class="w-full" [(ngModel)]="formEmail" name="puEm" />
-          </div>
-          <div class="flex flex-col gap-1 sm:col-span-2">
-            <label class="hms-field-label" for="pu-ph">Phone</label>
-            <input pInputText id="pu-ph" class="w-full" [(ngModel)]="formPhone" name="puPh" />
-          </div>
-          <div class="flex flex-col gap-1 sm:col-span-2">
-            <label class="hms-field-label" [class.hms-field-label--required]="editingId == null" for="pu-pw">Password</label>
-            <p-password
-              inputId="pu-pw"
-              [(ngModel)]="formPassword"
-              name="puPw"
-              [feedback]="editingId == null"
-              [toggleMask]="true"
-              styleClass="w-full"
-              inputStyleClass="w-full"
-              [placeholder]="editingId == null ? 'Required' : 'Leave blank to keep current password'"
-            />
-          </div>
-          <div class="flex items-center gap-3 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 sm:col-span-2">
+      <div class="hms-field-grid-2">
+        <div class="hms-field">
+          <label class="hms-field-label" for="pu-fn">First name</label>
+          <input pInputText id="pu-fn" class="w-full" [(ngModel)]="formFirstName" name="puFn" />
+        </div>
+        <div class="hms-field">
+          <label class="hms-field-label" for="pu-ln">Last name</label>
+          <input pInputText id="pu-ln" class="w-full" [(ngModel)]="formLastName" name="puLn" />
+        </div>
+        <div class="hms-field">
+          <label class="hms-field-label" [class.hms-field-label--required]="editingId == null" for="pu-un">Username</label>
+          <input
+            pInputText
+            id="pu-un"
+            class="w-full"
+            [(ngModel)]="formUserName"
+            name="puUn"
+            [disabled]="editingId != null"
+          />
+        </div>
+        <div class="hms-field">
+          <label class="hms-field-label hms-field-label--required" for="pu-em">Email</label>
+          <input pInputText id="pu-em" type="email" class="w-full" [(ngModel)]="formEmail" name="puEm" />
+        </div>
+        <div class="hms-field">
+          <label class="hms-field-label" for="pu-ph">Phone</label>
+          <input pInputText id="pu-ph" class="w-full" [(ngModel)]="formPhone" name="puPh" />
+        </div>
+        <div class="hms-field">
+          <span class="hms-field-label">Status</span>
+          <label class="pu-toggle" for="pu-ac">
             <p-toggleswitch inputId="pu-ac" [(ngModel)]="formIsActive" name="puAc" />
-            <label for="pu-ac" class="cursor-pointer text-sm font-medium text-slate-700">Active account</label>
-          </div>
+            <span>{{ formIsActive ? 'Active' : 'Inactive' }}</span>
+          </label>
+        </div>
+        <div class="hms-field hms-span-full">
+          <label class="hms-field-label" [class.hms-field-label--required]="editingId == null" for="pu-pw">Password</label>
+          <p-password
+            inputId="pu-pw"
+            [(ngModel)]="formPassword"
+            name="puPw"
+            [feedback]="editingId == null"
+            [toggleMask]="true"
+            styleClass="w-full"
+            inputStyleClass="w-full"
+            [placeholder]="editingId == null ? 'Required' : 'Leave blank to keep current password'"
+          />
         </div>
       </div>
     </div>
-    <div class="hms-dialog-footer">
-      <button pButton type="button" label="Cancel" severity="secondary" [outlined]="true" (click)="closeDialog()"></button>
-      <button pButton type="button" label="Save" icon="pi pi-check" severity="success" [loading]="saving" (click)="saveUser()"></button>
-    </div>
   </div>
+  <ng-template #footer>
+    <span class="hms-dialog-footer-note">* Required</span>
+    <button pButton type="button" label="Cancel" [text]="true" (click)="closeDialog()"></button>
+    <button
+      pButton
+      type="button"
+      [label]="editingId == null ? 'Add platform user' : 'Save platform user'"
+      icon="pi pi-check"
+      [loading]="saving"
+      (click)="saveUser()"
+    ></button>
+  </ng-template>
 </p-dialog>

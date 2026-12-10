@@ -1,0 +1,111 @@
+<app-surface-panel class="hms-crud-surface" title="Lab Dashboard" subtitle="Test services and workload — last 7 days">
+  <div surfacePanelActions class="hms-crud-actions">
+    <button pButton type="button" label="Reports" icon="pi pi-chart-line" class="hms-toolbar-chip" routerLink="/app/laboratory/reports"></button>
+    <button pButton type="button" label="Open worklist" icon="pi pi-list" class="hms-toolbar-solid" routerLink="/app/laboratory/worklist"></button>
+  </div>
+
+  <div class="hms-crud-body-spacer" aria-hidden="true"></div>
+  <div class="hms-crud-panel-body">
+    <div class="hms-stack">
+      @if (errorMessage && !loading) {
+        <app-hms-state-panel
+          kind="error"
+          title="Couldn't load the lab dashboard"
+          [message]="errorMessage"
+          primaryLabel="Retry"
+          primaryIcon="pi pi-refresh"
+          (primaryAction)="load()"
+        />
+      } @else {
+        <app-hms-stat-cards [stats]="stats" [loading]="loading" />
+
+        <div class="hms-table-card">
+          <div class="hms-table-toolbar">
+            <app-hms-filter-chips [chips]="viewChips" [(value)]="view" ariaLabel="Dashboard table" />
+            <span class="hms-toolbar-count">{{ countText }}</span>
+          </div>
+
+          @if (view === 'volume') {
+            <p-table [showLoader]="false" [value]="volumeRows" [loading]="loading" styleClass="p-datatable-sm hms-crud-table">
+              <ng-template #header>
+                <tr>
+                  <th>Date</th>
+                  <th class="hms-cell-num" style="width: 110px">Orders</th>
+                  <th class="hms-cell-num" style="width: 110px">Tests</th>
+                  <th class="hms-cell-num" style="width: 110px">Released</th>
+                  <th style="width: 140px">Released share</th>
+                </tr>
+              </ng-template>
+              <ng-template #body let-row>
+                <tr>
+                  <td class="hms-cell-primary">{{ dayLabel(row.date) }}</td>
+                  <td class="hms-cell-num">{{ row.orderCount }}</td>
+                  <td class="hms-cell-num">{{ row.lineCount }}</td>
+                  <td class="hms-cell-num">{{ row.releasedCount }}</td>
+                  <td>
+                    @if (row.lineCount > 0) {
+                      <span class="hms-pill hms-pill--info">{{ releasedShare(row) }}%</span>
+                    } @else {
+                      <span class="hms-pill hms-pill--muted">—</span>
+                    }
+                  </td>
+                </tr>
+              </ng-template>
+              <ng-template #emptymessage>
+                <tr>
+                  <td colspan="5" class="hms-table-empty-cell hms-table-empty-cell--crud">
+                    <app-hms-crud-empty-state
+                      icon="pi pi-chart-bar"
+                      title="No lab activity in the last 7 days"
+                      description="Orders placed from doctor checkups or the worklist will show up here."
+                      primaryLabel="Open worklist"
+                      primaryIcon="pi pi-list"
+                      (primaryAction)="goToWorklist()"
+                    />
+                  </td>
+                </tr>
+              </ng-template>
+              <ng-template pTemplate="loadingbody">
+                <app-hms-table-loading-body [cols]="5" />
+              </ng-template>
+            </p-table>
+          } @else {
+            <p-table [showLoader]="false" [value]="pendingRows" [loading]="loading" styleClass="p-datatable-sm hms-crud-table">
+              <ng-template #header>
+                <tr>
+                  <th>Stage</th>
+                  <th class="hms-cell-num" style="width: 110px">Tests</th>
+                  <th style="width: 140px">Share</th>
+                </tr>
+              </ng-template>
+              <ng-template #body let-row>
+                <tr>
+                  <td class="hms-cell-primary">{{ row.status }}</td>
+                  <td class="hms-cell-num">{{ row.count }}</td>
+                  <td><span class="hms-pill hms-pill--warn">{{ pendingShare(row.count) }}%</span></td>
+                </tr>
+              </ng-template>
+              <ng-template #emptymessage>
+                <tr>
+                  <td colspan="3" class="hms-table-empty-cell hms-table-empty-cell--crud">
+                    <app-hms-crud-empty-state
+                      icon="pi pi-check-circle"
+                      title="All caught up"
+                      description="No lab tests are waiting. New orders will appear on the worklist automatically."
+                      primaryLabel="Open worklist"
+                      primaryIcon="pi pi-list"
+                      (primaryAction)="goToWorklist()"
+                    />
+                  </td>
+                </tr>
+              </ng-template>
+              <ng-template pTemplate="loadingbody">
+                <app-hms-table-loading-body [cols]="3" />
+              </ng-template>
+            </p-table>
+          }
+        </div>
+      }
+    </div>
+  </div>
+</app-surface-panel>

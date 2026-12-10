@@ -140,3 +140,76 @@
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+
+.bill-inv-pay__right {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.bill-inv-pay__reverse {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 0.75rem;
+  color: #b91c1c;
+  cursor: pointer;
+}
+
+.bill-inv-pay--reversed .bill-inv-pay__amt {
+  color: var(--hms-color-text-muted);
+  text-decoration: line-through;
+}
+
+.bill-inv-head {
+  align-items: center;
+  margin-bottom: 0.75rem;
+  padding-bottom: 0.75rem;
+  border-bottom-color: #eef2f6;
+}
+
+.bill-inv-totals {
+  border-radius: 8px;
+  border-color: #eef2f6;
+  background: #f8fafc;
+}
+
+.inv-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  text-align: left;
+}
+
+.inv-link:hover,
+.inv-link:focus-visible {
+  color: #101828;
+  text-decoration: underline;
+}
+
+.inv-change {
+  display: flex;
+  align-items: center;
+  min-height: 36px;
+  font-size: 15px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: #047857;
+}
+
+.inv-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: #475569;
+  cursor: pointer;
+}
+
+.inv-check input {
+  width: 16px;
+  height: 16px;
+  accent-color: #101828;
+}
