@@ -176,7 +176,7 @@
         </div>
       }
       <div class="app-shell-sidebar__menu">
-        <p-panelMenu [model]="menuModel()" [multiple]="true" styleClass="app-shell-panelmenu" />
+        <p-panelMenu [model]="sideNavModel()" [multiple]="true" styleClass="app-shell-panelmenu" />
       </div>
       <div class="app-shell-drawer__foot">
         <app-account-menu appearance="drawer" />
@@ -194,7 +194,7 @@
         (mouseleave)="onSidebarLeave()"
       >
         <div class="app-shell-sidebar__menu">
-          <p-panelMenu [model]="menuModel()" [multiple]="true" styleClass="app-shell-panelmenu" />
+          <p-panelMenu [model]="sideNavModel()" [multiple]="true" styleClass="app-shell-panelmenu" />
         </div>
       </aside>
     }

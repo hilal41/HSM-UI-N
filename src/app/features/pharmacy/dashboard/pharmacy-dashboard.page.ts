@@ -1,29 +1,15 @@
-import { DatePipe, DecimalPipe } from '@angular/common';
+import { DecimalPipe } from '@angular/common';
 import { ChangeDetectorRef, Component, computed, inject, OnInit, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import type { MenuItem } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
-import { InputTextModule } from 'primeng/inputtext';
 import { MenuModule } from 'primeng/menu';
-import { TableModule } from 'primeng/table';
-import { catchError, finalize, forkJoin, of } from 'rxjs';
+import { finalize } from 'rxjs';
 import { PharmacyApiService } from '../../../core/api/pharmacy-api.service';
 import { MenuAccessService } from '../../../core/services/menu-access.service';
-import type {
-  PhrmyBatch,
-  PhrmyDashboard,
-  PhrmyStockRow,
-  PhrmyTopSellerRow,
-} from '../../../core/models/api-contracts';
+import type { PhrmyDashboard } from '../../../core/models/api-contracts';
 import { HMS_COLORS } from '../../../core/theme/hms-colors';
-import { HmsCrudEmptyStateComponent } from '../../../shared/components/hms-crud-empty-state/hms-crud-empty-state.component';
-import {
-  HmsFilterChipsComponent,
-  type HmsFilterChip,
-} from '../../../shared/components/hms-filter-chips/hms-filter-chips.component';
 import { HmsStatCardsComponent, type HmsStatCard } from '../../../shared/components/hms-stat-cards/hms-stat-cards.component';
-import { HmsTableLoadingBodyComponent } from '../../../shared/components/hms-table-loading-body/hms-table-loading-body.component';
 import { ModuleDashboardChartsComponent } from '../../../shared/components/module-dashboard-charts/module-dashboard-charts.component';
 import type { ModuleChartSeries } from '../../../shared/components/module-dashboard-charts/module-dashboard-charts.component';
 import {
@@ -33,7 +19,6 @@ import {
 import { SurfacePanelComponent } from '../../../shared/components/surface-panel/surface-panel.component';
 
 export type PharmacyDashPeriod = 'today' | 'week' | 'month';
-type DashView = 'low' | 'expiring' | 'top';
 
 const PERIOD_LABELS: Record<PharmacyDashPeriod, string> = {
   today: 'Today',
@@ -51,19 +36,12 @@ interface PharmacyQuickLink {
 @Component({
   selector: 'app-pharmacy-dashboard-page',
   imports: [
-    DatePipe,
     DecimalPipe,
-    FormsModule,
     RouterLink,
     ButtonModule,
-    InputTextModule,
     MenuModule,
-    TableModule,
     SurfacePanelComponent,
     HmsStatCardsComponent,
-    HmsFilterChipsComponent,
-    HmsCrudEmptyStateComponent,
-    HmsTableLoadingBodyComponent,
     ModuleDashboardChartsComponent,
   ],
   templateUrl: './pharmacy-dashboard.page.html',
@@ -118,69 +96,20 @@ export class PharmacyDashboardPage implements OnInit {
   ];
 
   loading = true;
-  alertsLoading = true;
   errorMessage: string | null = null;
   stats: HmsStatCard[] = [];
   chartSeries: ModuleChartSeries[] = [];
-
-  view: DashView = 'low';
-  search = '';
-  lowStock: PhrmyStockRow[] = [];
-  expiring: PhrmyBatch[] = [];
-  topSellers: PhrmyTopSellerRow[] = [];
   /** The owner's half of the dashboard: what the shop is worth and what it earned. */
   business: PhrmyDashboard | null = null;
 
-  get viewChips(): HmsFilterChip<DashView>[] {
-    return [
-      { label: 'Low stock', value: 'low', count: this.alertsLoading ? null : this.lowStock.length },
-      { label: 'Expiring', value: 'expiring', count: this.alertsLoading ? null : this.expiring.length },
-      { label: 'Fast movers', value: 'top', count: this.loading ? null : this.topSellers.length },
-    ];
-  }
-
-  private matches(name: string | null | undefined): boolean {
-    const q = this.search.trim().toLowerCase();
-    return !q || (name ?? '').toLowerCase().includes(q);
-  }
-
-  get lowRows(): PhrmyStockRow[] {
-    return this.lowStock.filter((r) => this.matches(r.medicineName) || this.matches(r.medicineCode));
-  }
-
-  get expiringRows(): PhrmyBatch[] {
-    return this.expiring.filter((r) => this.matches(r.medicineName));
-  }
-
-  get countText(): string {
-    switch (this.view) {
-      case 'low':
-        return this.alertsLoading ? 'Loading…' : `${this.lowRows.length} below reorder level`;
-      case 'top':
-        return this.loading ? 'Loading…' : `${this.topRows.length} fastest moving · ${this.periodLabel().toLowerCase()}`;
-      default:
-        return this.alertsLoading ? 'Loading…' : `${this.expiringRows.length} batches · next 90 days`;
-    }
-  }
-
   ngOnInit(): void {
     this.loadDashboard();
-    this.loadAlerts();
   }
 
   setPeriod(next: PharmacyDashPeriod): void {
     if (this.period() === next) return;
     this.period.set(next);
     this.loadDashboard();
-  }
-
-  setView(next: DashView): void {
-    if (next !== 'low' && next !== 'expiring' && next !== 'top') return;
-    this.view = next;
-  }
-
-  get topRows(): PhrmyTopSellerRow[] {
-    return this.topSellers.filter((r) => this.matches(r.medicineName));
   }
 
   /** Sale value of the stock on the shelves, less what it cost — the margin sitting in stock. */
@@ -196,13 +125,6 @@ export class PharmacyDashboardPage implements OnInit {
     return mix
       .map((m) => `${m.method === 'BankTransfer' ? 'Bank' : m.method} ${m.amount.toFixed(0)}`)
       .join(' · ');
-  }
-
-  daysLeft(expiry: string): number {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const d = new Date(expiry.slice(0, 10) + 'T00:00:00');
-    return Math.round((d.getTime() - today.getTime()) / 86400000);
   }
 
   loadDashboard(): void {
@@ -222,7 +144,6 @@ export class PharmacyDashboardPage implements OnInit {
         next: (data) => {
           this.errorMessage = null;
           this.business = data;
-          this.topSellers = data.topSellers ?? [];
           this.stats = this.buildStats(data);
           this.chartSeries = this.buildChartSeries(data);
           this.cdr.markForCheck();
@@ -230,29 +151,10 @@ export class PharmacyDashboardPage implements OnInit {
         error: () => {
           this.errorMessage = 'Could not load pharmacy dashboard.';
           this.business = null;
-          this.topSellers = [];
           this.stats = [];
           this.chartSeries = [];
           this.cdr.markForCheck();
         },
-      });
-  }
-
-  private loadAlerts(): void {
-    this.alertsLoading = true;
-    forkJoin({
-      low: this.api.getLowStock().pipe(catchError(() => of([] as PhrmyStockRow[]))),
-      expiring: this.api.getExpiring(90).pipe(catchError(() => of([] as PhrmyBatch[]))),
-    })
-      .pipe(
-        finalize(() => {
-          this.alertsLoading = false;
-          this.cdr.markForCheck();
-        }),
-      )
-      .subscribe(({ low, expiring }) => {
-        this.lowStock = low;
-        this.expiring = [...expiring].sort((a, b) => a.expiryDate.localeCompare(b.expiryDate));
       });
   }
 

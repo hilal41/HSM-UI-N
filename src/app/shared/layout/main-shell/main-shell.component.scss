@@ -436,6 +436,22 @@
   font-size: 0.95rem !important;
 }
 
+/*
+ * The page you are on, in the sidebar. PrimeNG marks the link as active but nothing was styling it,
+ * so a user who signed in had no idea which page they were looking at.
+ */
+:host ::ng-deep .app-shell-panelmenu .p-panelmenu-item-link-active {
+  color: var(--hms-color-primary, #101828) !important;
+  font-weight: 600 !important;
+  background: var(--hms-color-primary-light, #f1f5f9) !important;
+  box-shadow: inset 2px 0 0 var(--hms-color-primary, #101828);
+}
+
+:host ::ng-deep .app-shell-panelmenu .p-panelmenu-item-link-active .p-panelmenu-item-icon,
+:host ::ng-deep .app-shell-panelmenu .p-panelmenu-item-link-active .p-panelmenu-item-label {
+  color: inherit !important;
+}
+
 :host ::ng-deep .app-shell-panelmenu.p-panelmenu {
   display: flex;
   flex-direction: column;

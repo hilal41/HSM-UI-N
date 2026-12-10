@@ -12,7 +12,9 @@ export const menuAccessGuard: CanActivateChildFn = (_route, state) => {
   const session = inject(AuthSessionService);
   const bootstrap = inject(SessionBootstrapService);
 
-  const fallback = () => router.createUrlTree([session.defaultAppRoute()]);
+  // Somewhere this user can actually be: the shared dashboard when they have it, their own first
+  // page when they do not. Falling back to a page they are not licensed for only bounces them.
+  const fallback = () => router.createUrlTree([menus.landingRoute(session.defaultAppRoute())]);
   const decide = () => (menus.canAccessUrl(state.url) ? true : fallback());
 
   if (menus.menus().length > 0) {

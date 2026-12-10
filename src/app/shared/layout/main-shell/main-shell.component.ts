@@ -109,6 +109,23 @@ export class MainShellComponent implements OnInit {
     );
   });
 
+  /**
+   * Sidebar model. The section holding the current page is opened and marked, so a user who has
+   * just signed in can see where they are instead of facing a wall of closed groups.
+   */
+  readonly sideNavModel = computed<MenuItem[]>(() => {
+    const active = this.activeRootIndex();
+    return this.menuModel().map((item, index) =>
+      index === active
+        ? {
+            ...item,
+            expanded: true,
+            styleClass: [item.styleClass, 'app-shell-nav-item--active'].filter(Boolean).join(' '),
+          }
+        : item,
+    );
+  });
+
   /** Leaf pages only, in menu order, with their groups dropped. */
   private flatten(items: MenuItem[]): MenuItem[] {
     const out: MenuItem[] = [];

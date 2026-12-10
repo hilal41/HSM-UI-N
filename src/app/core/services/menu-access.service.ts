@@ -45,32 +45,30 @@ export class MenuAccessService {
   }
 
   /**
-   * Where to send someone after sign-in. The shared dashboard when they have it; otherwise the
-   * first page they do have — a medical store has no hospital overview, so it lands on its own
-   * pharmacy dashboard instead of a page it is not licensed for.
+   * Where to send someone after sign-in, and what the nav then lights up. The shared dashboard when
+   * they have it; otherwise the first module overview they do have — a medical store has no hospital
+   * dashboard, so it opens on the pharmacy one rather than on Returns or Reports, whichever page
+   * happened to sort first.
    */
   landingRoute(fallback: string): string {
     if (this.canAccessUrl(fallback)) return fallback;
-    const first = this.firstRoute(this.menusSignal());
-    return first ?? fallback;
-  }
-
-  private firstRoute(menus: AppMenuTree[]): string | null {
-    for (const menu of menus) {
-      if (menu.route) return menu.route;
-      const child = this.firstRoute(menu.children ?? []);
-      if (child) return child;
-    }
-    return null;
+    const pages = this.flatten(this.menusSignal()).filter((m) => !!m.route);
+    const home = pages.find((m) => m.code.endsWith('.dashboard'));
+    return home?.route ?? pages[0]?.route ?? fallback;
   }
 
   canAccessUrl(url: string): boolean {
     const cleanUrl = this.cleanUrl(url);
-    if (cleanUrl === '/app' || cleanUrl === '/app/dashboard') {
-      return true;
-    }
+    // /app is only the shell's doorway; it redirects straight to a real page.
+    if (cleanUrl === '/app') return true;
 
     const routes = new Set(this.flatten(this.menusSignal()).map((m) => this.cleanUrl(m.route ?? '')));
+
+    // Before /me has answered, and for a business with nothing licensed yet, the shared dashboard is
+    // the only page there is. Once a business has its own menus the dashboard has to be one of them:
+    // a medical store is not licensed for the hospital overview, so it must not be sent there — it
+    // would open a page that is on no menu, leaving the whole bar unlit.
+    if (routes.size === 0) return cleanUrl === '/app/dashboard';
 
     // Legacy Branches URL redirects to Hospitals & Branches.
     if (cleanUrl === '/app/admin/branches') {
@@ -89,15 +87,25 @@ export class MenuAccessService {
   }
 
   private toMenuItems(menus: AppMenuTree[]): MenuItem[] {
+    // A module home such as /app/pharmacy is a prefix of its own sibling pages, so prefix matching
+    // would keep it lit on every page of the module and the real page would share the highlight.
+    // Those few match exactly; everything else keeps prefix matching, so an editor route such as
+    // /app/pharmacy/stock/5 still marks Stock.
+    const routes = this.flatten(menus)
+      .map((m) => this.cleanUrl(m.route ?? ''))
+      .filter((r) => r.length > 0);
+    const moduleHomes = new Set(
+      routes.filter((route) => routes.some((other) => other !== route && other.startsWith(`${route}/`))),
+    );
     return menus
-      .map((menu) => this.toMenuItem(menu))
+      .map((menu) => this.toMenuItem(menu, moduleHomes))
       .filter((item): item is MenuItem => item != null);
   }
 
-  private toMenuItem(menu: AppMenuTree): MenuItem | null {
+  private toMenuItem(menu: AppMenuTree, moduleHomes: Set<string>): MenuItem | null {
     const childMenus = menu.children ?? [];
     const children = childMenus
-      .map((child) => this.toMenuItem(child))
+      .map((child) => this.toMenuItem(child, moduleHomes))
       .filter((item): item is MenuItem => item != null);
 
     if (!menu.route && children.length === 0) return null;
@@ -108,6 +116,7 @@ export class MenuAccessService {
       label: menu.label,
       icon: menu.icon ?? undefined,
       routerLink: route,
+      routerLinkActiveOptions: route && moduleHomes.has(this.cleanUrl(route)) ? { exact: true } : undefined,
       command: route
         ? () => {
             void this.router.navigateByUrl(route);
