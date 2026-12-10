@@ -1,7 +1,7 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { ChangeDetectorRef, Component, computed, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import type { MenuItem } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
@@ -13,8 +13,6 @@ import { MenuAccessService } from '../../../core/services/menu-access.service';
 import type {
   PhrmyBatch,
   PhrmyDashboard,
-  PhrmySale,
-  PhrmySalesReportRow,
   PhrmyStockRow,
   PhrmyTopSellerRow,
 } from '../../../core/models/api-contracts';
@@ -33,10 +31,9 @@ import {
   formatTrendDayLabel,
 } from '../../../shared/components/module-dashboard-shell/module-dashboard-range.util';
 import { SurfacePanelComponent } from '../../../shared/components/surface-panel/surface-panel.component';
-import { HmsDatePipe } from '../../../shared/pipes/hms-date.pipe';
 
 export type PharmacyDashPeriod = 'today' | 'week' | 'month';
-type DashView = 'days' | 'low' | 'expiring' | 'top';
+type DashView = 'low' | 'expiring' | 'top';
 
 const PERIOD_LABELS: Record<PharmacyDashPeriod, string> = {
   today: 'Today',
@@ -58,7 +55,6 @@ interface PharmacyQuickLink {
     DecimalPipe,
     FormsModule,
     RouterLink,
-    HmsDatePipe,
     ButtonModule,
     InputTextModule,
     MenuModule,
@@ -76,7 +72,6 @@ interface PharmacyQuickLink {
 export class PharmacyDashboardPage implements OnInit {
   private readonly api = inject(PharmacyApiService);
   private readonly menuAccess = inject(MenuAccessService);
-  private readonly router = inject(Router);
   private readonly cdr = inject(ChangeDetectorRef);
 
   readonly period = signal<PharmacyDashPeriod>('week');
@@ -128,22 +123,16 @@ export class PharmacyDashboardPage implements OnInit {
   stats: HmsStatCard[] = [];
   chartSeries: ModuleChartSeries[] = [];
 
-  view: DashView = 'days';
+  view: DashView = 'low';
   search = '';
-  dayRows: PhrmySalesReportRow[] = [];
-  private periodTotal = 0;
   lowStock: PhrmyStockRow[] = [];
   expiring: PhrmyBatch[] = [];
-  /** The last few sales, so the owner sees the counter working without leaving this page. */
-  recentSales: PhrmySale[] = [];
-  recentLoading = true;
   topSellers: PhrmyTopSellerRow[] = [];
   /** The owner's half of the dashboard: what the shop is worth and what it earned. */
   business: PhrmyDashboard | null = null;
 
   get viewChips(): HmsFilterChip<DashView>[] {
     return [
-      { label: 'Sales by day', value: 'days', count: this.loading ? null : this.dayRows.length },
       { label: 'Low stock', value: 'low', count: this.alertsLoading ? null : this.lowStock.length },
       { label: 'Expiring', value: 'expiring', count: this.alertsLoading ? null : this.expiring.length },
       { label: 'Fast movers', value: 'top', count: this.loading ? null : this.topSellers.length },
@@ -165,8 +154,6 @@ export class PharmacyDashboardPage implements OnInit {
 
   get countText(): string {
     switch (this.view) {
-      case 'days':
-        return this.loading ? 'Loading…' : `${this.dayRows.length} days · ${this.periodLabel().toLowerCase()}`;
       case 'low':
         return this.alertsLoading ? 'Loading…' : `${this.lowRows.length} below reorder level`;
       case 'top':
@@ -179,45 +166,6 @@ export class PharmacyDashboardPage implements OnInit {
   ngOnInit(): void {
     this.loadDashboard();
     this.loadAlerts();
-    this.loadRecentSales();
-  }
-
-  /** From the empty state, straight to the till. */
-  goToDispense(): void {
-    void this.router.navigateByUrl('/app/pharmacy/dispense');
-  }
-
-  private loadRecentSales(): void {
-    this.recentLoading = true;
-    this.api
-      .getSales({ page: 1, pageSize: 6 })
-      .pipe(
-        catchError(() => of({ items: [] as PhrmySale[], totalCount: 0, page: 1, pageSize: 6 })),
-        finalize(() => {
-          this.recentLoading = false;
-          this.cdr.markForCheck();
-        }),
-      )
-      .subscribe((res) => (this.recentSales = res.items));
-  }
-
-  /** What the receipt would call the buyer. */
-  buyerOf(sale: PhrmySale): string {
-    return sale.customerName || sale.patientName || 'Walk-in';
-  }
-
-  itemsOf(sale: PhrmySale): number {
-    return (sale.lines ?? []).reduce((n, l) => n + (l.qty || 0), 0);
-  }
-
-  saleTone(sale: PhrmySale): 'success' | 'warn' | 'danger' {
-    if (sale.status === 'Cancelled') return 'danger';
-    return sale.balanceAmount > 0 ? 'warn' : 'success';
-  }
-
-  saleStatusLabel(sale: PhrmySale): string {
-    if (sale.status === 'Cancelled') return 'Cancelled';
-    return sale.balanceAmount > 0 ? 'On khata' : 'Paid';
   }
 
   setPeriod(next: PharmacyDashPeriod): void {
@@ -227,7 +175,7 @@ export class PharmacyDashboardPage implements OnInit {
   }
 
   setView(next: DashView): void {
-    if (next !== 'days' && next !== 'low' && next !== 'expiring' && next !== 'top') return;
+    if (next !== 'low' && next !== 'expiring' && next !== 'top') return;
     this.view = next;
   }
 
@@ -248,10 +196,6 @@ export class PharmacyDashboardPage implements OnInit {
     return mix
       .map((m) => `${m.method === 'BankTransfer' ? 'Bank' : m.method} ${m.amount.toFixed(0)}`)
       .join(' · ');
-  }
-
-  share(row: PhrmySalesReportRow): number {
-    return this.periodTotal > 0 ? (row.total / this.periodTotal) * 100 : 0;
   }
 
   daysLeft(expiry: string): number {
@@ -281,9 +225,6 @@ export class PharmacyDashboardPage implements OnInit {
           this.topSellers = data.topSellers ?? [];
           this.stats = this.buildStats(data);
           this.chartSeries = this.buildChartSeries(data);
-          const filled = fillSalesTrendDays(data.periodFrom, data.periodTo, data.salesTrend ?? []);
-          this.dayRows = [...filled].reverse();
-          this.periodTotal = filled.reduce((s, r) => s + (r.total || 0), 0);
           this.cdr.markForCheck();
         },
         error: () => {
@@ -292,7 +233,6 @@ export class PharmacyDashboardPage implements OnInit {
           this.topSellers = [];
           this.stats = [];
           this.chartSeries = [];
-          this.dayRows = [];
           this.cdr.markForCheck();
         },
       });

@@ -43,65 +43,21 @@
 
     <div class="hms-table-card">
       <div class="hms-table-toolbar">
-        @if (view !== 'days') {
-          <span class="hms-search">
-            <i class="pi pi-search" aria-hidden="true"></i>
-            <input
-              pInputText
-              class="hms-toolbar-search"
-              [(ngModel)]="search"
-              placeholder="Medicine…"
-              aria-label="Search medicine"
-            />
-          </span>
-        }
+        <span class="hms-search">
+          <i class="pi pi-search" aria-hidden="true"></i>
+          <input
+            pInputText
+            class="hms-toolbar-search"
+            [(ngModel)]="search"
+            placeholder="Medicine…"
+            aria-label="Search medicine"
+          />
+        </span>
         <app-hms-filter-chips [chips]="viewChips" [value]="view" (valueChange)="setView($any($event))" ariaLabel="Breakdown" />
         <span class="hms-toolbar-count">{{ countText }}</span>
       </div>
 
       @switch (view) {
-        @case ('days') {
-          <p-table
-            [value]="dayRows"
-            [loading]="loading"
-            [showLoader]="false"
-            [paginator]="dayRows.length > 10"
-            [rows]="10"
-            styleClass="p-datatable-sm hms-crud-table"
-          >
-            <ng-template #header>
-              <tr>
-                <th>Day</th>
-                <th class="hms-cell-num">Sales</th>
-                <th class="hms-cell-num">Revenue</th>
-                <th>Share of period</th>
-              </tr>
-            </ng-template>
-            <ng-template #body let-row>
-              <tr>
-                <td>
-                  <span class="hms-cell-primary">{{ row.date | date: 'EEE d MMM' }}</span>
-                  <span class="hms-cell-sub hms-cell-mono">{{ row.date.slice(0, 10) }}</span>
-                </td>
-                <td class="hms-cell-num">{{ row.saleCount | number }}</td>
-                <td class="hms-cell-num">{{ row.total | number: '1.2-2' }}</td>
-                <td>
-                  <span class="hms-pill" [class.hms-pill--ok]="share(row) >= 20" [class.hms-pill--muted]="share(row) < 20">
-                    {{ share(row) | number: '1.0-0' }}%
-                  </span>
-                </td>
-              </tr>
-            </ng-template>
-            <ng-template #loadingbody><app-hms-table-loading-body [rows]="6" [cols]="4" /></ng-template>
-            <ng-template #emptymessage>
-              <tr>
-                <td colspan="4" class="hms-table-empty-cell hms-table-empty-cell--crud">
-                  <app-hms-crud-empty-state icon="pi pi-chart-bar" title="No sales yet" description="No pharmacy sales were completed in this period." />
-                </td>
-              </tr>
-            </ng-template>
-          </p-table>
-        }
         @case ('low') {
           <p-table
             [value]="lowRows"
@@ -286,7 +242,6 @@
       </section>
     }
 
-
     <section class="pdash-links hms-card" aria-label="Quick actions">
       <h2 class="pdash-links__title">Quick actions</h2>
       <div class="mod-dash-links pdash-links__grid">
@@ -301,62 +256,6 @@
           </a>
         }
       </div>
-    </section>
-
-    <!-- Last on the page: the counter's own feed, so the owner can see it working. -->
-    <section class="pdash-recent hms-card" aria-label="Recent sales">
-      <header class="pdash-recent__head">
-        <div>
-          <h2 class="pdash-links__title">Recent sales</h2>
-          <p class="pdash-recent__sub">The last few receipts off the counter</p>
-        </div>
-        <a class="pdash-recent__all" routerLink="/app/pharmacy/sales">
-          View all <i class="pi pi-arrow-right" aria-hidden="true"></i>
-        </a>
-      </header>
-
-      @if (recentLoading) {
-        <div class="pdash-recent__list">
-          @for (row of [1, 2, 3]; track row) {
-            <div class="pdash-recent__row pdash-recent__row--skeleton">
-              <span class="hms-skeleton" style="width: 30%"></span>
-              <span class="hms-skeleton" style="width: 18%"></span>
-            </div>
-          }
-        </div>
-      } @else if (recentSales.length) {
-        <ul class="pdash-recent__list">
-          @for (sale of recentSales; track sale.id) {
-            <li class="pdash-recent__row">
-              <span class="pdash-recent__when">
-                <strong>{{ sale.saleNo }}</strong>
-                <small>{{ sale.saleDate | hmsDate: 'time' }}</small>
-              </span>
-              <span class="pdash-recent__who">
-                {{ buyerOf(sale) }}
-                <small>{{ itemsOf(sale) | number: '1.0-2' }} items</small>
-              </span>
-              <span class="pdash-recent__tag">
-                <span
-                  class="hms-pill"
-                  [class.hms-pill--ok]="saleTone(sale) === 'success'"
-                  [class.hms-pill--warn]="saleTone(sale) === 'warn'"
-                  [class.hms-pill--bad]="saleTone(sale) === 'danger'"
-                >{{ saleStatusLabel(sale) }}</span>
-              </span>
-              <span class="pdash-recent__amount">{{ sale.total | number: '1.2-2' }}</span>
-            </li>
-          }
-        </ul>
-      } @else {
-        <app-hms-crud-empty-state
-          icon="pi pi-receipt"
-          title="No sales yet"
-          description="The first sale off the counter will appear here."
-          primaryLabel="Open the counter"
-          (primaryAction)="goToDispense()"
-        />
-      }
     </section>
   </div>
 </app-surface-panel>
