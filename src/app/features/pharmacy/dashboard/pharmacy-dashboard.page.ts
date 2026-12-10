@@ -9,6 +9,7 @@ import { MenuModule } from 'primeng/menu';
 import { TableModule } from 'primeng/table';
 import { catchError, finalize, forkJoin, of } from 'rxjs';
 import { PharmacyApiService } from '../../../core/api/pharmacy-api.service';
+import { MenuAccessService } from '../../../core/services/menu-access.service';
 import type {
   PhrmyBatch,
   PhrmyDashboard,
@@ -71,6 +72,7 @@ interface PharmacyQuickLink {
 })
 export class PharmacyDashboardPage implements OnInit {
   private readonly api = inject(PharmacyApiService);
+  private readonly menuAccess = inject(MenuAccessService);
   private readonly cdr = inject(ChangeDetectorRef);
 
   readonly period = signal<PharmacyDashPeriod>('week');
@@ -91,6 +93,19 @@ export class PharmacyDashboardPage implements OnInit {
     label: PERIOD_LABELS[key],
     command: () => this.setPeriod(key),
   }));
+
+  /**
+   * Only the pages this business actually has. A medical store is not licensed for the
+   * prescription queue — it fills from doctors inside the system — so it is never offered.
+   */
+  get visibleQuickLinks(): PharmacyQuickLink[] {
+    return this.quickLinks.filter((link) => this.menuAccess.canAccessUrl(link.route));
+  }
+
+  /** The prescription queue only means something where doctors prescribe in the system. */
+  get showRxQueue(): boolean {
+    return this.menuAccess.canAccessUrl('/app/pharmacy/rx-queue');
+  }
 
   readonly quickLinks: PharmacyQuickLink[] = [
     { route: '/app/pharmacy/dispense', icon: 'pi pi-cart-plus', title: 'Dispense', desc: 'Fill prescriptions and OTC sales' },

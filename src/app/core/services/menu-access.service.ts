@@ -44,6 +44,26 @@ export class MenuAccessService {
     this.menusSignal.set([]);
   }
 
+  /**
+   * Where to send someone after sign-in. The shared dashboard when they have it; otherwise the
+   * first page they do have — a medical store has no hospital overview, so it lands on its own
+   * pharmacy dashboard instead of a page it is not licensed for.
+   */
+  landingRoute(fallback: string): string {
+    if (this.canAccessUrl(fallback)) return fallback;
+    const first = this.firstRoute(this.menusSignal());
+    return first ?? fallback;
+  }
+
+  private firstRoute(menus: AppMenuTree[]): string | null {
+    for (const menu of menus) {
+      if (menu.route) return menu.route;
+      const child = this.firstRoute(menu.children ?? []);
+      if (child) return child;
+    }
+    return null;
+  }
+
   canAccessUrl(url: string): boolean {
     const cleanUrl = this.cleanUrl(url);
     if (cleanUrl === '/app' || cleanUrl === '/app/dashboard') {

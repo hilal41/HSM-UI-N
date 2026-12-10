@@ -134,6 +134,11 @@ export interface MeResponse {
   menuPermissions?: MenuPermission[];
   /** Hospital display formats; null for platform users. */
   localization?: HospitalLocalization | null;
+  /**
+   * How this business navigates: `Sidebar` (grouped side menu, the default) or `Top` (one flat bar
+   * of pages, for a single-counter business such as a medical store).
+   */
+  navLayout?: string | null;
 }
 
 /** Settings → Localization & formats. */
@@ -750,6 +755,8 @@ export interface Hospital {
   medicineSlipTemplateJson?: string | null;
   status: string;
   allowHospitalBranchManagement?: boolean;
+  /** Sidebar (grouped side menu) or Top (flat counter bar). */
+  navLayout?: string | null;
   isDeleted?: boolean;
   createdBy?: number | null;
   createdAt: string;
@@ -768,6 +775,8 @@ export interface MenuSummary {
 export interface CreateHospitalRequest {
   name: string;
   code: string;
+  /** Sidebar (grouped side menu, default) or Top (flat counter bar). */
+  navLayout?: string | null;
   address?: string | null;
   phone?: string | null;
   email?: string | null;
@@ -807,6 +816,8 @@ export interface CreateHospitalAdminRequest {
 }
 
 export interface UpdateHospitalRequest {
+  /** Sidebar or Top. */
+  navLayout?: string | null;
   name?: string | null;
   address?: string | null;
   phone?: string | null;

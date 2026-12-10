@@ -6,6 +6,7 @@ import { HospitalFormatService } from './hospital-format.service';
 import { MenuAccessService } from './menu-access.service';
 import { MenuPermissionService } from './menu-permission.service';
 import { ModuleAccessService } from './module-access.service';
+import { NavLayoutPreferenceService } from './nav-layout-preference.service';
 import { ReceiptLetterheadService } from './receipt-letterhead.service';
 
 /**
@@ -25,6 +26,7 @@ export class SessionBootstrapService {
   private readonly moduleAccess = inject(ModuleAccessService);
   private readonly formats = inject(HospitalFormatService);
   private readonly letterhead = inject(ReceiptLetterheadService);
+  private readonly navLayout = inject(NavLayoutPreferenceService);
 
   private inFlight$: Observable<MeResponse> | null = null;
   private loaded: MeResponse | null = null;
@@ -46,6 +48,8 @@ export class SessionBootstrapService {
         // Same list `/Me/allowed-modules` returns, so pages that call `load()` skip a round-trip.
         this.moduleAccess.refresh(me.allowedModules ?? []);
         this.formats.apply(me.localization);
+        // A medical store is set up with the flat counter bar; a hospital keeps the side menu.
+        this.navLayout.setTenantLayout(me.navLayout);
       }),
       finalize(() => {
         this.inFlight$ = null;

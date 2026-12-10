@@ -257,9 +257,27 @@
               <p-toggleswitch formControlName="allowHospitalBranchManagement" inputId="h-branch-crud" />
               <span>
                 <span class="heditor-toggle-row__title">Branch self-management</span>
-                <span class="heditor-toggle-row__desc">Allow this hospital to create and edit its own branches</span>
+                <span class="heditor-toggle-row__desc">Allow this business to create and edit its own branches</span>
               </span>
             </label>
+
+            <div class="hms-field heditor-nav-layout">
+              <label class="hms-field-label" for="h-nav-layout">Navigation layout</label>
+              <p-select
+                inputId="h-nav-layout"
+                [options]="navLayoutOptions"
+                optionLabel="label"
+                optionValue="value"
+                formControlName="navLayout"
+                appendTo="body"
+                styleClass="w-full"
+              />
+              <p class="hms-field-hint">
+                <strong>Vertical</strong> is the grouped side menu the hospital suite uses.
+                <strong>Horizontal</strong> puts every page flat on one top bar — pick it for a
+                pharmacy or any single-counter business.
+              </p>
+            </div>
           </section>
 
           @if (isCreateMode) {

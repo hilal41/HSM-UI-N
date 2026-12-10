@@ -19,7 +19,8 @@ import { HmsBlockSkeletonComponent } from '../../../shared/components/hms-block-
 import { SurfacePanelComponent } from '../../../shared/components/surface-panel/surface-panel.component';
 
 /**
- * Hospital profile page of the Hospital settings console.
+ * Business profile page of the Settings console. The wording stays neutral because the same
+ * page serves a hospital, a clinic and a standalone medical store.
  * Type/size choices come from the database-backed configuration schema;
  * localization, MRN, and slip layouts live on their own child pages.
  * Status and branch-management allowance are Developer-controlled (read-only here).
@@ -88,7 +89,7 @@ export class MyHospitalPage implements OnInit {
   }
 
   get pageTitle(): string {
-    return this.canEdit ? 'Hospital profile' : 'My hospital';
+    return this.canEdit ? 'Business profile' : 'My business';
   }
 
   get pageSubtitle(): string {
@@ -248,7 +249,7 @@ export class MyHospitalPage implements OnInit {
           this.messages.add({
             severity: 'success',
             summary: 'Saved',
-            detail: 'Hospital profile updated.',
+            detail: 'Business profile updated.',
           });
         },
         error: (err: { error?: { message?: string } }) => {

@@ -79,7 +79,7 @@ export class SettingsCategoryPage implements OnInit {
   ngOnInit(): void {
     this.route.data.subscribe((data) => {
       this.categoryCode = (data['category'] as string) ?? '';
-      this.title = (data['title'] as string) ?? 'Hospital settings';
+      this.title = (data['title'] as string) ?? 'Settings';
       this.subtitle = (data['subtitle'] as string) ?? '';
       this.load();
     });

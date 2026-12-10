@@ -12,6 +12,7 @@ import { publicAssetUrl } from '../../../shared/utils/public-asset-url';
 import { ApplicationConfigurationApiService } from '../../../core/api/application-configuration-api.service';
 import { AuthApiService } from '../../../core/api/auth-api.service';
 import { AuthSessionService } from '../../../core/services/auth-session.service';
+import { MenuAccessService } from '../../../core/services/menu-access.service';
 import { APP_LOGO_URL, APP_PRODUCT_NAME, APP_PRODUCT_TAGLINE } from '../../../core/brand/app-brand';
 import type { BranchSummary, LoginResponse, PublicApplicationSettings } from '../../../core/models/api-contracts';
 
@@ -33,6 +34,7 @@ export class LoginPage implements OnInit, OnDestroy {
   private readonly authApi = inject(AuthApiService);
   private readonly configApi = inject(ApplicationConfigurationApiService);
   private readonly session = inject(AuthSessionService);
+  private readonly menuAccess = inject(MenuAccessService);
   private readonly router = inject(Router);
 
   heroSlides: { src: string; mobileSrc: string; alt: string }[] = [];
@@ -146,7 +148,8 @@ export class LoginPage implements OnInit, OnDestroy {
   }
 
   private navigateAfterLogin(): void {
-    void this.router.navigateByUrl(this.session.defaultAppRoute());
+    // A pharmacy-only business has no hospital dashboard, so land on the first page it owns.
+    void this.router.navigateByUrl(this.menuAccess.landingRoute(this.session.defaultAppRoute()));
   }
 
   private handleLoginSuccess(res: LoginResponse): void {

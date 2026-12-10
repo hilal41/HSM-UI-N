@@ -103,6 +103,9 @@ export class HospitalEditorPage implements OnInit {
     email: [''],
     status: ['Active'],
     allowHospitalBranchManagement: [false],
+    // Sidebar suits a hospital's many modules; a single-counter business reads better with
+    // every page flat on the top bar.
+    navLayout: ['Sidebar'],
     licenseNumber: [''],
     taxNumber: [''],
     hospitalType: [''],
@@ -128,6 +131,11 @@ export class HospitalEditorPage implements OnInit {
     { label: 'Suspended', value: 'Suspended' },
   ];
 
+  /** Picked by the Developer when setting a business up. Vertical is the hospital default. */
+  readonly navLayoutOptions = [
+    { label: 'Vertical — grouped side menu (hospital)', value: 'Sidebar' },
+    { label: 'Horizontal — flat top bar (pharmacy / single counter)', value: 'Top' },
+  ];
   readonly hospitalTypeOptions = HOSPITAL_TYPE_OPTIONS;
   readonly hospitalSizeOptions = HOSPITAL_SIZE_OPTIONS;
   readonly dateFormatOptions = DATE_FORMAT_OPTIONS;
@@ -222,6 +230,7 @@ export class HospitalEditorPage implements OnInit {
             email: hospital.email ?? '',
             status: hospital.status,
             allowHospitalBranchManagement: hospital.allowHospitalBranchManagement ?? false,
+            navLayout: hospital.navLayout ?? 'Sidebar',
             licenseNumber: hospital.licenseNumber ?? '',
             taxNumber: hospital.taxNumber ?? '',
             hospitalType: hospital.hospitalType ?? '',
@@ -369,6 +378,7 @@ export class HospitalEditorPage implements OnInit {
           email: v.email.trim() || null,
           enabledMenuIds: this.formMenuIds,
           allowHospitalBranchManagement: v.allowHospitalBranchManagement,
+          navLayout: v.navLayout,
           licenseNumber: v.licenseNumber.trim() || null,
           taxNumber: v.taxNumber.trim() || null,
           hospitalType: v.hospitalType.trim() || null,
@@ -421,6 +431,7 @@ export class HospitalEditorPage implements OnInit {
         email: v.email.trim() || null,
         status: v.status,
         allowHospitalBranchManagement: v.allowHospitalBranchManagement,
+        navLayout: v.navLayout,
         licenseNumber: v.licenseNumber.trim() || null,
         taxNumber: v.taxNumber.trim() || null,
         hospitalType: v.hospitalType.trim() || null,

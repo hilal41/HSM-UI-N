@@ -93,16 +93,48 @@ export class MainShellComponent implements OnInit {
     return best;
   });
 
-  /** Top-bar model: same items, with the active module flagged for the underline style. */
+  /**
+   * Top-bar model. A business set up with the counter layout gets every page listed flat — no
+   * group dropdowns — which is how a shop expects to reach Dispense, Stock or Returns in one tap.
+   * Everyone else keeps the grouped modules.
+   */
   readonly navModel = computed<MenuItem[]>(() => {
-    const active = this.activeRootIndex();
-    return this.menuModel().map((item, index) =>
+    const items = this.navLayout.isFlatTopNav() ? this.flatten(this.menuModel()) : this.menuModel();
+    const url = this.currentUrl().split(/[?#]/)[0];
+    const active = this.navLayout.isFlatTopNav() ? this.activeFlatIndex(items, url) : this.activeRootIndex();
+    return items.map((item, index) =>
       index === active
         ? { ...item, styleClass: [item.styleClass, 'app-shell-nav-item--active'].filter(Boolean).join(' ') }
         : item,
     );
   });
-  readonly homeRoute = this.session.defaultAppRoute;
+
+  /** Leaf pages only, in menu order, with their groups dropped. */
+  private flatten(items: MenuItem[]): MenuItem[] {
+    const out: MenuItem[] = [];
+    for (const item of items) {
+      if (item.items?.length) out.push(...this.flatten(item.items as MenuItem[]));
+      else if (item.routerLink) out.push({ ...item, items: undefined });
+    }
+    return out;
+  }
+
+  /** Longest matching route wins, so /app/pharmacy/stock does not light up /app/pharmacy. */
+  private activeFlatIndex(items: MenuItem[], url: string): number {
+    let best = -1;
+    let bestLen = -1;
+    items.forEach((item, index) => {
+      for (const route of this.collectRoutes(item)) {
+        const matches = url === route || url.startsWith(route.endsWith('/') ? route : `${route}/`);
+        if (matches && route.length > bestLen) {
+          best = index;
+          bestLen = route.length;
+        }
+      }
+    });
+    return best;
+  }
+  readonly homeRoute = computed(() => this.menuAccess.landingRoute(this.session.defaultAppRoute()));
   readonly isPlatformUser = this.session.isPlatformUser;
   readonly isSidebarLayout = computed(() => this.navLayout.layoutMode() === 'sidebar');
   readonly isNarrowViewport = signal(false);

@@ -10,14 +10,16 @@
       aria-label="Change sales period"
       (click)="periodMenuRef.toggle($event)"
     ></button>
-    <button
-      pButton
-      type="button"
-      class="hms-toolbar-solid"
-      icon="pi pi-inbox"
-      label="Open Rx queue"
-      routerLink="/app/pharmacy/rx-queue"
-    ></button>
+    @if (showRxQueue) {
+      <button
+        pButton
+        type="button"
+        class="hms-toolbar-solid"
+        icon="pi pi-inbox"
+        label="Open Rx queue"
+        routerLink="/app/pharmacy/rx-queue"
+      ></button>
+    }
   </div>
 
   <div class="pdash-stack">
@@ -286,7 +288,7 @@
     <section class="pdash-links hms-card" aria-label="Quick actions">
       <h2 class="pdash-links__title">Quick actions</h2>
       <div class="mod-dash-links">
-        @for (link of quickLinks; track link.route; let i = $index) {
+        @for (link of visibleQuickLinks; track link.route; let i = $index) {
           <a class="mod-dash-link" [routerLink]="link.route" [style.animation-delay]="i * 40 + 'ms'">
             <span class="mod-dash-link__icon" aria-hidden="true"><i [class]="link.icon"></i></span>
             <span>
